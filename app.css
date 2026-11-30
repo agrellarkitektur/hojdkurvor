@@ -687,7 +687,8 @@ body.vy3d-oppen { overflow: hidden; }
 .pv-u-strand { fill: none; stroke: var(--strand); stroke-width: 1.6; pointer-events: none; }
 .pv-u-strand300 { stroke-dasharray: 8 5; }
 .pv-u-strandlinje { fill: none; stroke: var(--strandlinje); stroke-width: 2.2; opacity: .9; pointer-events: none; }
-.pv-u-natur { fill: color-mix(in srgb, var(--natur) 8%, transparent); stroke: var(--natur); stroke-width: 1.6; stroke-dasharray: 8 3 2 3; pointer-events: none; }
+.pv-u-natur { fill: none; stroke: var(--natur); stroke-width: 1.6; stroke-dasharray: 8 3 2 3; pointer-events: none; }
+.pv-u-natur-yta { fill: color-mix(in srgb, var(--natur) 10%, transparent); fill-rule: evenodd; stroke: none; pointer-events: none; }
 .pv-u-lamning { fill: none; stroke: var(--sw-lamning); stroke-width: 2; }
 .pv-u-trad { fill: var(--trad-fyll); stroke: var(--trad); stroke-width: 1; pointer-events: none; }
 .pv-u-egen { stroke-width: 1.8; }

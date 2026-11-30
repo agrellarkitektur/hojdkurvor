@@ -2296,7 +2296,13 @@
       // klippta till utsnittet med 50 m marginal (0.16.4, DE): stora områden gjorde kartan och planvyn sega
       if (Array.isArray(senaste.natur)) {
         const ruta = { xmin: r.xmin - 50, ymin: r.ymin - 50, xmax: r.xmax + 50, ymax: r.ymax + 50 };
-        senaste.natur.forEach(o => { const n = o.ringar.reduce((s, x) => s + x.length, 0); o.ringar = Geodata.klippRingar(o.ringar, ruta); if (o.ringar.reduce((s, x) => s + x.length, 0) < n) o.klippt = true; });
+        senaste.natur.forEach(o => {
+          const n = o.ringar.reduce((s, x) => s + x.length, 0);
+          o.ringar = Geodata.klippRingar(o.ringar, ruta);
+          if (o.ringar.reduce((s, x) => s + x.length, 0) < n) o.klippt = true;
+          // gränslinjerna slutar rakt vid klippningen i stället för att gå runt längs den (0.16.7)
+          o.kanter = Geodata.kanter(o.ringar, ruta);
+        });
         for (let i = senaste.natur.length - 1; i >= 0; i--) if (!senaste.natur[i].ringar.length) senaste.natur.splice(i, 1);
       }
       if (nat.status === 'fulfilled' && nat.value.reserv) {
@@ -3467,16 +3473,22 @@
       visaResultatLager('lamningar', L.tileLayer.wms(Geodata.TJANSTER.lamningarWms, { layers: Geodata.LAMNINGAR.map(l => l.lager).join(','), format: 'image/png', transparent: true, maxZoom: 19, attribution: 'Lämningar: Riksantikvarieämbetet' }));
     }
     if (Array.isArray(s.natur) && s.natur.length) {
-      const stil = () => ({ color: farg('natur'), weight: 2, dashArray: '6 4', fillColor: farg('natur'), fillOpacity: 0.08 });
+      // ytan med en svag fyllning och gränsen streckad; gränsen slutar rakt där området är klippt (0.16.7)
+      const stil = () => ({ stroke: false, fillColor: farg('natur'), fillOpacity: 0.1 });
+      const kant = () => ({ color: farg('natur'), weight: 2, dashArray: '6 4', fill: false });
       // källan står i infon (0.16.4, BÖ): Naturvårdsverket eller OpenStreetMap
-      const pol = s.natur.flatMap(o => o.ringar.map(rg => L.polygon(rg.map(t), stil()).bindTooltip(esc(`${o.typ}${o.namn ? ': ' + o.namn : ''}`)
-        + `<br><small>${o.kalla === 'osm' ? 'OpenStreetMap, inte kontrollerat mot Naturvårdsregistret' : 'Naturvårdsverket'}${o.klippt ? ', klippt till utsnittet' : ''}</small>`, { sticky: true })));
-      const grp = L.featureGroup(pol);
-      visaResultatLager('natur', grp, () => pol.forEach(p => p.setStyle(stil())));
+      const info = o => esc(`${o.typ}${o.namn ? ': ' + o.namn : ''}`)
+        + `<br><small>${o.kalla === 'osm' ? 'OpenStreetMap, inte kontrollerat mot Naturvårdsregistret' : 'Naturvårdsverket'}${o.klippt ? ', klippt till utsnittet' : ''}</small>`;
+      const pol = s.natur.flatMap(o => o.ringar.map(rg => L.polygon(rg.map(t), stil()).bindTooltip(info(o), { sticky: true })));
+      const lin = s.natur.flatMap(o => naturKanter(o).map(l => L.polyline(l.map(t), kant()).bindTooltip(info(o), { sticky: true })));
+      const grp = L.featureGroup(pol.concat(lin));
+      visaResultatLager('natur', grp, () => { pol.forEach(p => p.setStyle(stil())); lin.forEach(p => p.setStyle(kant())); });
     }
     visaResultatLager('oversvamning', L.tileLayer.wms(Geodata.TJANSTER.oversvamningWms, { layers: '13', format: 'image/png', transparent: true, opacity: 0.6, maxZoom: 19, attribution: 'Översvämning: Myndigheten för civilt försvar' }));
   }
 
+  /** Skyddade områdens gränslinjer: kanterna utan klippningen (0.16.7), eller ringarna slutna i äldre resultat. */
+  function naturKanter(o) { return o.kanter || (o.ringar || []).map(r => r.concat([r[0]])); }
   /** Linjerna 100 m (heldragen) och 300 m (streckad) från vattnet med strandskydd (0.13.5). */
   function visaStrandskydd(st) {
     if (!st || (!st.zoner && !(st.linjer && st.linjer.length))) { visaResultatLager('strandskydd', null); return; }

@@ -113,6 +113,18 @@ const somDen = p => p;
   assert.strictEqual(v[0].namn, 'Lillsjön');
   assert.strictEqual(v[0].sluten, true); assert.strictEqual(v[0].typ, 'sjö');
 
+  // --- 0.16.7 (ES): ringen fogas åt båda hållen; (skyddad natur) kanterna utan klippningen
+  assert.deepStrictEqual(G.fogaRingar([[[1, 0], [2, 0]], [[0, 0], [1, 0]], [[2, 0], [3, 0]]]), [[[0, 0], [1, 0], [2, 0], [3, 0]]], 'en bit före ringens början fogas');
+  {
+    const b = { xmin: 0, ymin: 0, xmax: 10, ymax: 10 };
+    const k = G.kanter(G.klippRingar([[[-5, 2], [5, 2], [5, 8], [-5, 8]]], b), b);
+    assert.strictEqual(k.length, 1, 'en linje, inte sluten längs kanten');
+    assert(k[0].every(p => !(p[0] === 0 && k[0].indexOf(p) > 0 && k[0].indexOf(p) < k[0].length - 1)), 'ingen sträcka längs x = 0');
+    assert.deepStrictEqual(k[0][0], [0, 2]); assert.deepStrictEqual(k[0][k[0].length - 1], [0, 8]);
+    const hel = G.kanter([[[2, 2], [4, 2], [4, 4]]], b);
+    assert.strictEqual(hel[0].length, 4, 'en ring inne i rutan sluts');
+  }
+
   // --- skyddad natur ur OpenStreetMap när Naturvårdsverket inte svarar (0.14.4)
   assert.deepStrictEqual(G.fogaRingar([[[0, 0], [1, 0]], [[1, 1], [1, 0]], [[1, 1], [0, 0]]]), [[[0, 0], [1, 0], [1, 1], [0, 0]]], 'vägarna fogas, också baklänges');
   const OSM = { elements: [

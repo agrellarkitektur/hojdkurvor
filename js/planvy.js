@@ -344,7 +344,11 @@
         }
         // strandlinjen som avstånden räknas från (0.16.6, BG)
         if (sk.strand && Array.isArray(sk.strand.linjer) && sk.strand.linjer.length) o += `<path class="pv-u-strandlinje" d="${sk.strand.linjer.map(l => vag(l.pts, l.sluten)).join('')}" ${NS}/>`;
-        if (Array.isArray(sk.natur)) o += `<path class="pv-u-natur" d="${sk.natur.flatMap(n => (n.ringar || []).map(r => vag(r, true))).join('')}" ${NS}/>`;
+        // ytan svagt fylld, gränsen streckad och avskuren rakt där området är klippt (0.16.7)
+        if (Array.isArray(sk.natur)) {
+          o += `<path class="pv-u-natur-yta" d="${sk.natur.flatMap(n => (n.ringar || []).map(r => vag(r, true))).join('')}" ${NS}/>`;
+          o += `<path class="pv-u-natur" d="${sk.natur.flatMap(n => n.kanter || (n.ringar || []).map(r => r.concat([r[0]]))).map(l => vag(l)).join('')}" ${NS}/>`;
+        }
         if (Array.isArray(sk.lamningar)) sk.lamningar.filter(l => l.x != null).forEach(l => { o += `<circle class="pv-u-lamning" cx="${(l.x - O[0]).toFixed(2)}" cy="${(l.y - O[1]).toFixed(2)}" r="1.2" ${NS}><title>${esc(l.klass || 'Lämning')}</title></circle>`; });
       }
       if (v.trad || S.verktyg === 'trad' || S.seDolda) {

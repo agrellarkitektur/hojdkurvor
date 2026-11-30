@@ -283,4 +283,22 @@ prov('0.16.6: måtten i rader, egna gränsmått och yttermått, texter och numme
   assert.deepStrictEqual(Object.values(nn[0].matt)[0], { mot: [0, 1] });
 });
 
+prov('0.16.7: skyddad natur avskuren rakt, ytan fylld men inte sluten i DXF:en', () => {
+  const ring = [[-20, 10], [25, 10], [25, 50], [-20, 50]];   // går ut över rutan i väster och norr
+  const natur = [{ typ: 'Naturreservat', ringar: [ring], kanter: [[[-20, 50], [-20, 10], [25, 10], [25, 50]]] }];
+  const underlag = { skydd: { natur } };
+  const R = S.ritning({ volymer: L(), granser: TOMT, underlag, visa: { skydd: true } });
+  const nl = R.linjer.filter(l => l.lager === 'NATUR');
+  assert.strictEqual(nl.length, 1); assert(!nl[0].sluten, 'gränsen är inte sluten');
+  assert(R.ytor.some(y => y.fyll === 'natur'), 'ytan fylls');
+  const d = S.dxf({ volymer: L(), granser: TOMT, underlag, visa: { skydd: true }, skala: 400 });
+  const np = d.split('POLYLINE').filter(x => /\r\n8\r\nSITPLAN_SKYDDAD_NATUR\r\n/.test(x.slice(0, 60)));
+  assert.strictEqual(np.length, 1, 'bara gränslinjen i DXF:en');
+  // äldre resultat utan kanter: ringen sluts som förut
+  const R2 = S.ritning({ volymer: L(), granser: TOMT, underlag: { skydd: { natur: [{ typ: 'x', ringar: [ring] }] } }, visa: { skydd: true } });
+  assert.strictEqual(R2.linjer.find(l => l.lager === 'NATUR').pts.length, 5);
+  const b = Buffer.from(S.pdf({ format: 'a3', liggande: true, skala: 400, volymer: L(), granser: TOMT, underlag, visa: { skydd: true }, uppgifter: {} }));
+  require('fs').writeFileSync(require('os').tmpdir() + '/sitplan_natur.pdf', b);
+});
+
 console.log(`${antal} prov gick igenom`);

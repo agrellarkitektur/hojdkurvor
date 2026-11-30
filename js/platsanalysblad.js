@@ -220,8 +220,13 @@
   function ritaNatur(doc, L, opt) {
     const n = opt.natur;
     if (!Array.isArray(n)) return;
+    // ytan svagt fylld, gränsen streckad och avskuren rakt där området är klippt (0.16.7)
+    doc.saveGraphicsState();
+    if (doc.GState && doc.setGState) { doc.setGState(new doc.GState({ opacity: 0.12 })); doc.setFillColor(...GRON); } else doc.setFillColor(226, 240, 227);
+    n.forEach(o => { if (o.ringar.length) { o.ringar.forEach(rg => L(rg, true)); doc.fillEvenOdd(); } });
+    doc.restoreGraphicsState();
     doc.setDrawColor(...GRON); doc.setLineWidth(0.45); doc.setLineDashPattern([2, 1], 0);
-    n.forEach(o => o.ringar.forEach(rg => { L(rg, true); doc.stroke(); }));
+    n.forEach(o => (o.kanter || o.ringar.map(rg => rg.concat([rg[0]]))).forEach(l => { L(l, false); doc.stroke(); }));
     doc.setLineDashPattern([], 0);
   }
 

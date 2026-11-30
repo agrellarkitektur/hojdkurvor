@@ -704,8 +704,10 @@
       }
       // strandlinjen som avstånden räknas från (0.16.6, BG)
       if (s.strand && Array.isArray(s.strand.linjer)) for (const l of s.strand.linjer) if (l.pts && l.pts.length >= 2) linje('STRAND', l.pts, 0.35, { sluten: !!l.sluten, farg: 'strand' });
-      for (const o of Array.isArray(s.natur) ? s.natur : []) for (const r of o.ringar || []) {
-        linje('NATUR', r.concat([r[0]]), 0.3, { streck: 'natur', farg: 'natur' });
+      // gränsen streckad och avskuren rakt där området är klippt, ytan svagt fylld under allt annat (0.16.7)
+      for (const o of Array.isArray(s.natur) ? s.natur : []) {
+        if ((o.ringar || []).length) R.ytor.push({ lager: 'NATUR', ringar: o.ringar, fyll: 'natur', kant: 0 });
+        for (const l of o.kanter || (o.ringar || []).map(r => r.concat([r[0]]))) linje('NATUR', l, 0.3, { streck: 'natur', farg: 'natur' });
       }
       for (const l of Array.isArray(s.lamningar) ? s.lamningar : []) if (l.x != null) {
         R.cirklar.push({ lager: 'LAMNING', p: [l.x, l.y], r: 1.1 * mm, b: 0.25, farg: 'lamning' });
@@ -749,7 +751,7 @@
 
   const FARG = { blck: [23, 25, 27], gra: [94, 98, 102], grans: [23, 25, 27], lmhus: [222, 220, 216], ny: [205, 205, 205], befintlig: [255, 255, 255], annot: [232, 85, 40],
     // underlaget (0.16.1)
-    kurva: [160, 120, 80], vag: [120, 122, 125], vagyta: [236, 234, 229], strand: [40, 105, 170], natur: [40, 125, 70], lamning: [140, 60, 130], trad: [70, 125, 65] };
+    kurva: [160, 120, 80], vag: [120, 122, 125], vagyta: [236, 234, 229], strand: [40, 105, 170], natur: [40, 125, 70], naturyta: [232, 242, 233], lamning: [140, 60, 130], trad: [70, 125, 65] };
   const STRECK = { grans: [4, 0.8, 0.6, 0.8], rivs: [1.6, 1], gang: [1, 0.8], strand: [3, 1.5], natur: [3, 1, 0.6, 1] };
   const TECKEN = [
     ['ny', 'Ny byggnad'], ['tillbyggnad', 'Tillbyggnad'], ['befintlig', 'Befintlig byggnad'], ['rivs', 'Byggnad som rivs'],
@@ -805,6 +807,9 @@
 
     doc.saveGraphicsState(); doc.rect(f.x, f.y, f.w, f.h, null); doc.clip(); doc.discardPath();
     // underlaget först (0.16.1): vägytor, linjer, träd och deras texter, under byggnaderna
+    for (const y of R.ytor) if (y.fyll === 'natur') {
+      doc.setFillColor(...FARG.naturyta); y.ringar.forEach(r => L(r, true)); doc.fillEvenOdd();
+    }
     for (const y of R.ytor) if (y.fyll === 'vag') {
       doc.setLineWidth(y.kant); doc.setDrawColor(...FARG.vag); doc.setFillColor(...FARG.vagyta); doc.setLineDashPattern([], 0);
       y.ringar.forEach(r => L(r, true)); doc.fillStrokeEvenOdd();
@@ -818,7 +823,7 @@
     for (const t of R.texter) if (UNDER.has(t.lager)) ritaText(t);
     // ytorna: hus och byggnader
     for (const y of R.ytor) {
-      if (y.fyll === 'vag') continue;
+      if (y.fyll === 'vag' || y.fyll === 'natur') continue;
       const fyll = y.fyll === 'lmhus' ? FARG.lmhus : y.fyll === 'ny' || y.fyll === 'tillbyggnad' || y.fyll === 'befintlig' ? FARG.befintlig : null;
       doc.setLineWidth(y.kant); doc.setDrawColor(...(y.fyll === 'lmhus' ? FARG.gra : FARG.blck));
       doc.setLineDashPattern(y.streck ? STRECK[y.streck] : [], 0);
@@ -943,7 +948,7 @@
   /** Teckenförklaringen ovanför ritningshuvudet, bara det som finns på planen. Ger överkanten. */
   function tecken(doc, skrift, R, bx, bw, botten) {
     const finns = new Set();
-    R.ytor.forEach(y => finns.add(y.fyll));
+    R.ytor.forEach(y => { if (y.fyll !== 'natur') finns.add(y.fyll); });
     if (R.linjer.some(l => l.lager === 'GRANS')) finns.add('grans');
     for (const [lager, id] of [['KRYSS', 'kryss'], ['NOCK', 'nock'], ['SKARMTAK', 'skarmtak'], ['MATT', 'matt'], ['KURVA', 'kurva'], ['VAG', 'vag'], ['STRAND', 'strand'], ['NATUR', 'natur'], ['LEDARE', 'ledare']]) {
       if (R.linjer.some(l => l.lager === lager)) finns.add(id);
@@ -983,7 +988,7 @@
       else if (id === 'vag') { doc.setDrawColor(...FARG.vag); doc.setFillColor(...FARG.vagyta); doc.setLineWidth(0.18); doc.rect(x, y - 1.1, 8, 2.2, 'FD'); }
       else if (id === 'trad') { doc.setDrawColor(...FARG.trad); doc.setLineWidth(0.18); doc.circle(x + 4, y, 1.3, 'S'); doc.line(x + 3.6, y, x + 4.4, y); doc.line(x + 4, y - 0.4, x + 4, y + 0.4); }
       else if (id === 'strand') { doc.setDrawColor(...FARG.strand); doc.setLineWidth(0.3); doc.line(x, y - 0.6, x + 8, y - 0.6); doc.setLineDashPattern(STRECK.strand, 0); doc.line(x, y + 0.7, x + 8, y + 0.7); doc.setLineDashPattern([], 0); }
-      else if (id === 'natur') { doc.setDrawColor(...FARG.natur); doc.setLineWidth(0.3); doc.setLineDashPattern(STRECK.natur, 0); doc.line(x, y, x + 8, y); doc.setLineDashPattern([], 0); }
+      else if (id === 'natur') { doc.setFillColor(...FARG.naturyta); doc.rect(x, y - 1.3, 8, 2.6, 'F'); doc.setDrawColor(...FARG.natur); doc.setLineWidth(0.3); doc.setLineDashPattern(STRECK.natur, 0); doc.line(x, y - 1.3, x + 8, y - 1.3); doc.setLineDashPattern([], 0); }
       else if (id === 'lamning') { doc.setDrawColor(...FARG.lamning); doc.setLineWidth(0.25); doc.circle(x + 4, y, 0.8, 'S'); }
       else if (id === 'ledare') { doc.setLineWidth(0.18); doc.line(x, y + 1, x + 5, y - 0.6); doc.line(x + 5, y - 0.6, x + 8, y - 0.6); doc.setFillColor(23, 25, 27); doc.triangle(x, y + 1, x + 1.5, y + 0.1, x + 1.0, y + 0.95, 'F'); }
       else if (id === 'entre') { doc.setFillColor(23, 25, 27); doc.triangle(x + 4, y - 1.2, x + 2.4, y + 1.6, x + 5.6, y + 1.6, 'F'); }
@@ -1058,7 +1063,8 @@
       NOCK: 'SITPLAN_KOMPLEMENT', SKARMTAK: 'SITPLAN_SKARMTAK', KOORDNR: 'SITPLAN_KOORDINATLISTA', LEDARE: 'SITPLAN_LEDARE', LEDARTEXT: 'SITPLAN_LEDARE',
       KURVA: 'SITPLAN_HOJDKURVA', KURVTEXT: 'SITPLAN_HOJDKURVA_TEXT', VAG: 'SITPLAN_VAG', TRAD: 'SITPLAN_TRAD', STRAND: 'SITPLAN_STRANDSKYDD', NATUR: 'SITPLAN_SKYDDAD_NATUR', LAMNING: 'SITPLAN_LAMNING' };
     const obj = [];
-    R.ytor.forEach(y => y.ringar.forEach(r => obj.push({ typ: 'pl', lager: NAMN[y.lager], pts: r, sluten: true })));
+    // skyddad natur bara som gränslinjer i DXF:en, inte slutna längs klippningen (0.16.7)
+    R.ytor.forEach(y => { if (y.fyll !== 'natur') y.ringar.forEach(r => obj.push({ typ: 'pl', lager: NAMN[y.lager], pts: r, sluten: true })); });
     R.linjer.forEach(l => obj.push({ typ: 'pl', lager: NAMN[l.lager], pts: l.pts, sluten: !!l.sluten }));
     R.pilar.forEach(a => obj.push({ typ: 'pl', lager: NAMN[a.lager], pts: a.pts, sluten: true }));
     R.cirklar.forEach(c => obj.push({ typ: 'cirkel', lager: NAMN[c.lager], x: c.p[0], y: c.p[1], r: c.r }));

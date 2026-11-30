@@ -219,6 +219,32 @@
     return ut;
   }
 
+  /**
+   * Gränslinjerna för klippta ringar (0.16.7): ringarnas kanter utan de sträckor som ligger längs rutans
+   * kant, så att ett område som går ut ur rutan slutar rakt i stället för att slutas längs rutan.
+   * Ger polylinjer; en ring som inte är klippt blir sluten (första punkten sist igen).
+   */
+  function kanter(rs, b, eps = 0.01) {
+    const ut = [];
+    const paKant = (p, q) => (Math.abs(p[0] - b.xmin) < eps && Math.abs(q[0] - b.xmin) < eps) || (Math.abs(p[0] - b.xmax) < eps && Math.abs(q[0] - b.xmax) < eps)
+      || (Math.abs(p[1] - b.ymin) < eps && Math.abs(q[1] - b.ymin) < eps) || (Math.abs(p[1] - b.ymax) < eps && Math.abs(q[1] - b.ymax) < eps);
+    for (const r of rs || []) {
+      if (!r || r.length < 2) continue;
+      const n = r.length, klipp = r.map((p, i) => paKant(p, r[(i + 1) % n]));
+      const forsta = klipp.indexOf(true);
+      if (forsta < 0) { ut.push(r.concat([r[0]])); continue; }
+      let del = null;
+      for (let k = 1; k <= n; k++) {
+        const i = (forsta + k) % n;   // sträckan i går från r[i] till r[i + 1]
+        if (klipp[i]) { if (del && del.length >= 2) ut.push(del); del = null; continue; }
+        if (!del) del = [r[i]];
+        del.push(r[(i + 1) % n]);
+      }
+      if (del && del.length >= 2) ut.push(del);
+    }
+    return ut;
+  }
+
   /** Natura 2000-områdets typ (SPA, SCI, SAC) som direktiv i klartext. */
   function natura2000Typ(t) {
     const d = [/SPA/i.test(t) && 'fågeldirektivet', /SCI|SAC/i.test(t) && 'art- och habitatdirektivet'].filter(Boolean);
@@ -458,5 +484,5 @@
     naturOsm: 'Skyddad natur (reserv): © OpenStreetMap-bidragsgivare (ODbL).',
   };
 
-  return { TJANSTER, LAMNINGAR, OVERSVAMNING, KALLOR, TILLFALLIGT, hamta, medOmforsok, overpass, osmDelar, wfsUrl, natura2000Typ, ringar, klippRingar, skyddadNatur, skyddadNaturOsm, fogaRingar, lamningar, oversvamning, vatten, wmsBildUrl, wmsCanvas, tackning, egenskap };
+  return { TJANSTER, LAMNINGAR, OVERSVAMNING, KALLOR, TILLFALLIGT, hamta, medOmforsok, overpass, osmDelar, wfsUrl, natura2000Typ, ringar, klippRingar, kanter, skyddadNatur, skyddadNaturOsm, fogaRingar, lamningar, oversvamning, vatten, wmsBildUrl, wmsCanvas, tackning, egenskap };
 }));
