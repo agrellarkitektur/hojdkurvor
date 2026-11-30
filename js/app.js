@@ -4763,7 +4763,8 @@
       let sol = null;
       try { const m = utsnittsMitt(); sol = { lat: m.lat, lon: m.lon, konvergens: m.konvergens, tid: soltid3d() }; } catch (e) { console.error(e); }
       // alla träd och hus, de dolda markerade, så att de kan visas igen (0.11.0)
-      trad3d = s.trad ? Objektval.tillampaTrad(s.tradAlla || s.trad, tradval(), { medDolda: true }).trad : [];
+      // egna träd från planvyn kommer med också när laserdatan inte gav några träd (0.16.7, EZ)
+      trad3d = s.trad || s.tradAlla ? Objektval.tillampaTrad(s.tradAlla || s.trad, tradval(), { medDolda: true }).trad : [];
       // hus som är ritade som byggnadskroppar (0.14.0) visas som kroppar, och kroppar som rivs inte alls
       const ers = Kropp.ersatta(state.volymer), utanErsatta = l => l && l.filter(b => !ers.has(String(b.id)));
       const husAlla = utanErsatta(s.byggnaderAlla || s.byggnader);
@@ -4771,7 +4772,7 @@
       const vol3d = Kropp.forAnalys(s.volymer);
       const i3d = new Set(vol3d.map(v => v.id));
       utanfor3d = state.volymer.filter(v => !i3d.has(v.id));
-      vy3d = await Vy3D.visa($('vy3d-yta'), { rutnat: s.rutnat, utsnitt: s.r, trad: s.trad ? trad3d : null, volymer: vol3d, befintliga: husAlla ? Byggnad.somVolymer(husAlla) : null,
+      vy3d = await Vy3D.visa($('vy3d-yta'), { rutnat: s.rutnat, utsnitt: s.r, trad: trad3d.length ? trad3d : null, volymer: vol3d, befintliga: husAlla ? Byggnad.somVolymer(husAlla) : null,
         doldaHus: doldaHus3d(),
         fotavtryck: s.byggnader ? utanErsatta(s.byggnader).filter(b => b.hojd == null).map(b => b.fotavtryck) : null,
         kurvor: s.kurvor, fastigheter: s.fastigheter ? s.fastigheter.granser.map(g => g.pts) : null, vagar: vagar3d(s.vagar, 'bil'), gangvagar: vagar3d(s.vagar, 'gang'),
@@ -5033,10 +5034,25 @@
     else if (typ === 'bort') Objektval.sattTrad(val, t, {}, { taBort: true });
     else if (typ === 'dolj') Objektval.sattTrad(val, t, Object.assign(Objektval.valFor(t, val), { dolt: true }));
     else if (typ === 'visa') { const e = Objektval.valFor(t, val); delete e.dolt; Objektval.sattTrad(val, t, e); }
+    // dragen till ett nytt läge i planvyn (0.16.7, EZ): ett eget träd flyttas; ett träd ur laserdatan döljs där det
+    // stod och blir ett eget träd med samma höjd, krona och art där det släpptes
+    else if (typ === 'flytta' && t) {
+      const e = { hojd: t.hojd, krona: t.krona, art: t.art };
+      if (t.ny) Objektval.sattTrad(val, t, {}, { taBort: true });
+      else Objektval.sattTrad(val, t, Object.assign(Objektval.valFor(t, val), { dolt: true }));
+      Objektval.nyttTrad(val, Math.round(x * 10) / 10, Math.round(y * 10) / 10, e);
+    }
     lager.spara('localStorage', TRADVAL, val);
     const s = state.senaste;
     if (s && !s.tradAlla) s.tradAlla = [];
     objektAndrat(); planeraSpara();
+    // 3D-vyn bakom planvyn följer med, också träd som är tillagda i plan (0.16.7, EZ)
+    if (vy3d && vy3d.sattTradLista && s) {
+      trad3d = Objektval.tillampaTrad(s.tradAlla || s.trad || [], tradval(), { medDolda: true }).trad;
+      vy3d.sattTradLista(trad3d);
+      $('vy3d-lasso').hidden = !(trad3d.length && vy3d.tradPaSkarm);
+      uppdateraDoldaKnapp();
+    }
     return tradForPlan();
   }
   /** Ett hus dolt eller visat i planvyn (0.16.6, BP), som Dölj huset i 3D-vyn. */

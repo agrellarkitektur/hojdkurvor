@@ -691,6 +691,7 @@ body.vy3d-oppen { overflow: hidden; }
 .pv-u-natur-yta { fill: color-mix(in srgb, var(--natur) 10%, transparent); fill-rule: evenodd; stroke: none; pointer-events: none; }
 .pv-u-lamning { fill: none; stroke: var(--sw-lamning); stroke-width: 2; }
 .pv-u-trad { fill: var(--trad-fyll); stroke: var(--trad); stroke-width: 1; pointer-events: none; }
+.pv-tradspoke { fill: var(--trad-fyll); stroke: var(--trad); stroke-width: 1.5; stroke-dasharray: 4 3; pointer-events: none; }
 .pv-u-egen { stroke-width: 1.8; }
 .pv-u-dolt { fill: none; stroke-dasharray: 3 3; opacity: .6; }
 .pv-textbak { fill: var(--pv-papper); stroke: none; opacity: .92; pointer-events: none; }
@@ -742,6 +743,8 @@ body.vy3d-oppen { overflow: hidden; }
 .pv-matt { stroke: var(--pv-ink); stroke-width: .8; fill: none; }
 .pv-tick { stroke-width: 1.6; }
 .pv-mattext { fill: var(--pv-ink); cursor: pointer; }
+.pv-matthit { stroke: transparent; stroke-width: 10; fill: none; cursor: move; pointer-events: stroke; }
+.pv-matthit:hover { stroke: color-mix(in srgb, var(--pv-hjalp) 25%, transparent); }
 .pv-gmatt { stroke: var(--fastighet); stroke-width: .9; fill: none; }
 .pv-gmattext { fill: var(--fastighet); font-weight: 600; cursor: pointer; }
 .pv-mattext:hover, .pv-gmattext:hover { fill: var(--pv-hjalp); }

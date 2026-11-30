@@ -144,7 +144,9 @@
     // ett träd i scenen; dolt (0.11.0) = användaren har dolt det, det ritas inte men finns kvar så att det kan visas igen
     const tradIScen = t => {
       const v = Trad3D ? Trad3D.variation(t) : { vrid: 0, ljus: 1 };
-      return { x: t.x - cx, z: -(t.y - cy), b: (t.zMark != null ? t.zMark : t.mark) - zmin, h: Math.max(1, t.hojd), kr: Math.max(1, t.krona),
+      // ett eget träd från planvyn har ingen markhöjd: den tas ur rutnätet (0.16.7, EZ)
+      const zm = t.zMark != null ? t.zMark : t.mark != null ? t.mark : markZ(t.x, t.y);
+      return { x: t.x - cx, z: -(t.y - cy), b: zm - zmin, h: Math.max(1, t.hojd), kr: Math.max(1, t.krona),
         art: Trad3D ? Trad3D.art(t) : 'lov', typ: Trad3D ? Trad3D.typ(t) : 'lov', vrid: v.vrid, ljus: v.ljus, dolt: !!t.dolt };
     };
     const trad = (data.trad || []).map(tradIScen);
@@ -152,7 +154,7 @@
     const NIVAER = ['enkel', 'detaljerad'];
     const tradMesh = { enkel: {}, detaljerad: {} };   // nivå → art eller typ → InstancedMesh
     let tradniva = data.tradniva === 'detaljerad' || data.tradniva === 'realistisk' ? 'detaljerad' : 'enkel', tradskugga = data.tradskuggor !== false;
-    const tradLager = trad.length && Trad3D ? nyttLager('trad') : null;
+    let tradLager = trad.length && Trad3D ? nyttLager('trad') : null;
     const instanser = (geo, mat, antal) => {
       const im = new THREE.InstancedMesh(geo, mat, antal);
       im.count = 0; im.castShadow = tradskugga; im.receiveShadow = true;
@@ -1528,6 +1530,19 @@
           const q = tillSkarm([t.x + cx, -t.z + cy, t.b + zmin + t.h * 0.6]);
           return q.syns ? { i, x: b.left + q.x, y: b.top + q.y } : null;
         }).filter(Boolean);
+      },
+      /**
+       * Byter alla träd (0.16.7, EZ): träd som har lagts till, flyttats eller tagits bort i planvyn. Samma
+       * form och ordning som data.trad; indexen i lyssnaTrad följer den nya listan.
+       */
+      sattTradLista(lista) {
+        if (!Trad3D) return false;
+        if (!tradLager) tradLager = nyttLager('trad');
+        trad.length = 0;
+        (lista || []).forEach(t => trad.push(tradIScen(t)));
+        if (markeratTrad != null) markeraTrad(null);
+        placeraTrad();
+        return true;
       },
       /** Byter träd i (samma form som i data.trad, zonens koordinater); t.dolt döljer det. */
       bytTrad(i, t) {

@@ -93,7 +93,7 @@
     lm: 'Klicka på ett grått hus från Lantmäteriet för att ta in det som befintlig byggnad.',
     vridmot: s => (s.vm ? 'Klicka på linjen som sidan ska bli parallell med (gräns, fasad eller hus).' : 'Vrid mot linje: klicka på den sida i byggnaden som ska vridas.'),
     ledare: s => (s.ritar.length ? 'Klicka där texten ska stå.' : 'Ledare: klicka där pilen ska peka.'),
-    trad: 'Klicka för att lägga till ett träd. Klicka på ett träd för att dölja det (eller ta bort ett eget), igen för att visa det.',
+    trad: 'Klicka för att lägga till ett träd. Klicka på ett träd för att dölja det (eller ta bort ett eget), igen för att visa det. Med Välj (V) går träden att dra till ett nytt läge.',
     fast: 'Klicka på fastigheten för att hämta beteckningen till ritningshuvudet.',
   };
 
@@ -275,6 +275,8 @@
       const tk = mul(norm(add(u, n)), 0.9 * mm);
       o += linje(sub(a2, tk), add(a2, tk), 'pv-matt pv-tick') + linje(sub(b2, tk), add(b2, tk), 'pv-matt pv-tick');
       o += text(add(mul(add(a2, b2), 0.5), mul(n, 1.4 * mm)), str, pxmm(2.2), 'pv-mattext' + extra, Math.atan2(u[1], u[0]), 'middle', data);
+      // hela måttlinjen går att ta tag i och dra (0.16.7, EX), inte bara siffran
+      if (data) o += linje(a2, b2, 'pv-matthit', data);
       return o;
     }
     /**
@@ -293,7 +295,7 @@
       const mm = MM();
       senasteMatt.forEach((m, i) => {
         if (m.dold) return;
-        const drar = mattDrag && mattDrag.i === i ? ' pv-drar' : '';
+        const drar = mattDrag && (mattDrag.i === i || mattDrag.snapp === i) ? ' pv-drar' : '';
         if (m.typ === 'grans') {
           const f = mattDrag && mattDrag.i === i && mattDrag.forslag ? mattDrag.forslag : null;
           const till = f ? f.till : m.till, dl = len(sub(till, m.fran));
@@ -453,6 +455,12 @@
       });
       o += ritaMatt();
       o += ritaLedare();
+      // ett träd som dras (0.16.7, EZ): kronan där trädet hamnar, med en linje från där det stod
+      if (drag && drag.typ === 'trad' && drag.flyttad && drag.p) {
+        const c = w2s(drag.p), r = Math.max(4, drag.t.krona / 2 * S.vy.z);
+        o += linje([drag.t.x, drag.t.y], drag.p, 'pv-gummi');
+        o += `<circle class="pv-tradspoke" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${r.toFixed(1)}"/>`;
+      }
       if (S.visa.ram && S.ram) {
         // det som ritningshuvudet, teckenförklaringen och upplysningen täcker (0.16.4, DF)
         const rm = SP().ram(Object.assign({ centrum: ramMitt() }, S.ram)), f = rm.falt, z = rm.zon;
@@ -1129,7 +1137,10 @@
       if (t.dataset && t.dataset.matt != null) {
         e.preventDefault();
         const i = +t.dataset.matt, m = senasteMatt[i];
-        mattDrag = { i, sx, sy, off: m && m.off, flyttad: false, ruta: t.getBoundingClientRect(), kan: !!m, forslag: null };
+        // greppet: var på måttet man tog tag (linjen eller siffran), så att det inte hoppar (0.16.7, EX)
+        const off0 = m && m.typ !== 'grans' ? SP().mattAvst(m, MM()) : null;
+        const grepp = off0 != null ? dot(sub(w, m.fran), m.n) - off0 : 0;
+        mattDrag = { i, sx, sy, off: off0, grepp, flyttad: false, ruta: (t.classList.contains('pv-matthit') ? svg.querySelector(`.pv-mattext[data-matt="${i}"]`) || t : t).getBoundingClientRect(), kan: !!m, forslag: null, snapp: null };
         svg.setPointerCapture(e.pointerId);
         return;
       }
@@ -1154,6 +1165,8 @@
           borjaFlytta(e, kx.k, grepp, sx, sy, kx);
           allt(); return;
         }
+        // ett träd går att dra till ett nytt läge (0.16.7, EZ); ett klick utan att dra ger smartmenyn
+        if (kx && kx.typ === 'trad' && opt.tradAndrat && !kx.t.dolt) { drag = { typ: 'trad', kontext: kx, t: kx.t, sx, sy, flyttad: false, p: null }; svg.setPointerCapture(e.pointerId); return; }
         if (kx) { drag = { typ: 'klick', kontext: kx, sx, sy }; svg.setPointerCapture(e.pointerId); return; }
         S.vald = null; borjaPan(e, sx, sy); allt(); return;
       }
@@ -1282,6 +1295,13 @@
         return;
       }
       if (drag && drag.typ === 'klick') return;
+      if (drag && drag.typ === 'trad') {
+        if (!drag.flyttad && Math.hypot(sx - drag.sx, sy - drag.sy) <= 3) return;
+        drag.flyttad = true;
+        drag.p = plocka(sx, sy, null);
+        rita(); status(drag.p);
+        return;
+      }
       if (drag && drag.typ === 'grepp') {
         if (!drag.flyttad && Math.hypot(sx - drag.sx, sy - drag.sy) <= 3) return;
         drag.flyttad = true;
@@ -1356,6 +1376,11 @@
       const d = drag;
       drag = null;
       if (d.typ === 'klick') { allt(); oppnaMeny(d.kontext, d.sx, d.sy); return; }
+      if (d.typ === 'trad') {
+        if (!d.flyttad || !d.p) { allt(); oppnaMeny(d.kontext, d.sx, d.sy); return; }
+        tradAndra({ typ: 'flytta', t: d.t, x: Math.round(d.p[0] * 10) / 10, y: Math.round(d.p[1] * 10) / 10 }, 'Trädet är flyttat.');
+        return;
+      }
       if (d.typ === 'flytta' || d.typ === 'grepp') {
         if (!d.flyttad) { allt(); if (d.kontext) oppnaMeny(d.kontext, d.sx, d.sy); return; }
         if (d.typ === 'flytta') { const k = S.volymer.find(v => v.id === d.k); if (k && dockaTillbyggnad(k)) besked('Tillbyggnaden är dockad mot fasaden.'); }
@@ -1482,7 +1507,19 @@
         rita();
         return;
       }
-      mattDrag.off = Math.max(1.5 * MM(), dot(sub(w, m.fran), m.n) - 1.4 * MM());
+      let off = Math.max(1.5 * MM(), dot(sub(w, m.fran), m.n) - (mattDrag.grepp || 0));
+      // snäpp mot andra mått med samma riktning, så att måtten kan bilda en kedja i samma liv (0.16.7, EY)
+      mattDrag.snapp = null;
+      const bas = dot(m.fran, m.n);
+      let bast = 8;
+      senasteMatt.forEach((m2, j) => {
+        if (j === mattDrag.i || m2.dold || m2.typ === 'grans' || !m2.n || dot(m2.n, m.n) < 0.9999) return;
+        const kand = dot(m2.fran, m.n) + SP().mattAvst(m2, MM()) - bas;
+        if (kand < 1.5 * MM()) return;
+        const d = Math.abs(kand - off) * S.vy.z;
+        if (d < bast) { bast = d; off = kand; mattDrag.snapp = j; }
+      });
+      mattDrag.off = off;
       if (Math.hypot(sx - mattDrag.sx, sy - mattDrag.sy) > 3) mattDrag.flyttad = true;
       rita();
     }
