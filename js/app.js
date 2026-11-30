@@ -1357,6 +1357,7 @@
     $('skapa').classList.remove('gjord');
     state.zipBlob = null; state.zipFiler = null; state.zipSparad = null;
     state.senaste = null;
+    visaPdfKnappar([]);
     Object.keys(resultat).forEach(n => visaResultatLager(n, null));
     $('lp-utskrift').hidden = true;
     $('lp-skriv').setAttribute('aria-expanded', 'false');
@@ -2929,6 +2930,7 @@
     state.zipFiler = filer; state.zipBlob = null; state.zipNamn = `${mapp}.zip`; state.zipSparad = null;
     $('ladda-ner').textContent = `Ladda ner ${mapp}.zip (${Object.keys(filer).length} filer)`;
     $('ladda-ner').disabled = false;
+    visaPdfKnappar(Object.keys(filer));
   }
   /** Packar zip-filen en gång per Skapa; sparas sedan till nästa Skapa. */
   async function packaZipNu() {
@@ -2951,6 +2953,44 @@
     return blob;
   }
 
+  // ------------------------------------------------------------------
+  // Öppna PDF:erna direkt från 03 Analys (0.16.7), utan att packa upp zip-filen
+  // ------------------------------------------------------------------
+  /** Visar Öppna PDF vid det som finns bland filerna (namnen i zip-filen). */
+  function visaPdfKnappar(namn) {
+    const PDF_SLAG = {
+      platsanalys: f => /^[^/]+_platsanalys\.pdf$/.test(f),
+      lutning: f => /^platsanalys\/.+_lutning\.pdf$/.test(f),
+      skyfall: f => /^platsanalys\/.+_skyfall\.pdf$/.test(f),
+      soldiagram: f => /^soldiagram\/.+_svart\.pdf$/.test(f),
+      skuggor: f => /^skuggor\/.+_skuggstudie\.pdf$/.test(f),
+      fasadsol: f => /^fasadsol\/.+\.pdf$/.test(f),
+    };
+    let nagon = false;
+    document.querySelectorAll('.oppna-pdf').forEach(b => {
+      const fil = (namn || []).find(f => PDF_SLAG[b.dataset.pdf] && PDF_SLAG[b.dataset.pdf](f)) || '';
+      b.dataset.fil = fil; b.hidden = !fil;
+      if (fil && b.closest('#oppna-pdfer')) nagon = true;
+    });
+    $('oppna-pdfer').hidden = !nagon;
+  }
+  /** Öppnar en PDF ur det senaste resultatet i en ny flik (sparas som fil om fliken stoppas). */
+  async function oppnaResultatPdf(fil) {
+    const kort = fil.split('/').pop(), flik = oppnaPdfFlik(kort);
+    try {
+      let filer = state.zipFiler;
+      if (!filer && state.zipSparad) filer = await Resultat.lasZip(state.zipSparad);
+      const data = filer && filer[fil];
+      if (!data) throw new Error('PDF:en finns inte längre. Välj Skapa igen.');
+      const blob = new Blob([data], { type: 'application/pdf' });
+      if (flik) visaPdfIFlik(flik, blob, kort); else laddaNer(blob, kort, 'application/pdf');
+    } catch (e) {
+      if (flik) try { flik.close(); } catch (e2) { /* stängd redan */ }
+      visaStatus('Kunde inte öppna PDF:en: ' + e.message, true);
+    }
+  }
+  document.querySelectorAll('.oppna-pdf').forEach(b => b.addEventListener('click', () => { if (b.dataset.fil) oppnaResultatPdf(b.dataset.fil); }));
+
   /** Sammanfattningen, resultatet på kartan och statusraden. */
   function visaKlart(kor) {
     const { epsg, filer, r, res, sammanExtra, senaste, tt, varningar } = kor;
@@ -2970,7 +3010,7 @@
     state.senaste = senaste;
     visaSkugga();
     $('resultat').hidden = false;
-    senaste.visning = { rader, tid: Date.now(), zipNamn: state.zipNamn, antalFiler: Object.keys(filer).length };
+    senaste.visning = { rader, tid: Date.now(), zipNamn: state.zipNamn, antalFiler: Object.keys(filer).length, pdfer: Object.keys(filer).filter(f => f.endsWith('.pdf')) };
     $('visa-3d').hidden = !senaste.rutnat;
     $('skapa').classList.add('gjord');
     matare(null);
@@ -3146,6 +3186,7 @@
     state.zipSparad = meta.zip ? meta.id : null;
     $('ladda-ner').textContent = meta.zip ? `Ladda ner ${state.zipNamn} (${v.antalFiler} filer)` : 'Zip-filen sparades inte. Välj Skapa igen för den.';
     $('ladda-ner').disabled = !meta.zip;
+    visaPdfKnappar(meta.zip ? v.pdfer || [] : []);
     visaSparat({ sparat: true, zip: meta.zip });
     ritaSparadeLager(s, v.kartlager || []);
     $('resultat').hidden = false;

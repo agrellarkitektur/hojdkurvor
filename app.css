@@ -340,6 +340,13 @@ h3.grupp { margin: 22px 0 6px; padding-top: 14px; border-top: 1px solid var(--ru
 .tillval + .tillval { border-top: 1px dashed var(--rule); padding-top: 10px; }
 .tillval .kryss { font-weight: 600; margin-top: 0; }
 .tillval .hjalp { margin-top: 3px; }
+/* Öppna PDF efter Skapa (0.16.7) */
+.tillval { position: relative; }
+.tillval > .oppna-pdf { position: absolute; right: 0; top: 0; font-size: 12px; padding: 2px 0; }
+.tillval + .tillval > .oppna-pdf { top: 10px; }
+.oppna-pdfer { margin: -8px 0 18px; display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; }
+.oppna-pdfer .etikett { font-size: 11px; letter-spacing: .08em; color: var(--muted); }
+.oppna-pdfer .lank-knapp { font-size: 12px; padding: 2px 0; }
 .underval { margin: 8px 0 2px 26px; }
 .sektionslista, .lagring-lista { list-style: none; margin: 8px 0 0; padding: 0; font-size: 13px; }
 .sektionslista li, .lagring-lista li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--rule); }

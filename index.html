@@ -364,6 +364,7 @@
             <input type="checkbox" name="tillval" value="platsanalys" id="platsanalys">
             <span><strong>Skapa platsanalysblad</strong><span>Ett A3-häfte i PDF med sammanställning, sol, terräng och vatten, skydd och risker. Kartorna visas också som lager och följer med som DXF.</span></span>
           </label>
+          <p class="oppna-pdfer" id="oppna-pdfer" hidden><span class="etikett">ÖPPNA PDF</span> <button type="button" class="lank-knapp oppna-pdf" data-pdf="platsanalys" hidden>Platsanalysen</button> <button type="button" class="lank-knapp oppna-pdf" data-pdf="lutning" hidden>Lutning</button> <button type="button" class="lank-knapp oppna-pdf" data-pdf="skyfall" hidden>Skyfall</button></p>
 
           <div class="kapitel" id="kapitel">
             <div class="kapitel-rubrik"><span class="etikett">INNEHÅLL</span><span class="sammanf" id="sf-kapitel"></span></div>
@@ -379,6 +380,7 @@
             <summary><span class="grupp-namn">ANPASSA SOL</span><span class="sammanf" id="sf-sol"></span></summary>
             <div class="tillval">
               <label class="kryss"><input type="checkbox" name="tillval" value="sol" checked> Soldiagram <span id="sol-ar"></span></label>
+              <button type="button" class="lank-knapp oppna-pdf" data-pdf="soldiagram" hidden>Öppna PDF</button>
               <p class="hjalp">Solbanor vid dagjämningar och solstånd på platsen. Följer med som eget blad i svart och vit variant.</p>
               <label class="kryss"><input type="checkbox" name="tillval" value="horisont" checked> Horisont från terräng, träd och byggnader</label>
               <p class="hjalp">Visar när solen skyms och hur många soltimmar punkten får. Terräng inom 5 km och träd och byggnader inom 400 m.</p>
@@ -394,6 +396,7 @@
             </div>
             <div class="tillval">
               <label class="kryss"><input type="checkbox" name="tillval" value="skugga" checked> Skuggstudie</label>
+              <button type="button" class="lank-knapp oppna-pdf" data-pdf="skuggor" hidden>Öppna PDF</button>
               <p class="hjalp">Skuggor från terräng, träd, byggnader och skissade volymer. DXF med ett lager per tidpunkt och ett översiktsblad. Utan laserdata räknas bara terrängen och skissen.</p>
               <div class="underval">
                 <fieldset class="val"><legend>Datum</legend>
@@ -411,6 +414,7 @@
             </div>
             <div class="tillval">
               <label class="kryss"><input type="checkbox" name="tillval" value="fasadsol" checked> Sol på fasaderna</label>
+              <button type="button" class="lank-knapp oppna-pdf" data-pdf="fasadsol" hidden>Öppna PDF</button>
               <p class="hjalp">Instrålning mot byggnadernas fasader vid klar himmel: summa, högsta timme per punkt (rummen) och per fasad (kylningen), timme för timme. Kräver minst en byggnad under 04 Skiss. Fasaderna färgas i 3D-vyn och följer med som PDF och CSV.</p>
               <div class="underval">
                 <div class="falt-rad">
