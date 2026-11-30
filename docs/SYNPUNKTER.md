@@ -11,16 +11,8 @@ Senast använda nummer: **EÅ**.
 
 ## Inkorg
 
-- **BÅ** Skicka med datan: kan zip-filen och projektfilen räcka för att någon annan ska kunna öppna platsen och snurra i 3D, utan egen inloggning hos Lantmäteriet? *Bedömning: går, eftersom Lantmäteriets öppna data får spridas med källangivelse (CC BY 4.0). Det sparade resultatet (0.13.6) är redan det som behövs; det skulle läggas i projektfilen som bilaga (etapp 4) eller läsas ur zip-filen. Hänger ihop med AP. Inte gjort. Väntar på svar från Lantmäteriet (frågorna skickade 27 november).*
-- **CF** Konkurrent: hojdkartan.se (C. Frid AB) läser in allt underlag dynamiskt utan att man anger inloggning till Lantmäteriet. Går det med licensvillkoren? *Bedömning: Markhöjdmodellen är en värdefull datamängd under CC BY 4.0 utan personuppgifter och får spridas fritt med källangivelse, också från egen server. Byggnad, Fastighetsindelning och Ortofoto räknar Lantmäteriet som personuppgifter, med egna villkor (prövning, lagring inom EU/EES) som måste läsas innan de visas fritt. Rätten till datan är inte rätt att låta andra använda ditt konto mot tjänsten: det kräver att data hämtas och lagras på egen server, eller besked från Lantmäteriet. Att vem som helst kan hämta datan är redan fallet: den är öppen. Fråga Lantmäteriet (geodatasupport@lm.se) innan något byggs. Hänger ihop med BÅ. Frågorna skickade 27 november: om höjddatan får hämtas med vårt systemkonto och lämnas vidare utan inloggning (och sparas tillfälligt på servern), medan användarens konto hämtar resten; vad som krävs för att visa fastighetsgränser, Byggnad och Ortofoto fritt; och om det går att rita egna modeller efter ögonmått ovanpå fotavtryck och ortofoto. Väntar på svar.*
-- **DR** Koordinatkryss med jämna intervaller, utritade i zip-filen och på situationsplanen.
-- **DS** Baskarteutdrag: många kommuner erbjuder gratis baskarteutdrag som PDF. Det vore fint om man kunde ladda upp en sådan PDF i sitt projekt, klicka i hur till exempel en kantstenslinje, ett staket eller en stödmur ser ut (tjocklek och färg), och få det som ett DXF-lager med rätt skala och placering.
-- **DY** Fler soldiagram för andra plushöjder än marknivå, så att man kan se hur det blir på en takterrass till exempel. Då kan man lägga till flera extra rader som skapar fler soldiagram i mappen, men bara marknivå syns i platsanalysen.
-- **DZ** Byta ut träd från ringar till andra symboler i exporterna direkt i Höjdkurvor-appen.
-- **EA** Exportera träd som block i DXF i stället för cirklar, så att man kan byta ut dem mot egna block.
-- **EB** Importera volymmodeller i IFC i skissläget, för att kunna anpassa analyserna efter redan befintliga modeller.
-- **EC** Uppdatera sektionsfunktionen så att den faktiskt ritar ut byggnader och träd i och framför snittet. Möjlighet att välja sektionens siktdjup grafiskt i planen?
-- **ED** Möjlighet att importera träd i Revit och ArchiCAD. Dels som plansymboler (cirkel eller trädsymbol som i DXF-symbolen), men också som 3D-objekt där varje objekt har en ankarpunkt i centrum vid mark och möjlighet att automatiskt byta ut 3D-objekten mot Enscape-proxies (eller andra proxies). Behövs importplugin för respektive program då?
+Tom. Sorterad 29 november 2026 (BÅ, CF, DR–DS, DY–ED): se *Lämpligt att ta i respektive version* under
+*Önskemål*.
 
 ## Måste testas före nästa version
 
@@ -240,6 +232,34 @@ Sol på fasaderna:
 
 Grupperat efter den version där de är planerade.
 
+### Lämpligt att ta i respektive version (inkorgen 29 november 2026)
+
+Förslag, ägaren kan flytta punkterna. Punkterna står med full text under sin version nedan.
+
+| Version | Punkter | Varför där |
+|---|---|---|
+| 0.16.7 | DR | Litet. Kryssen finns redan i *Skriv ut i skala* och kan återanvändas; situationsplanen testas ändå nu. |
+| 0.17.1 (ny, liten) | DZ, EA, ED steg 1, EC, DY | Träd och sektioner i exporterna, och soldiagram på höjd. Efter 0.17.0, så att sektionen ritar kropparna med den nya datamodellen (tak, gavlar) och träden har sina ändringar från planvyn och 3D. En takterrass är en skissad kropp. |
+| 0.20.0 | EB | En inläst IFC-modell blir naturligt ett förslag att jämföra med de andra. Kräver ett IFC-bibliotek (web-ifc). |
+| 0.22.0 → | DS | Samma inpassning som AM (bilagor, etapp 4): PDF:en har skala men måste passas in med punkter. |
+| Inte bestämd | ED steg 2 | Automatiskt byte mot Enscape-proxies kräver ett skript eller insticksprogram per program. |
+| Avvaktar | BÅ, CF | Svar från Lantmäteriet (frågorna skickade 27 november). |
+
+### 0.16.7 – rättelser efter testet av 0.16.6
+
+- **DR** Koordinatkryss med jämna intervaller, utritade i zip-filen och på situationsplanen. *Kryssen i
+  Skriv ut i skala (`utskrift.js`) är förlagan; i zip-filen som ett eget DXF-lager.*
+
+### 0.17.1 – träd och sektioner i exporterna, soldiagram på höjd
+
+- **DZ** Byta ut träd från ringar till andra symboler i exporterna direkt i Höjdkurvor-appen.
+- **EA** Exportera träd som block i DXF i stället för cirklar, så att man kan byta ut dem mot egna block.
+  *Ett block per trädsymbol med insättningspunkt i stammen, skalat efter kronan, och höjd och krona som
+  attribut. Görs ihop med DZ.*
+- **ED** Möjlighet att importera träd i Revit och ArchiCAD. Dels som plansymboler (cirkel eller trädsymbol som i DXF-symbolen), men också som 3D-objekt där varje objekt har en ankarpunkt i centrum vid mark och möjlighet att automatiskt byta ut 3D-objekten mot Enscape-proxies (eller andra proxies). Behövs importplugin för respektive program då? *Bedömning: inget insticksprogram för steg 1. Plansymbolerna kommer med EA (DXF-block går in i båda programmen). 3D: en IFC med ett objekt per träd, med ursprunget i stammen vid mark och höjd och krona som egenskaper, går att läsa in i både Revit och Archicad (IFC-exporten finns redan, `ifc.js`), och en CSV med punkterna följer med. Steg 2, att byta ut objekten mot Enscape-proxies automatiskt, kräver något i respektive program: ett Dynamo-skript i Revit som placerar en vald familj på punkterna i CSV:n, och i Archicad ett skript eller ett manuellt byte (Sök och välj, sedan favorit). Steg 2 är inte bestämt.*
+- **EC** Uppdatera sektionsfunktionen så att den faktiskt ritar ut byggnader och träd i och framför snittet. Möjlighet att välja sektionens siktdjup grafiskt i planen? *I dag ritar sektionerna bara terrängen. Siktdjupet som en streckad linje parallellt med snittet i planvyn, att dra i.*
+- **DY** Fler soldiagram för andra plushöjder än marknivå, så att man kan se hur det blir på en takterrass till exempel. Då kan man lägga till flera extra rader som skapar fler soldiagram i mappen, men bara marknivå syns i platsanalysen. *Horisonten räknas om från varje höjd ur ytmodellen och kropparna.*
+
 ### 0.17.0 – Skissa i 3D, med användarskapad omgivning etapp 1 (`docs/SKISSA-I-3D.md`)
 
 Versionsplanen 24 november: omgivningen är en del av skissverktyget i 3D-fönstret (beslut 24
@@ -281,6 +301,9 @@ bidragsgivare och licens).
 - 0.19.0: bedömning med en regelbok för befintliga analyser (nivå, kort bedömning, åtgärder och
   källa per utfall; märks *indikation*). En AI-sammanfattning kan läggas ovanpå senare.
 - 0.20.0: förslag och sparade vyer (projektfilen, etapp 3), med jämförelse också på bedömningen.
+  - **EB** Importera volymmodeller i IFC i skissläget, för att kunna anpassa analyserna efter redan
+    befintliga modeller. *Som ett eget förslag eller som omgivning; volymerna läses som slutna kroppar för
+    analyserna. Kräver ett IFC-bibliotek (web-ifc, MPL-2.0) och ett prov med filer från Archicad och Revit.*
 - 0.21.0: nya analyser, första omgången: dagsljus på fasaderna, lutning och tillgänglighet, klimat
   (snölast, referensvind, växtzon), utsikt.
 - 0.22.0 →: geologi (etapp 0–4), bilagor (AM, AN) och resten; nya analyser omgång två (vind på
@@ -318,6 +341,7 @@ AO (punkt och radie sparas i projektet) är klar och struken. Kvar, i planens or
    platsanalysbladet.
 
 - **AM** Möjlighet att lägga in eget bildunderlag som överlagring. Hör till projektfilens etapp 4 (bilagor): bilden i `bilagor/`, inpassad med två eller tre passpunkter.
+- **DS** Baskarteutdrag: många kommuner erbjuder gratis baskarteutdrag som PDF. Det vore fint om man kunde ladda upp en sådan PDF i sitt projekt, klicka i hur till exempel en kantstenslinje, ett staket eller en stödmur ser ut (tjocklek och färg), och få det som ett DXF-lager med rätt skala och placering. *Bygger på AM (inpassningen). Om PDF:en har vektorer kan linjerna med vald tjocklek och färg plockas ut direkt (pdf.js); en skannad PDF ger bara en bild att rita efter (AN).*
 
 ### Version inte bestämd
 
@@ -330,6 +354,9 @@ AO (punkt och radie sparas i projektet) är klar och struken. Kvar, i planens or
 - **AQ** Samlings-DXF med *inlänkade* filer (xref) och ortofotot som bild: 0.12.0 gör en samlad DXF med allt kopierat in. Länkar och bilder kräver DXF 2000 (handtag, OBJECTS, IMAGEDEF) och måste provas i Archicad först.
 
 ### Avvaktar
+
+- **BÅ** Skicka med datan: kan zip-filen och projektfilen räcka för att någon annan ska kunna öppna platsen och snurra i 3D, utan egen inloggning hos Lantmäteriet? *Bedömning: går, eftersom Lantmäteriets öppna data får spridas med källangivelse (CC BY 4.0). Det sparade resultatet (0.13.6) är redan det som behövs; det skulle läggas i projektfilen som bilaga (etapp 4) eller läsas ur zip-filen. Hänger ihop med AP. Inte gjort. Väntar på svar från Lantmäteriet (frågorna skickade 27 november).*
+- **CF** Konkurrent: hojdkartan.se (C. Frid AB) läser in allt underlag dynamiskt utan att man anger inloggning till Lantmäteriet. Går det med licensvillkoren? *Bedömning: Markhöjdmodellen är en värdefull datamängd under CC BY 4.0 utan personuppgifter och får spridas fritt med källangivelse, också från egen server. Byggnad, Fastighetsindelning och Ortofoto räknar Lantmäteriet som personuppgifter, med egna villkor (prövning, lagring inom EU/EES) som måste läsas innan de visas fritt. Rätten till datan är inte rätt att låta andra använda ditt konto mot tjänsten: det kräver att data hämtas och lagras på egen server, eller besked från Lantmäteriet. Att vem som helst kan hämta datan är redan fallet: den är öppen. Fråga Lantmäteriet (geodatasupport@lm.se) innan något byggs. Hänger ihop med BÅ. Frågorna skickade 27 november: om höjddatan får hämtas med vårt systemkonto och lämnas vidare utan inloggning (och sparas tillfälligt på servern), medan användarens konto hämtar resten; vad som krävs för att visa fastighetsgränser, Byggnad och Ortofoto fritt; och om det går att rita egna modeller efter ögonmått ovanpå fotavtryck och ortofoto. Väntar på svar.*
 
 - **CK** (0.15.0) Platsen till cad-apa har fältet `fasadsol`; prova att *Rita i cad-apa* fungerar som förut. Avvaktar tills cad-apa är i beta och knapparna visas igen (28 november).
 
