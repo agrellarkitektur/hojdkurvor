@@ -31,8 +31,10 @@
    */
   function blad(opt) {
     const res = opt.res, PW = 420, PH = 297;
-    const { doc, font, mono } = U.nyttDokument('a3', true, opt.fonter);
-    doc.setProperties({ title: `Sol på fasaderna ${opt.titel.projekt || ''}`.trim(), creator: 'Höjdkurvor' });
+    // opt.sammanfattning = { dok, ruta } (0.16.7, CG): en sammanfattning på ett blad i platsanalysen, i rutan
+    const sf = opt.sammanfattning || null;
+    const { doc, font, mono } = sf ? sf.dok : U.nyttDokument('a3', true, opt.fonter);
+    if (!sf) doc.setProperties({ title: `Sol på fasaderna ${opt.titel.projekt || ''}`.trim(), creator: 'Höjdkurvor' });
     const text = (s, x, y, pt, o = {}) => {
       doc.setFont(o.mono ? mono : font, o.mono ? 'normal' : (o.vikt || 'normal')); doc.setFontSize(pt);
       doc.setTextColor(...(o.farg || Fa.blck)); doc.text(String(s), x, y, { align: o.ha || 'left', baseline: o.va || 'middle', angle: o.vinkel || 0 });
@@ -66,6 +68,51 @@
       fyll(Fa.annot); doc.setDrawColor(255, 255, 255); doc.setLineWidth(0.35); doc.circle(x, y, r, 'FD');
       text(String(n), x, y + 0.1, r > 2.4 ? 7.5 : 6.2, { ha: 'center', vikt: 'bold', farg: [255, 255, 255] });
     };
+    if (sf) { sammanfattning(sf.ruta); return null; }
+    /**
+     * Sammanfattningen i platsanalysen: 3D från sydväst, nyckelplanen och en tabell med en rad per fasad
+     * (nummer, summa, samtidig topp, skugga). Hela redovisningen finns i fasadsol/…_sol_pa_fasader.pdf.
+     */
+    function sammanfattning(ru) {
+      const harVy = opt.punkter && opt.volymer && opt.punkter.length;
+      const tw = 128, vw = (ru.w - tw - 8) / 2 - 2;
+      const VY = ru.h - 16;
+      if (harVy) {
+        axonometri({ x: ru.x, y: ru.y, w: vw, h: VY }, 45, 'Från sydväst');
+        nyckelplan({ x: ru.x + vw + 4, y: ru.y, w: vw, h: VY });
+        skalstock(ru.x + 4, ru.y + VY + 3, Math.min(110, vw * 2 - 30), 3, SK.summa, 'kWh/m² under perioden (fasadens färg)');
+      }
+      // tabellen
+      const tx = ru.x + ru.w - tw;
+      let y = ru.y + 4;
+      text(`${period} ${res.ar}, ${tid}, klar himmel`, tx, y, 7, { farg: Fa.gra }); y += 7;
+      const kol = [tx + 9, tx + 70, tx + 92, tx + 112, tx + tw];
+      text('Fasad', kol[0], y, 6, { farg: Fa.gra });
+      text('kWh/m²', kol[2], y, 6, { ha: 'right', farg: Fa.gra });
+      text('Topp W/m²', kol[3], y, 6, { ha: 'right', farg: Fa.gra });
+      text('Skugga', kol[4], y, 6, { ha: 'right', farg: Fa.gra });
+      y += 3; doc.setDrawColor(...Fa.ljus); doc.setLineWidth(0.2); doc.line(tx, y, tx + tw, y); y += 3.5;
+      const radH = 5.6, ryms = Math.max(1, Math.floor((ru.y + ru.h - 30 - y) / radH));
+      const visa = res.grupper.length > ryms ? res.grupper.slice(0, ryms - 1) : res.grupper;
+      for (const g of visa) {
+        badge(tx + 3, y, nummer.get(g), 2.2);
+        const namn = doc.splitTextToSize(gruppNamn(g), 58)[0];
+        text(namn, kol[0], y, 7);
+        fyll(Fs.farg(g.summa / SK.summa[1])); doc.rect(kol[1], y - 1.6, 5, 3.2, 'F');
+        text(tal(g.summa), kol[2], y, 7.5, { ha: 'right', vikt: 'bold' });
+        text(tal(g.samtidig), kol[3], y, 7, { ha: 'right' });
+        const sk = (g.skuggning.volymer + g.skuggning.omgivning) * 100;
+        text(`${tal(sk)} %`, kol[4], y, 7, { ha: 'right' });
+        y += radH;
+      }
+      if (visa.length < res.grupper.length) { text(`och ${res.grupper.length - visa.length} fasader till`, kol[0], y, 7, { farg: Fa.gra }); y += radH; }
+      y += 2; doc.setDrawColor(...Fa.ljus); doc.line(tx, y - 3, tx + tw, y - 3);
+      const max = res.grupper.reduce((m, g) => (g.samtidig > m.samtidig ? g : m), res.grupper[0]);
+      if (max) { text(`Högst samtidig topp: ${nummer.get(max)}, ${gruppNamn(max)}, ${tal(max.samtidig)} W/m²`, tx, y, 6.5); y += 4; if (max.nar) { text(narText(max.nar), tx, y, 6.5, { farg: Fa.gra }); y += 4; } }
+      doc.setFont(font, 'normal'); doc.setFontSize(6.5); doc.setTextColor(...Fa.gra);
+      const rad = doc.splitTextToSize('Topp = högsta timmedel för hela fasaden (för kylningen). Skugga = så mycket mindre direkt sol fasaden får av andra byggnader och omgivningen. Väggar mot en annan kropp räknas inte. Hela redovisningen (staplar, timme × dag, värsta dygnet) finns i fasadsol/ i zip-filen.', tw);
+      rad.forEach((t, i) => doc.text(t, tx, y + 1 + i * 2.8, { baseline: 'middle' }));
+    }
     if (opt.punkter && opt.volymer && opt.punkter.length) {
       huvud('Sol på fasaderna – översikt');
       // fler än 8 fasader: lägre vyer och två rader kort på samma sida
@@ -182,7 +229,8 @@
           const p0 = opt.punkter[e.punkter[0]], f = res.fasader[p0.f], g = gruppFor(f);
           const zs = e.punkter.map(i => opt.punkter[i].z), zm = (Math.min(...zs) + Math.max(...zs)) / 2;
           // numret direkt efter väggen, så att det som står framför skymmer det
-          const bp = S([(f.a[0] + f.b[0]) / 2 + f.nx * 0.2, (f.a[1] + f.b[1]) / 2 + f.ny * 0.2, zm]);
+          const d = (f.delar && f.delar.length ? f.delar : [[0, 1]]).reduce((m, q) => (q[1] - q[0] > m[1] - m[0] ? q : m)), tm = (d[0] + d[1]) / 2;
+          const bp = S([f.a[0] + (f.b[0] - f.a[0]) * tm + f.nx * 0.2, f.a[1] + (f.b[1] - f.a[1]) * tm + f.ny * 0.2, zm]);
           badge(bp[0], bp[1], nummer.get(g));
         }
       }
@@ -209,13 +257,16 @@
         fyll([226, 223, 216]); doc.setDrawColor(...Fa.gra); doc.setLineWidth(0.15); doc.fillStroke();
       }
       const skS = SK.summa[1];
+      // bara de delar av väggen som räknas får färg; en inbyggd del (mot en annan kropp) blir grå (0.16.7, CG)
+      const punktPa = (f, t) => [f.a[0] + (f.b[0] - f.a[0]) * t, f.a[1] + (f.b[1] - f.a[1]) * t];
+      const delar = f => f.delar && f.delar.length ? f.delar : [[0, 1]];
       for (const f of res.fasader) {
-        const a = S(f.a), b = S(f.b);
-        doc.setDrawColor(...Fs.farg(f.summa / skS)); doc.setLineWidth(1.6); doc.line(a[0], a[1], b[0], b[1]);
+        doc.setDrawColor(...Fs.farg(f.summa / skS)); doc.setLineWidth(1.6);
+        for (const [t0, t1] of delar(f)) { const a = S(punktPa(f, t0)), b = S(punktPa(f, t1)); doc.line(a[0], a[1], b[0], b[1]); }
       }
-      // ett nummer per fasadgrupp och vägg, utanför väggens mitt
+      // ett nummer per fasadgrupp och vägg, utanför mitten av den längsta delen som räknas
       for (const f of res.fasader) {
-        const g = gruppFor(f), m = S([(f.a[0] + f.b[0]) / 2, (f.a[1] + f.b[1]) / 2]);
+        const d = delar(f).reduce((m, q) => (q[1] - q[0] > m[1] - m[0] ? q : m)), g = gruppFor(f), m = S(punktPa(f, (d[0] + d[1]) / 2));
         badge(m[0] + f.nx * 5.5, m[1] - f.ny * 5.5, nummer.get(g), 2.3);
       }
       // norrpil och skala
@@ -420,9 +471,9 @@
   /** Fasaderna som CSV (semikolon, decimalkomma), en rad per fasad. */
   function csv(res, { dx = 0, dy = 0 } = {}) {
     const k = (v, d = 0) => v.toFixed(d).replace('.', ',');
-    const rader = ['kropp;sida;vaderstreck;azimut;langd_m;area_m2;x1;y1;x2;y2;summa_kWh_m2;lokal_topp_W_m2;samtidig_topp_W_m2;samtidig_topp_datum;samtidig_topp_timme'];
+    const rader = ['kropp;sida;vaderstreck;azimut;langd_m;synlig_langd_m;area_m2;x1;y1;x2;y2;summa_kWh_m2;lokal_topp_W_m2;samtidig_topp_W_m2;samtidig_topp_datum;samtidig_topp_timme'];
     for (const f of res.fasader) {
-      rader.push([f.namn.replace(/;/g, ','), f.sida + 1, f.streck, k(f.az, 1), k(f.langd, 2), k(f.area, 1), k(f.a[0] - dx, 3), k(f.a[1] - dy, 3), k(f.b[0] - dx, 3), k(f.b[1] - dy, 3),
+      rader.push([f.namn.replace(/;/g, ','), f.sida + 1, f.streck, k(f.az, 1), k(f.langd, 2), k(f.synlig != null ? f.synlig : f.langd, 2), k(f.area, 1), k(f.a[0] - dx, 3), k(f.a[1] - dy, 3), k(f.b[0] - dx, 3), k(f.b[1] - dy, 3),
         k(f.summa), k(f.lokal), k(f.samtidig), f.nar ? `${res.ar}-${String(f.nar.dag.man).padStart(2, '0')}-${String(f.nar.dag.dag).padStart(2, '0')}` : '', f.nar ? `${f.nar.tim}-${f.nar.tim + 1}` : ''].join(';'));
     }
     return rader.join('\r\n') + '\r\n';

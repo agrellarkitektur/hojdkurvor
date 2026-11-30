@@ -12,6 +12,7 @@
   const U = () => (typeof Utskrift !== 'undefined' ? Utskrift : globalThis.Utskrift);
   const Pa = () => (typeof Platsanalys !== 'undefined' ? Platsanalys : globalThis.Platsanalys);
   const S = () => (typeof Sol !== 'undefined' ? Sol : globalThis.Sol);
+  const Fb = () => (typeof Fasadsolblad !== 'undefined' ? Fasadsolblad : globalThis.Fasadsolblad);
   const PW = 420, PH = 297, M = 12;
   const BLA = [31, 111, 178], LJUSBLA = [127, 178, 224], LILA = [107, 63, 160], GRON = [46, 125, 50];
   const komma = (v, d = 0) => Number(v).toLocaleString('sv-SE', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -21,6 +22,7 @@
    * opt: { fonter, titel: { projekt, kommun, system, datum }, r, kurvor, markhojd: { lo, hi },
    *        lutning: { lt, konturer }, skyfall: { lagpunkter, floden }, volymer, byggnader, fastigheter,
    *        sol: (opt till Sol.soldiagramPdf), skuggor: (opt till Utskrift.skuggblad),
+   *        fasadsol: { res, punkter, volymer } (sol på fasaderna, 0.16.7),
    *        natur, lamningar, oversvamning, strand, kallor: [text], kapitel: { sol, terrang, vatten, skydd } }
    * Värdena natur/lamningar/oversvamning/strand är antingen data eller { fel: text }.
    */
@@ -31,6 +33,7 @@
     const sidor = ['Sammanställning'];
     if (opt.kapitel.sol && opt.sol) sidor.push('Sol');
     if (opt.kapitel.sol && opt.skuggor) sidor.push('Skuggor');
+    if (opt.kapitel.sol && opt.fasadsol && Fb()) sidor.push('Sol på fasaderna');
     if (opt.kapitel.terrang || opt.kapitel.vatten) sidor.push('Terräng och vatten');
     if (opt.kapitel.skydd) sidor.push('Skydd och risker');
     sidor.push('Källor och villkor');
@@ -39,6 +42,7 @@
     sammanstallning(ctx);
     if (opt.kapitel.sol && opt.sol) solsida(ctx);
     if (opt.kapitel.sol && opt.skuggor) skuggsida(ctx);
+    if (opt.kapitel.sol && opt.fasadsol && Fb()) fasadsida(ctx);
     if (opt.kapitel.terrang || opt.kapitel.vatten) terrangOchVatten(ctx);
     if (opt.kapitel.skydd) skyddOchRisker(ctx);
     kallor(ctx);
@@ -108,6 +112,16 @@
     const x = M + 6, y = M + 23, w = PW - 2 * M - 12, h = PH - M - 22 - 2 - y + 12;
     U().skuggblad(Object.assign({ byggnader: ctx.opt.byggnader, volymer: ctx.opt.volymer }, ctx.opt.skuggor,
       { dok: ctx.dok, ruta: { x, y, w, h } }));
+  }
+
+  /**
+   * Sol på fasaderna, sammanfattad på ett blad (0.16.7, CG): 3D från sydväst, nyckelplanen och en tabell per
+   * fasad. opt.fasadsol = { res, punkter, volymer } som till Fasadsolblad.blad.
+   */
+  function fasadsida(ctx) {
+    sida(ctx, ctx.sidor.indexOf('Sol på fasaderna') + 1, 'Sol på fasaderna');
+    const x = M + 6, y = M + 23, w = PW - 2 * M - 12, h = PH - M - 22 - 4 - y;
+    Fb().blad(Object.assign({}, ctx.opt.fasadsol, { titel: ctx.opt.titel, sammanfattning: { dok: ctx.dok, ruta: { x, y, w, h } } }));
   }
 
   /**
@@ -272,9 +286,14 @@
       }
       linjeUnder();
     }
-    if (opt.kapitel.sol && opt.solSammanfattning) {
+    const fs = opt.kapitel.sol && opt.fasadsol && Fb() ? opt.fasadsol.res : null;
+    if (opt.kapitel.sol && (opt.solSammanfattning || fs)) {
       rubrik('SOL');
-      opt.solSammanfattning.forEach(([a, b]) => rad(a, b));
+      (opt.solSammanfattning || []).forEach(([a, b]) => rad(a, b));
+      if (fs && fs.grupper.length) {
+        const max = fs.grupper.reduce((m, g) => (g.samtidig > m.samtidig ? g : m), fs.grupper[0]);
+        rad('Sol på fasaderna', `${fs.grupper.length} fasader, topp ${komma(max.samtidig)} W/m², se blad ${ctx.sidor.indexOf('Sol på fasaderna') + 1}`);
+      }
       linjeUnder();
     }
     if (opt.kapitel.skydd) {

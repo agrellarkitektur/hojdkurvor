@@ -120,7 +120,9 @@
   /**
    * Fasadpunkterna. volymer: byggnadskropparna som ska analyseras (fotavtryck, golv, takfot, takform …).
    * mark(x, y) → markhöjd eller NaN. Ger { punkter, fasader }:
-   *   fasad: { volym (index), id (kroppens id), namn, sida, a, b ([x, y]), langd, nx, ny, azRut, az (sant),
+   *   fasad: { volym (index), id (kroppens id), namn, sida, a, b ([x, y]), langd, delar ([[t0, t1]] längs AB där
+   *            väggen är fasad i plan: har punkter och är inte inbyggd vid golvet, 0.16.7), synlig (längden av
+   *            delarna), nx, ny, azRut, az (sant),
    *            streck, area }
    *   punkt: { x, y, z, nx, ny, azRut (normalens rutnätsazimut), f (fasad), v (volym), w, h, a (m²) }
    * Kroppar som rör vid varandra delar inte fasad: punkter inuti en annan kropp tas bort.
@@ -139,6 +141,8 @@
         const f = { volym: vi, id: v.id, namn: v.namn || `Kropp ${vi + 1}`, sida: s, a: A, b: B, langd: L, nx, ny, azRut, az, streck: vaderstreck(az), area: 0 };
         const fi = fasader.length;
         const nk = Math.max(1, Math.round(L / steg)), w = L / nk;
+        // kolumner med punkter, och kolumner där väggen nere vid golvet är inbyggd i en annan kropp (0.16.7, CG)
+        const synlig = new Uint8Array(nk), inbyggd = new Uint8Array(nk);
         for (let k = 0; k < nk; k++) {
           const t = (k + 0.5) / nk, x = A[0] + ex * t, y = A[1] + ey * t;
           // väggen går till takfoten, gavlarna upp till taket (taket strax innanför väggen)
@@ -151,11 +155,21 @@
             const z = v.golv + (r + 0.5) * h;
             if (zMark === zMark && z < zMark) continue;       // under marken
             const ux = x + nx * 0.1, uy = y + ny * 0.1;
-            if (hinder.some(o => o !== v && o.fotavtryck && V3.inutiVolym(o, ux, uy, z))) continue;   // inne i en annan kropp
+            if (hinder.some(o => o !== v && o.fotavtryck && V3.inutiVolym(o, ux, uy, z))) { if (z - v.golv < 2) inbyggd[k] = 1; continue; }   // inne i en annan kropp
             pkt.push({ x, y, z, nx, ny, azRut, f: fi, v: vi, w, h, a: w * h });
             f.area += w * h;
+            synlig[k] = 1;
           }
         }
+        // delarna av väggen (t från A till B) som är fasad i plan: har punkter och är inte inbyggda nere vid golvet.
+        // Väggen ovanför en lägre kropp räknas (den får sol), men i planen är den delen inbyggd.
+        f.delar = [];
+        for (let k = 0; k < nk; k++) {
+          if (!synlig[k] || inbyggd[k]) continue;
+          const d = f.delar[f.delar.length - 1];
+          if (d && Math.abs(d[1] - k / nk) < 1e-9) d[1] = (k + 1) / nk; else f.delar.push([k / nk, (k + 1) / nk]);
+        }
+        f.synlig = L * f.delar.reduce((t, d) => t + d[1] - d[0], 0);
         if (f.area > 0) fasader.push(f);
       }
     });

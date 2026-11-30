@@ -166,4 +166,36 @@ prov('0.16.1: bladet med översikten (3D, nyckelplan, numrerade kort) och utan p
   assert(B.blad({ res, punkter, volymer: vol, titel }).byteLength > 20000);
 });
 
+prov('0.16.7 (CG): inbyggda väggar räknas inte och får ingen färg i planen; sammanfattningen i platsanalysen', () => {
+  // en lägre flygel mot mitten av husets södervägg: väggen bakom flygeln är inbyggd nere vid golvet
+  const hus = block('a', 0, 0, 20, 10, 6), flygel = block('b', 0, -9, 8, 8, 4);
+  const { punkter, fasader } = F.punkter([hus, flygel], { steg: 1 });
+  const s = fasader.find(f => f.id === 'a' && f.streck === 'S');
+  assert.deepStrictEqual(s.delar.map(d => d.map(t => Math.round(t * 10) / 10)), [[0, 0.3], [0.7, 1]], 'söderväggen i plan: två delar');
+  nara(s.synlig, 12, 1e-6, 'synlig längd');
+  // inga punkter inne i flygeln, men väggen ovanför flygelns tak räknas
+  const iFlygel = punkter.filter(p => p.f === fasader.indexOf(s) && Math.abs(p.x) < 4 && p.z < 14);
+  assert.strictEqual(iFlygel.length, 0, 'inga punkter bakom flygeln');
+  assert(punkter.some(p => p.f === fasader.indexOf(s) && Math.abs(p.x) < 4 && p.z > 14), 'väggen ovanför flygeln räknas');
+  // flygelns norrvägg ligger helt inne i huset och är ingen fasad
+  assert(!fasader.some(f => f.id === 'b' && f.streck === 'N'), 'flygelns norrvägg finns inte');
+  // samma höjd: hela väggen bakom flygeln är borta
+  const { fasader: f2 } = F.punkter([hus, block('c', 0, -9, 8, 8, 6)], { steg: 1 });
+  const s2 = f2.find(f => f.id === 'a' && f.streck === 'S');
+  nara(s2.area, 12 * 6, 0.5, 'area utan den inbyggda delen');
+  // sammanfattningen ritas i ett dokument som platsanalysen äger
+  globalThis.window = globalThis;
+  globalThis.jspdf = require('../vendor/jspdf.umd.min.js');
+  const B = require('../js/fasadsolblad.js'), U = require('../js/utskrift.js');
+  const o = Object.assign({ period: 'april', tid: 'kontor' }, HUD);
+  F.horisonter(punkter, { yta: null, vol: F.hinderraster([hus, flygel]) }, o);
+  const res = F.berakna(punkter, fasader, o);
+  const dok = U.nyttDokument('a3', true);
+  const sidor = dok.doc.getNumberOfPages();
+  assert.strictEqual(B.blad({ res, punkter, volymer: [hus, flygel], titel: { projekt: 'Prov' }, sammanfattning: { dok, ruta: { x: 18, y: 35, w: 384, h: 210 } } }), null);
+  assert.strictEqual(dok.doc.getNumberOfPages(), sidor, 'ingen ny sida');
+  const csv = B.csv(res);
+  assert(/synlig_langd_m/.test(csv.split('\n')[0]));
+});
+
 console.log(`${antal} prov godkända`);

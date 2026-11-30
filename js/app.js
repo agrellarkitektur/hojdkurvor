@@ -2814,6 +2814,7 @@
         notis: [`Omgivningen: ${kor.laserYta ? `terräng, hus och träd ur laserdata ${kor.laserDatum}` : 'bara terrängen (ingen laserdata)'} inom ${MARG_SKUGGA} m, terrängen inom 5 km bortom det. Byggnader som rivs räknas inte.`],
       });
       filer[`fasadsol/${namn}_fasader.csv`] = Fasadsolblad.csv(res);
+      kor.fasadsolBlad = { res, punkter, volymer: volA };   // sammanfattningen i platsanalysen (0.16.7, CG)
       const max = (l, k) => l.reduce((m, g) => Math.max(m, g[k]), 0);
       extraInfo.push('', 'SOL PÅ FASADERNA',
         `  ${fmt(volA.length)} ${volA.length === 1 ? 'byggnad' : 'byggnader'}, ${fmt(fasader.length)} fasader, ${fmt(n)} punkter i ett rutnät på cirka 1 m. ${PN} ${SOL_AR}, ${TN}, svensk tid.`,
@@ -2876,6 +2877,7 @@
           kapitel: { sol: kap.sol, terrang: kap.terrang, vatten: kap.vatten, skydd: kap.skydd },
           lutning: senaste.lutning, skyfall: senaste.skyfall, volymer: Kropp.forAnalys(senaste.volymer), byggnader: senaste.byggnader, fastigheter: senaste.fastigheter,
           sol: kap.sol ? senaste.solOpt : null, skuggor: kap.sol ? senaste.skuggOpt : null,
+          fasadsol: kap.sol ? kor.fasadsolBlad || null : null,
           solSammanfattning: senaste.horisont ? [['Horisont', state.horPunkt ? 'från vald punkt, se blad 2' : 'från utsnittets mitt, se blad 2']] : null,
           natur: senaste.natur, lamningar: senaste.lamningar, oversvamning: senaste.oversvamning, oversvamningBilder: senaste.oversvamningBilder, strand: senaste.strand,
           kallor,
