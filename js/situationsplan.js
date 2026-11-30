@@ -39,8 +39,8 @@
   const perp = a => [-a[1], a[0]];
   const tyngd = p => mul(p.reduce((s, q) => add(s, q), [0, 0]), 1 / p.length);
   const fmt = (v, d = 2) => (v < 0 ? '−' : '') + Math.abs(v).toFixed(d).replace('.', ',');
-  /** Mått med en decimal om det räcker (på millimetern när), annars två. */
-  const mattText = v => (Math.abs(Math.round(v * 10) / 10 - v) < 0.0005 ? fmt(v, 1) : fmt(v, 2));
+  /** Mått i meter med två decimaler, också när de är jämna (0.17.1, ägarens synpunkt: samma antal decimaler). */
+  const mattText = v => fmt(v, 2);
   const ORDNING = { rivs: 0, befintlig: 1, tillbyggnad: 2, ny: 3 };
 
   // ------------------------------------------------------------------
@@ -98,6 +98,14 @@
    *   off  sparad förskjutning i meter (eller null: ritas med standardavståndet)
    *   andra hur måttet ändras: { flytta: [dx, dy] per meter, kroppar } eller { kropp, i } (sidans längd), eller null
    */
+  /** Mitten och radien för en rund kropp (cylinder utan hörn, sfär), annars null. */
+  function rundKropp(v) {
+    const p = v && v.primitiv;
+    if (!p || !(p.typ === 'sfar' || (p.typ === 'cylinder' && !(p.n >= 3)))) return null;
+    const c = [p.x, p.y], f = v.fotavtryck || [];
+    if (f.length < 8) return null;
+    return { c, r: Math.max(...f.map(q => len(sub(q, c)))) };
+  }
   function matt(volymer, granser, opt = {}) {
     // omgivningen måttsätts inte (0.17.0, CS)
     volymer = (volymer || []).filter(v => !K().omgivning(v));
@@ -112,7 +120,9 @@
     const gpts = (granser || []).map(g => g.pts || g);
     if (granser && granser.length) pseudo.forEach(p => {
       if (p.e.status !== 'ny' && p.e.status !== 'tillbyggnad') return;
-      const m = Kr.gransmatt(p.fotavtryck, granser);
+      let m = Kr.gransmatt(p.fotavtryck, granser);
+      // en rund byggnad: bara det kortaste avståndet till gränsen (0.17.1), inte ett mått per hörn i polygonen
+      if (p.e.kroppar.length === 1 && rundKropp(per.get(p.e.kroppar[0])) && m.length > 1) m = [m.slice().sort((a, b) => a.d - b.d)[0]];
       gm.set(p.id, m);
       if (!visa.grans) return;
       m.forEach((x, k) => {
@@ -143,6 +153,14 @@
     const tillb = pseudo.filter(q => q.e.status === 'tillbyggnad');
     if (visa.ytter) pseudo.forEach(p => {
       if (p.e.status === 'rivs') return;
+      // en rund byggnad måttsätts med radien, inte som en polygon (0.17.1)
+      const rund = p.e.kroppar.length === 1 ? rundKropp(per.get(p.e.kroppar[0])) : null;
+      if (rund) {
+        const a = annot(p.e, 'radie'), vk = (a.vinkel != null ? a.vinkel : 45) * Math.PI / 180;
+        ut.push({ typ: 'radie', nyckel: 'radie', agare: p.e.agare, enhet: p.e.id, kroppar: p.e.kroppar, fran: rund.c, till: add(rund.c, [rund.r * Math.cos(vk), rund.r * Math.sin(vk)]),
+          d: rund.r, text: `R ${mattText(rund.r)}`, off: null, dold: !!a.dold, andra: null });
+        return;
+      }
       const sd = Kr.sidor(p.fotavtryck), nyck = sidnycklar(sd);
       // en befintlig byggnad får bara yttermått på sidan där en tillbyggnad sitter (0.16.4, DH), utanför den
       const befintlig = p.e.status === 'befintlig';
@@ -516,6 +534,8 @@
       const lager = e.status.toUpperCase();
       const yta = { lager, ringar: e.ringar, fyll: e.status, kant: e.status === 'ny' || e.status === 'tillbyggnad' ? 0.5 : 0.25, streck: e.status === 'rivs' ? 'rivs' : null };
       R.ytor.push(yta);
+      // gränsen mellan olika golvnivåer i samma byggnad, streckad (0.17.1)
+      if (e.status !== 'rivs') for (const l of nivagranser(e)) linje('NIVAGRANS', l, 0.35, { streck: 'niva' });
       const marken = [];
       for (const v of e.volymer) {
         // kryss, nock och skärmtak med indrag från hörnen (0.16.1); ritas efter texterna, som de lämnar plats för
@@ -567,6 +587,15 @@
     for (const y of data.ytor || []) if (y.ankare && y.etikett) text('FASTIGHET', y.ankare, y.etikett, 3.2, { halo: true });
     // måtten
     for (const m of alla) {
+      if (m.typ === 'radie') {
+        // radien: från mitten ut till kanten, snedstreck vid kanten och texten utanför (0.17.1)
+        const g = radieGeo(m, mm);
+        linje('MATT', [m.fran, g.ut], 0.13);
+        linje('MATT', [sub(m.till, g.tk), add(m.till, g.tk)], 0.25);
+        linje('MATT', [sub(m.fran, mul(g.d, 0.6 * mm)), add(m.fran, mul(g.d, 0.6 * mm))], 0.13); linje('MATT', [sub(m.fran, mul(g.n, 0.6 * mm)), add(m.fran, mul(g.n, 0.6 * mm))], 0.13);
+        text('MATTEXT', g.textP, m.text, 2.2, { vinkel: g.vinkel, halo: true });
+        continue;
+      }
       if (m.typ === 'grans') {
         const d = norm(sub(m.till, m.fran)), n = perp(d), tk = mul(norm(add(d, n)), 0.9 * mm);
         linje('MATT', [m.fran, m.till], 0.13);
@@ -631,10 +660,50 @@
     const ut = [];
     for (const m of lista) {
       if (m.typ === 'grans') { ut.push([m.fran, m.till]); continue; }
+      if (m.typ === 'radie') { const g = radieGeo(m, mm); ut.push([m.fran, g.ut]); continue; }
       const off = mattAvst(m, mm), a2 = add(m.fran, mul(m.n, off)), b2 = add(m.till, mul(m.n, off)), t2 = mul(m.n, 2.6 * mm);
       ut.push([a2, b2], [add(a2, t2), add(b2, t2)]);
     }
     return ut;
+  }
+  /**
+   * Gränserna mellan kroppar med olika golv i samma byggnad (enheten e), som linjer (0.17.1): sidorna där två kroppar
+   * ligger an mot varandra, eller där den ena går in i den andra. Ett prov var 0,25 m strax utanför sidan.
+   */
+  function nivagranser(e) {
+    const Kr = K(), ut = [], vol = (e.volymer || []).filter(v => v.golv === v.golv && v.golv != null);
+    /** Sidorna i f som ligger an mot eller inne i g. */
+    const inne = (f, g) => {
+      const r = [];
+      f.forEach((a, k) => {
+        const b = f[(k + 1) % f.length], d = sub(b, a), L = len(d);
+        if (L < 0.05) return;
+        const u = mul(d, 1 / L), n = [u[1], -u[0]], N = Math.max(2, Math.ceil(L / 0.25));
+        let start = null;
+        for (let s = 0; s <= N; s++) {
+          const i = s < N && (() => { const p = add(add(a, mul(u, (s + 0.5) * L / N)), mul(n, 0.05)); return Kr.inuti(g, p[0], p[1]); })();
+          if (i && start == null) start = s;
+          if (!i && start != null) { r.push([add(a, mul(u, start * L / N)), add(a, mul(u, s * L / N))]); start = null; }
+        }
+      });
+      return r;
+    };
+    for (let i = 0; i < vol.length; i++) for (let j = i + 1; j < vol.length; j++) {
+      if (Math.abs(vol[i].golv - vol[j].golv) < 0.005) continue;
+      // en kropp som står ovanpå en annan är ingen annan golvnivå i plan
+      if (vol[i].golv >= vol[j].golv + vol[j].takfot - 0.05 || vol[j].golv >= vol[i].golv + vol[i].takfot - 0.05) continue;
+      const [A, B] = Math.abs(Kr.area(vol[i].fotavtryck)) <= Math.abs(Kr.area(vol[j].fotavtryck)) ? [vol[i], vol[j]] : [vol[j], vol[i]];
+      const f = Kr.moturs(A.fotavtryck), g = Kr.moturs(B.fotavtryck);
+      // den större kroppens sidor inne i den mindre (där den mindre skjuter ut), annars den mindres i den större
+      const l = inne(g, f);
+      ut.push(...(l.length ? l : inne(f, g)));
+    }
+    return ut;
+  }
+  /** Radiemåttets linje (ut till 7 mm utanför kanten), snedstreck och textens läge och vinkel. */
+  function radieGeo(m, mm) {
+    const d = norm(sub(m.till, m.fran)), n = perp(d), ut = add(m.till, mul(d, 7 * mm));
+    return { d, n, ut, tk: mul(norm(add(d, n)), 0.9 * mm), textP: add(add(m.till, mul(d, 3.8 * mm)), mul(n, 1.4 * mm)), vinkel: lasbar(Math.atan2(d[1], d[0])) };
   }
   /** Hörnnumrets läge: utanför hörnet, eller där användaren har dragit det (0.16.6). */
   const nrPunkt = (h, mm) => add(add(h.p, mul(h.ut, 2.6 * mm)), h.d || [0, 0]);
@@ -786,7 +855,7 @@
   const FARG = { blck: [23, 25, 27], gra: [94, 98, 102], grans: [23, 25, 27], lmhus: [222, 220, 216], ny: [205, 205, 205], befintlig: [255, 255, 255], annot: [232, 85, 40],
     // underlaget (0.16.1)
     kurva: [160, 120, 80], vag: [120, 122, 125], vagyta: [236, 234, 229], strand: [40, 105, 170], natur: [40, 125, 70], naturyta: [232, 242, 233], lamning: [140, 60, 130], trad: [70, 125, 65] };
-  const STRECK = { grans: [4, 0.8, 0.6, 0.8], rivs: [1.6, 1], gang: [1, 0.8], strand: [3, 1.5], natur: [3, 1, 0.6, 1] };
+  const STRECK = { niva: [1.2, 0.8], grans: [4, 0.8, 0.6, 0.8], rivs: [1.6, 1], gang: [1, 0.8], strand: [3, 1.5], natur: [3, 1, 0.6, 1] };
   const TECKEN = [
     ['ny', 'Ny byggnad'], ['tillbyggnad', 'Tillbyggnad'], ['befintlig', 'Befintlig byggnad'], ['rivs', 'Byggnad som rivs'],
     ['lmhus', 'Befintlig byggnad (Lantmäteriet)'], ['grans', 'Fastighetsgräns'], ['kryss', 'Huvudbyggnad'], ['nock', 'Komplementbyggnad'], ['skarmtak', 'Skärmtak'],
@@ -846,9 +915,13 @@
     const visaKryss = !opt.visa || opt.visa.kryss !== false, kst = kryssSteg(k, opt.visa && opt.visa.kryssSteg);
     // kryss och streck närmare ramen än 4 mm ritas inte, så att kryssen inte går ihop med strecken längs ramen och
     // texterna inte hamnar i hörnen (0.17.0, FI)
-    const kr = visaKryss ? kryssLinjer(z, kst) : { xs: [], ys: [] }, KANT = 4;
-    kr.xs = kr.xs.filter(x => { const a = P([x, z.ymax])[0]; return a > f.x + KANT && a < f.x + f.w - KANT; });
-    kr.ys = kr.ys.filter(y => { const b = P([z.xmin, y])[1]; return b > f.y + KANT && b < f.y + f.h - KANT; });
+    const kr = visaKryss ? kryssLinjer(z, kst) : { xs: [], ys: [] }, KANT = 4, KPT = 5.5;
+    // strängare vid övre och vänstra kanten (0.17.1, FÖ): ett östvärde får inte stå där nordvärdena står, och ett
+    // nordvärde inte där östvärdena står, så att texterna i hörnet uppe till vänster inte krockar
+    doc.setFont(mono, 'normal'); doc.setFontSize(KPT);
+    const kbredd = Math.max(doc.getTextWidth('N ' + fmt(z.ymax, 0)), doc.getTextWidth('E ' + fmt(z.xmax, 0)));
+    kr.xs = kr.xs.filter(x => { const a = P([x, z.ymax])[0]; return a > f.x + kbredd + 2.5 && a < f.x + f.w - KANT; });
+    kr.ys = kr.ys.filter(y => { const b = P([z.xmin, y])[1]; return b > f.y + kbredd + 2.5 && b < f.y + f.h - KANT; });
     // underlaget först (0.16.1): vägytor, linjer, träd och deras texter, under byggnaderna
     for (const y of R.ytor) if (y.fyll === 'natur') {
       doc.setFillColor(...FARG.naturyta); y.ringar.forEach(r => L(r, true)); doc.fillEvenOdd();
@@ -905,17 +978,19 @@
       const krock = (r, q) => r.x < q.x + q.w && q.x < r.x + r.w && r.y < q.y + q.h && q.y < r.y + r.h;
       for (const x of kr.xs) {
         const a = P([x, z.ymax])[0], t = 'E ' + fmt(x, 0), ruta = { x: a, y: f.y + 0.8, w: hmm + 0.8, h: bredd(t) };
-        streck(a, f.y, a, f.y + 2.2); streck(a, f.y + f.h, a, f.y + f.h - 2.2);
+        // ett värde som krockar med norrpilen ritas inte, och inte heller dess streck (0.17.1, FÖ)
         if (krock(ruta, norrpil)) continue;
+        // strecket går längs hela texten (0.17.1, FÖ)
+        streck(a, f.y, a, f.y + 0.8 + bredd(t) + 0.6); streck(a, f.y + f.h, a, f.y + f.h - 2.2);
         skrift(t, a + 0.5, f.y + 0.8, 0, { pt: PT, mono: true, vinkel: -90, ha: 'left', va: 'baseline' });
         upptaget.push(ruta);
       }
       for (const y of kr.ys) {
         const b = P([z.xmin, y])[1], t = 'N ' + fmt(y, 0);
-        streck(f.x, b, f.x + 2.2, b); streck(f.x + f.w, b, f.x + f.w - 2.2, b);
-        // flyttas åt höger förbi ett östvärde som står i vägen (kryssen uppe till vänster)
         const ruta = { x: f.x + 0.8, y: b - hmm - 0.6, w: bredd(t), h: hmm + 0.4 };
-        for (const q of upptaget) if (krock(ruta, q)) ruta.x = q.x + q.w + 0.6;
+        if (upptaget.some(q => krock(ruta, q))) continue;
+        // strecket under hela texten (0.17.1, FÖ)
+        streck(f.x, b, f.x + 0.8 + bredd(t) + 0.6, b); streck(f.x + f.w, b, f.x + f.w - 2.2, b);
         skrift(t, ruta.x, b - 0.6, 0, { pt: PT, mono: true, ha: 'left', va: 'baseline' });
       }
     }
@@ -1135,7 +1210,7 @@
     const NAMN = { GRANS: 'SITPLAN_FASTIGHETSGRANS', FASTIGHET: 'SITPLAN_FASTIGHETSBETECKNING', LMHUS: 'SITPLAN_BYGGNAD_LM', NY: 'SITPLAN_NY', TILLBYGGNAD: 'SITPLAN_TILLBYGGNAD',
       SKRAFF: 'SITPLAN_SKRAFFERING', BEFINTLIG: 'SITPLAN_BEFINTLIG', RIVS: 'SITPLAN_RIVS', RIVSKRYSS: 'SITPLAN_RIVS', ETIKETTLEDARE: 'SITPLAN_TEXT', KRYSS: 'SITPLAN_HUVUDBYGGNAD', ENTRE: 'SITPLAN_ENTRE', ENTRETEXT: 'SITPLAN_ENTRE', MATT: 'SITPLAN_MATT',
       MATTEXT: 'SITPLAN_MATTEXT', ETIKETT: 'SITPLAN_TEXT', KOORD: 'SITPLAN_KOORDINATER',
-      NOCK: 'SITPLAN_KOMPLEMENT', SKARMTAK: 'SITPLAN_SKARMTAK', KOORDNR: 'SITPLAN_KOORDINATLISTA', LEDARE: 'SITPLAN_LEDARE', LEDARTEXT: 'SITPLAN_LEDARE',
+      NIVAGRANS: 'SITPLAN_NIVAGRANS', NOCK: 'SITPLAN_KOMPLEMENT', SKARMTAK: 'SITPLAN_SKARMTAK', KOORDNR: 'SITPLAN_KOORDINATLISTA', LEDARE: 'SITPLAN_LEDARE', LEDARTEXT: 'SITPLAN_LEDARE',
       KURVA: 'SITPLAN_HOJDKURVA', KURVTEXT: 'SITPLAN_HOJDKURVA_TEXT', VAG: 'SITPLAN_VAG', TRAD: 'SITPLAN_TRAD', STRAND: 'SITPLAN_STRANDSKYDD', NATUR: 'SITPLAN_SKYDDAD_NATUR', LAMNING: 'SITPLAN_LAMNING' };
     const obj = [];
     // skyddad natur bara som gränslinjer i DXF:en, inte slutna längs klippningen (0.16.7)
@@ -1187,5 +1262,5 @@
     return D.skriv(LAGER, obj, { ext });
   }
 
-  return { KRYSS_STD, entreGeo, entreText, kryssSteg, kryssLinjer, enheter, enhetFor, matt, satAnnot, visaDolda, sidaIKropp, etiketter, skraffering, klippLinje, utanforRutor, hornOrdning, numreradeHorn, ledarGeometri, sidanOmNock, ritning, mattAvst, mattHinder, nrPunkt, nrLinje, gransVinkelratt, ram, rutor, mitt, pdf, dxf, mattText, etikettText, FORMAT };
+  return { nivagranser, rundKropp, radieGeo, KRYSS_STD, entreGeo, entreText, kryssSteg, kryssLinjer, enheter, enhetFor, matt, satAnnot, visaDolda, sidaIKropp, etiketter, skraffering, klippLinje, utanforRutor, hornOrdning, numreradeHorn, ledarGeometri, sidanOmNock, ritning, mattAvst, mattHinder, nrPunkt, nrLinje, gransVinkelratt, ram, rutor, mitt, pdf, dxf, mattText, etikettText, FORMAT };
 }));

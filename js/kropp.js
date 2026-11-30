@@ -713,8 +713,9 @@
   // Texter och summor
   // ------------------------------------------------------------------
   /** Höjd i RH 2000 med decimalkomma, utan nolla på slutet: 32,8 eller 32,85. */
-  const hojdText = h => (Math.round(h * 100) / 100).toFixed(2).replace(/0$/, '').replace(/\.0?$/, '').replace('.', ',').replace('-', '−');
-  /** FG-texten: "FG +32,8", "FG lika bef" (en tillbyggnad med samma golv som den befintliga den sitter mot) eller "FG ?". */
+  // plushöjder med tre decimaler, också när de är jämna (0.17.1, ägarens synpunkt: standard på ritningar)
+  const hojdText = h => (Math.round(h * 1000) / 1000).toFixed(3).replace('.', ',').replace('-', '−');
+  /** FG-texten: "FG +32,800", "FG lika bef" (en tillbyggnad med samma golv som den befintliga den sitter mot) eller "FG ?". */
   function fgText(v, volymer) {
     if (!(v.golv === v.golv) || v.golv == null) return 'FG ?';
     if (status(v) === 'tillbyggnad') {

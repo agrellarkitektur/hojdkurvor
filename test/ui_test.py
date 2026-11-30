@@ -572,7 +572,9 @@ with sync_playwright() as p:
     pg.click('#vy3d-toppvy'); pg.wait_for_timeout(500)
     assert pg.evaluate(f'{v3}.toppvy()') is True
     a = pg.evaluate(f"{v3}.volymer().find(v => v.id === '{a['id']}')")
-    s0 = pg.evaluate(f"{v3}.skarmpunkt({a['primitiv']['x']}, {a['primitiv']['y']}, {a['golv'] + a['takfot']})")
+    # en bit från fogen, där kedjan sitter (sedan 0.17.1 ligger ikonerna rätt också direkt efter bytet till toppvyn)
+    s0 = pg.evaluate(f"{v3}.skarmpunkt({a['primitiv']['x'] - 3}, {a['primitiv']['y']}, {a['golv'] + a['takfot']})")
+    print('  under pekaren:', pg.evaluate(f"(() => {{ const e = document.elementFromPoint({s0['x']}, {s0['y']}); return e.tagName + (e.getAttribute('aria-label') ? ' ' + e.getAttribute('aria-label') : ''); }})()"))
     pg.mouse.move(s0['x'], s0['y']); pg.mouse.down(); pg.mouse.move(s0['x'] + 60, s0['y'] + 30, steps=8); pg.mouse.up(); pg.wait_for_timeout(400)
     a2 = pg.evaluate(f"{v3}.volymer().find(v => v.id === '{a['id']}')"); b2 = pg.evaluate(f"{v3}.volymer().find(v => v.id === '{pv['id']}')")
     da = (a2['primitiv']['x'] - a['primitiv']['x'], a2['primitiv']['y'] - a['primitiv']['y']); db = (b2['primitiv']['x'] - pv['primitiv']['x'], b2['primitiv']['y'] - pv['primitiv']['y'])

@@ -7,14 +7,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Höjdkurvor – kartan</title>
   <meta name="description" content="Höjdkurvor, markmodell, punktmoln och annat projekteringsunderlag ur Lantmäteriets öppna data, för Archicad, Revit och AutoCAD.">
-  <script src="js/version.js?v=0.17.0"></script>
-  <script src="js/kalla.js?v=0.17.0" defer></script>
-  <script src="js/tema.js?v=0.17.0"></script>
-  <script src="js/synpunkter.js?v=0.17.0" defer></script>
-  <script src="js/stod.js?v=0.17.0" defer></script>
+  <script src="js/version.js?v=0.17.1"></script>
+  <script src="js/kalla.js?v=0.17.1" defer></script>
+  <script src="js/tema.js?v=0.17.1"></script>
+  <script src="js/synpunkter.js?v=0.17.1" defer></script>
+  <script src="js/stod.js?v=0.17.1" defer></script>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=0.17.0">
-  <link rel="stylesheet" href="app.css?v=0.17.0">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=0.17.1">
+  <link rel="stylesheet" href="app.css?v=0.17.1">
 </head>
 <body class="kartsida">
   <header class="toppmeny">
@@ -442,7 +442,7 @@
             <button type="button" class="knapp" id="skiss-importera">Importera fil</button>
             <input type="file" id="skiss-fil" accept=".json,.dxf,.hojdkurvor,application/json" class="dold" tabindex="-1" aria-hidden="true">
           </div>
-          <p class="hjalp" id="skiss-status" aria-live="polite">Slutna polylinjer i DXF, eller en skiss sparad från cad-apa (.json).</p>
+          <p class="hjalp" id="skiss-status" aria-live="polite">Slutna polylinjer i DXF<span data-cadapa hidden>, eller en skiss sparad från cad-apa (.json)</span>.</p>
           <div id="skiss-dxf" hidden>
             <fieldset class="val">
               <legend>Koordinater i DXF-filen</legend>
@@ -524,7 +524,7 @@
     <div class="vy3d-yta" id="vy3d-yta"></div>
     <aside class="vy3d-panel" id="vy3d-modell" hidden aria-label="Skissa">
       <div class="vy3d-palett" role="group" aria-label="Ny kropp"><span class="vy3d-palett-rubrik">Ny kropp</span><button type="button" class="vy3d-ikon" data-bas="block" title="Rätblock: klicka i vyn där det ska stå"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8l8-4 8 4v9l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v9"/></svg><span>Block</span></button><button type="button" class="vy3d-ikon" data-bas="cylinder" title="Cylinder"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/></svg><span>Cylinder</span></button><button type="button" class="vy3d-ikon" data-bas="manghorn" title="N-hörning, antalet hörn väljs i panelen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z"/></svg><span>N-hörn</span></button><button type="button" class="vy3d-ikon" data-bas="sfar" title="Sfär (klot), med synlig höjd"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="8" ry="3"/></svg><span>Sfär</span></button></div>
-      <div class="vy3d-palett" role="group" aria-label="Tak" id="vy3d-takpalett"><span class="vy3d-palett-rubrik">Tak</span><button type="button" class="vy3d-ikon" data-tak="platt" title="Platt tak" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16v10H4z"/></svg><span>Platt</span></button><button type="button" class="vy3d-ikon" data-tak="pulpet" title="Pulpettak" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-6v14H4z"/></svg><span>Pulpet</span></button><button type="button" class="vy3d-ikon" data-tak="sadel" title="Sadeltak" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l8-8 8 8v8H4z"/></svg><span>Sadel</span></button><button type="button" class="vy3d-ikon" data-tak="mansard" title="Brutet tak (mansardtak)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20v-7l3-5h12l3 5v7z"/><path d="M6 8l6-4 6 4"/></svg><span>Brutet</span></button><button type="button" class="vy3d-ikon" data-tak="pyramid" title="Pyramidtak" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l8-9 8 9v7H4z"/><path d="M12 4v9M4 13h16"/></svg><span>Pyramid</span></button><button type="button" class="vy3d-ikon" data-tak="valv" title="Tunnvalv" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-8a8 7 0 0116 0v8z"/></svg><span>Valv</span></button><button type="button" class="vy3d-ikon" data-tak="kon" title="Kon (på cylinder)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 13H5z"/><path d="M5 16v4h14v-4"/></svg><span>Kon</span></button><button type="button" class="vy3d-ikon" data-tak="kupol" title="Kupol (på cylinder)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14a7 7 0 0114 0z"/><path d="M5 14v6h14v-6"/></svg><span>Kupol</span></button></div>
+      <div class="vy3d-palett" role="group" aria-label="Tak" id="vy3d-takpalett"><span class="vy3d-palett-rubrik">Tak</span><button type="button" class="vy3d-ikon" data-tak="platt" title="Platt tak" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16v10H4z"/></svg><span>Platt</span></button><button type="button" class="vy3d-ikon" data-tak="pulpet" title="Pulpettak" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-6v14H4z"/></svg><span>Pulpet</span></button><button type="button" class="vy3d-ikon" data-tak="sadel" title="Sadeltak" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l8-8 8 8v8H4z"/></svg><span>Sadel</span></button><button type="button" class="vy3d-ikon" data-tak="valm" title="Valmat tak (sadeltak med båda ändarna som takfall)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5-7h6l5 7v8H4z"/><path d="M9 5l-5 7M15 5l5 7"/></svg><span>Valm</span></button><button type="button" class="vy3d-ikon" data-tak="mansard" title="Brutet tak (mansardtak)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20v-7l3-5h12l3 5v7z"/><path d="M6 8l6-4 6 4"/></svg><span>Brutet</span></button><button type="button" class="vy3d-ikon" data-tak="pyramid" title="Pyramidtak" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l8-9 8 9v7H4z"/><path d="M12 4v9M4 13h16"/></svg><span>Pyramid</span></button><button type="button" class="vy3d-ikon" data-tak="valv" title="Tunnvalv" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-8a8 7 0 0116 0v8z"/></svg><span>Valv</span></button><button type="button" class="vy3d-ikon" data-tak="kon" title="Kon (på cylinder)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 13H5z"/><path d="M5 16v4h14v-4"/></svg><span>Kon</span></button><button type="button" class="vy3d-ikon" data-tak="kupol" title="Kupol (på cylinder)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14a7 7 0 0114 0z"/><path d="M5 14v6h14v-6"/></svg><span>Kupol</span></button></div>
       <div class="vy3d-palett" role="group" aria-label="Verktyg"><span class="vy3d-palett-rubrik">Verktyg</span><button type="button" class="vy3d-ikon" data-verktyg="stapla" title="Ett mindre block ovanpå den valda: klicka på taket" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14l7-3 7 3-7 3z"/><path d="M5 14v4l7 3 7-3v-4M9 9V4h6v5"/></svg><span>Stapla</span></button><button type="button" class="vy3d-ikon" data-verktyg="kopiera" title="Kopia bredvid (Ctrl+D)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="1"/><path d="M4 16V5a1 1 0 011-1h11"/></svg><span>Kopia</span></button><button type="button" class="vy3d-ikon" data-verktyg="spegla" title="Spegla en kopia" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18" stroke-dasharray="2 2"/><path d="M9 6L3 18h6zM15 6l6 12h-6z"/></svg><span>Spegla</span></button><button type="button" class="vy3d-ikon" data-verktyg="forena" title="Sätt ihop med kropparna den rör vid, eller lös upp (J)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h10v6h6v10H10v-6H4z"/></svg><span>Förena</span></button><button type="button" class="vy3d-ikon" data-verktyg="las" title="Lås eller lås upp den valda" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="1.5"/><path d="M8 11V8a4 4 0 018 0v3"/></svg><span>Lås</span></button><button type="button" class="vy3d-ikon" data-verktyg="mat" title="Mät avstånd: klicka två punkter (M). Esc rensar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16l13-13 5 5L8 21z"/><path d="M7 12l2 2M10 9l2 2M13 6l2 2"/></svg><span>Mät</span></button><button type="button" class="vy3d-ikon" data-verktyg="tabort" title="Ta bort (Delete)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg><span>Ta bort</span></button><button type="button" class="vy3d-ikon" id="vy3d-angra" disabled title="Ångra (Ctrl+Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg><span>Ångra</span></button><button type="button" class="vy3d-ikon" id="vy3d-gorom" disabled title="Gör om (Ctrl+Y)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg><span>Gör om</span></button></div>
       <form class="vy3d-form" id="vy3d-valdform" hidden>
         <div class="vy3d-rad"><label class="vy3d-falt vy3d-bred">Namn <input id="vald-namn" maxlength="60"></label></div>
@@ -538,7 +538,7 @@
           <div class="vy3d-rad" data-ande="0"><span class="vy3d-andenamn">Ände 1</span><label class="vy3d-falt">Form <select data-af="form"><option value="gavel">Gavel</option><option value="tak">Valm</option><option value="egen">Egen lutning</option></select></label><label class="vy3d-falt" data-af-rad="lutning">Lutning, ° <input data-af="lutning" inputmode="decimal"></label><label class="vy3d-falt" data-af-rad="start" title="Halvvalm: hur högt upp på taket lutningen börjar">Börjar vid, % <input data-af="start" inputmode="decimal"></label><label class="vy3d-falt" title="Änden står snett i plan">Gering, ° <input data-af="gering" inputmode="decimal"></label></div>
           <div class="vy3d-rad" data-ande="1"><span class="vy3d-andenamn">Ände 2</span><label class="vy3d-falt">Form <select data-af="form"><option value="gavel">Gavel</option><option value="tak">Valm</option><option value="egen">Egen lutning</option></select></label><label class="vy3d-falt" data-af-rad="lutning">Lutning, ° <input data-af="lutning" inputmode="decimal"></label><label class="vy3d-falt" data-af-rad="start" title="Halvvalm: hur högt upp på taket lutningen börjar">Börjar vid, % <input data-af="start" inputmode="decimal"></label><label class="vy3d-falt" title="Änden står snett i plan">Gering, ° <input data-af="gering" inputmode="decimal"></label></div>
         </fieldset>
-        <div class="vy3d-rad" data-for="kblock kcyl"><label class="vy3d-kryss"><input type="checkbox" id="vald-gard"> Innergård</label><label class="vy3d-falt" id="vald-husdjup-rad" hidden>Husdjup, m <input id="vald-husdjup" inputmode="decimal"></label></div>
+        <div class="vy3d-rad" data-for="kblock kcyl"><label class="vy3d-kryss"><input type="checkbox" id="vald-gard"> Innergård</label><label class="vy3d-kryss" title="Taket på stolpar, utan väggar"><input type="checkbox" id="vald-skarm"> Skärmtak</label><label class="vy3d-falt" id="vald-husdjup-rad" hidden>Husdjup, m <input id="vald-husdjup" inputmode="decimal"></label></div>
         <div class="vy3d-rad" data-for="block prisma polygon kblock kcyl"><label class="vy3d-falt">Våningar <input id="vald-vaningar" inputmode="numeric"></label></div>
         <div class="vy3d-rad"><label class="vy3d-falt">Vridning, ° <input id="vald-vrid" inputmode="decimal"></label><label class="vy3d-falt">Golv, RH 2000 <input id="vald-golv" inputmode="decimal"></label></div>
         <label class="vy3d-kryss"><input type="checkbox" id="vald-golvauto"> <span id="vald-golvtext">Golvet följer marken</span></label>
@@ -570,42 +570,42 @@
     </aside>
   </div>
 
-  <script src="config.js?v=0.17.0"></script>
-  <script src="vendor/leaflet/leaflet.js?v=0.17.0"></script>
-  <script src="vendor/proj4.js?v=0.17.0"></script>
-  <script src="vendor/geotiff.js?v=0.17.0"></script>
-  <script src="vendor/jszip.min.js?v=0.17.0"></script>
-  <script src="js/karna.js?v=0.17.0"></script>
-  <script src="js/dxf.js?v=0.17.0"></script>
-  <script src="js/sol.js?v=0.17.0"></script>
-  <script src="js/laser.js?v=0.17.0"></script>
-  <script src="js/ortofoto.js?v=0.17.0"></script>
-  <script src="js/kommunfil.js?v=0.17.0"></script>
-  <script src="js/marktacke.js?v=0.17.0"></script>
-  <script src="js/byggnad.js?v=0.17.0"></script>
-  <script src="js/ifc.js?v=0.17.0"></script>
-  <script src="js/fastighet.js?v=0.17.0"></script>
-  <script src="js/stompunkt.js?v=0.17.0"></script>
-  <script src="js/analys.js?v=0.17.0"></script>
-  <script src="js/vagar.js?v=0.17.0"></script>
-  <script src="js/platsanalys.js?v=0.17.0"></script>
-  <script src="js/geodata.js?v=0.17.0"></script>
-  <script src="js/trad3d.js?v=0.17.0"></script>
-  <script src="js/objektval.js?v=0.17.0"></script>
-  <script src="js/kroppgeo.js?v=0.17.0"></script>
-  <script src="js/volym3d.js?v=0.17.0"></script>
-  <script src="js/kropp.js?v=0.17.0"></script>
-  <script src="js/fasadsol.js?v=0.17.0"></script>
-  <script src="js/situationsplan.js?v=0.17.0"></script>
-  <script src="js/planvy.js?v=0.17.0"></script>
-  <script src="js/projekt.js?v=0.17.0"></script>
-  <script src="js/resultat.js?v=0.17.0"></script>
-  <script src="js/hamtminne.js?v=0.17.0"></script>
-  <script src="js/utbyte.js?v=0.17.0"></script>
-  <script src="js/topowebb.js?v=0.17.0"></script>
-  <script src="js/utskrift.js?v=0.17.0"></script>
-  <script src="js/platsanalysblad.js?v=0.17.0"></script>
-  <script src="js/fasadsolblad.js?v=0.17.0"></script>
-  <script src="js/app.js?v=0.17.0"></script>
+  <script src="config.js?v=0.17.1"></script>
+  <script src="vendor/leaflet/leaflet.js?v=0.17.1"></script>
+  <script src="vendor/proj4.js?v=0.17.1"></script>
+  <script src="vendor/geotiff.js?v=0.17.1"></script>
+  <script src="vendor/jszip.min.js?v=0.17.1"></script>
+  <script src="js/karna.js?v=0.17.1"></script>
+  <script src="js/dxf.js?v=0.17.1"></script>
+  <script src="js/sol.js?v=0.17.1"></script>
+  <script src="js/laser.js?v=0.17.1"></script>
+  <script src="js/ortofoto.js?v=0.17.1"></script>
+  <script src="js/kommunfil.js?v=0.17.1"></script>
+  <script src="js/marktacke.js?v=0.17.1"></script>
+  <script src="js/byggnad.js?v=0.17.1"></script>
+  <script src="js/ifc.js?v=0.17.1"></script>
+  <script src="js/fastighet.js?v=0.17.1"></script>
+  <script src="js/stompunkt.js?v=0.17.1"></script>
+  <script src="js/analys.js?v=0.17.1"></script>
+  <script src="js/vagar.js?v=0.17.1"></script>
+  <script src="js/platsanalys.js?v=0.17.1"></script>
+  <script src="js/geodata.js?v=0.17.1"></script>
+  <script src="js/trad3d.js?v=0.17.1"></script>
+  <script src="js/objektval.js?v=0.17.1"></script>
+  <script src="js/kroppgeo.js?v=0.17.1"></script>
+  <script src="js/volym3d.js?v=0.17.1"></script>
+  <script src="js/kropp.js?v=0.17.1"></script>
+  <script src="js/fasadsol.js?v=0.17.1"></script>
+  <script src="js/situationsplan.js?v=0.17.1"></script>
+  <script src="js/planvy.js?v=0.17.1"></script>
+  <script src="js/projekt.js?v=0.17.1"></script>
+  <script src="js/resultat.js?v=0.17.1"></script>
+  <script src="js/hamtminne.js?v=0.17.1"></script>
+  <script src="js/utbyte.js?v=0.17.1"></script>
+  <script src="js/topowebb.js?v=0.17.1"></script>
+  <script src="js/utskrift.js?v=0.17.1"></script>
+  <script src="js/platsanalysblad.js?v=0.17.1"></script>
+  <script src="js/fasadsolblad.js?v=0.17.1"></script>
+  <script src="js/app.js?v=0.17.1"></script>
 </body>
 </html>

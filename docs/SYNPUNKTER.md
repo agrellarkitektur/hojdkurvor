@@ -7,7 +7,7 @@ går att hänvisa till. Nya punkter får nästa lediga nummer och läggs i
 den version där de ska byggas. En punkt som är klar stryks och nämns i
 CHANGELOG.md; numret används inte igen.
 
-Senast använda nummer: **GA**.
+Senast använda nummer: **GL**.
 
 ## Inkorg
 
@@ -20,25 +20,30 @@ Det som kan ge fel underlag eller filer, och det som nästa version bygger vidar
 bekvämlighet och kan vänta tills tjänsten har använts mer; det står under *Bra att testa vid tillfälle*. En punkt
 kan flyttas mellan rubrikerna när det visar sig att den behövs (eller inte).
 
-### 0.17.0
+### 0.17.1
 
-Skissa i 3D och svaren på testet 30 november av 0.16.8 (FH, FI, FJ och ägarens två övriga synpunkter). Synpunkterna
-står ordagrant under *Inarbetat ur inkorgen*. WebKit saknas i testmiljön; allt är provat i Chromium.
+Svaren på testet 30 november av 0.17.0 (FT–FÖ och ägarens övriga synpunkter). Synpunkterna står ordagrant under
+*Inarbetat ur inkorgen*. WebKit saknas i testmiljön; allt är provat i Chromium.
 
-- **FT** Visa och Skissa: öppna 3D-vyn och välj *Skissa*. Får vyn en blå ram och ett svagt blått rutnät på marken? Panorerar mitthjulet och snurrar Shift + mitthjulet (också i Visa), och gör vänster musknapp ingenting på tom mark? Välj *Block* i paletten och klicka i vyn: hamnar blocket där du klickade, på marken eller på taket av en kropp under?
-- **FU** Taken och ändarna: ge blocket sadel, brutet, pyramid och valv, och en cylinder kon och kupol. Ser de rätt ut, och stämmer lutningen (två decimaler) när du skriver in den? Ge ett sadeltak valm i den ena änden och halvvalm (*Börjar vid* 50 %) eller gering i den andra.
-- **FV** Handtagen: dra i en sida, i vägghöjden och i takhöjden. Står den motsatta sidan still, syns måttet medan du drar, och fäster det mot en annan kropps hörn och höjd (Alt utan)? Klicka på ett handtag, skriv 7,5 och tryck Enter.
-- **FW** Innergård: kryssa i Innergård på ett block och ändra husdjupet. Skapa med skuggstudie och sol på fasaderna: är gården skuggad som mark (inte som byggd), och stämmer BYA i panelen och på situationsplanen? Fasaderna mot gården räknas inte än.
-- **FX** Ersätt: klicka på ett befintligt hus i Skissa och välj *Ersätt*. Får kroppen ungefär husets form, höjd och tak, och försvinner huset? Ändra den med handtagen. Är den grå (omgivning), utan mått och BYA på situationsplanen, och räknas den i skuggorna och i sol på fasaderna (utan egna fasader)? Byt Roll till Projektet och tillbaka. Prova också *Ersätt* i planvyns smartmeny.
-- **FY** Analyserna med de nya kropparna: rita ett hus med brutet tak eller valv och en sfär, och skapa med skuggstudie, horisont och sol på fasaderna. Stämmer skuggorna och fasaderna med 3D-vyn? Öppna situationsplanen och DXF:en: är fotavtrycken rätt?
-- **FZ** Sol på fasaderna (efter FJ): öppna PDF:en under 03 Analys. Står *Byggnad 1* osv. i nyckelplanen, har volymerna konturer, och är renderingsfelen borta (en vägg eller ett tak som syns genom ett annat)? Finns sidan med träden och husen intill genomskinliga, och ryms tabellen och *Så läses bladet* inom marginalen?
-- **FÄ** Entréerna (efter FH): ändra formen på en entrépil och klicka ut en ny entré. Får den samma form? Lägg en entré med namn på en fasad mot norr, nordväst och nordost: går namnet att läsa (inte upp och ned) i planen, på PDF:en och i DXF:en?
-- **FÖ** Koordinatkryssen (efter FI): står värdena vid strecken längs ramen, nordvärdet ovanför strecket och östvärdet lodrätt till höger om det, läst uppifrån och ned? Har krysset uppe till vänster värden, och är kryssen som låg för nära ramen borta?
+- **GB** Handtagen (efter FT): välj ett block i Skissa och snurra och panorera vyn. Följer pilarna och hörnen kroppen utan att darra? Sitter pilarna mitt på ytorna och pekar utåt, och försvinner de på sidor som vetter bort? Dra i ett hörn: flyttas kroppen och fäster hörnet mot ett annat hörn (Alt utan)?
+- **GC** Konturerna (efter FU): slå på Konturer och ge ett block valm (nytt tak i paletten), brutet tak och en låg lutning. Syns graterna och brytningen? Har sfären och en rund cylinder bara konturen mot luften, och är linjerna lika tjocka framför och bakom?
+- **GD** Sol på fasaderna (efter FW, FY, FZ): rita ett block med valm, ett med brutet tak och innergård, en sfär och en ersatt byggnad, och skapa med sol på fasaderna och träd. Ser byggnaderna i PDF:en ut som i 3D-vyn, utan renderingsfel? Har gården egna kort (*mot gården*)? Är sfären en sfär också i 3D-vyn efter Uppdatera? Syns träden som modeller, uttonade framför byggnaderna?
+- **GE** Omgivningen på bladet (efter FX): finns den ersatta byggnaden bara som grå omgivning på sidan med omgivningen, inte bland byggnaderna och korten?
+- **GF** Måtten: står yttermåtten med två decimaler (12,00) och FG med tre (+90,200) i planen, på PDF:en och i DXF:en? Rita en cylinder: får den radien (dra för att vrida, klicka för att ändra) och ett mått till tomtgränsen?
+- **GG** Golvnivåerna: rita två kroppar som ligger an i samma byggnad och ge dem olika FG. Får de en streckad gräns i planen, på PDF:en och i DXF:en? En kropp ovanpå en annan ska inte få någon.
+- **GH** Koordinatkryssen (efter FÖ): krockar något i hörnet uppe till vänster? Går strecken vid ramen under hela texten, och är kryssen utan text borta helt?
 
 ## Bra att testa vid tillfälle
 
 Bekvämlighet, utseende, mobilen och sådant som inte ger fel underlag. Grupperat efter den version där
 testbehovet uppstod.
+
+### 0.17.1
+
+- **GI** Taken i Rita i plan: markera en byggnad. Finns samma tak med samma ikoner som i 3D-vyn, och fungerar Valm, Brutet och Valv? Har verktygen ikoner?
+- **GJ** Lås ihop två staplade kroppar med kedjan i 3D. Står den övre kvar på taket?
+- **GK** Våningarna och skärmtaket: sätt 3 våningar på ett block. Syns linjerna runt fasaderna? Kryssa i *Skärmtak*: blir det ett tak på stolpar?
+- **GL** Stäng 3D-vyn i Skissa och öppna den igen. Öppnas den utan fel? Står *Från fasad* (nu *Avstånd, mm*) på en rad i entréns smartmeny, och står cad-apa inte längre under Importera fil?
 
 ### 0.17.0
 
@@ -112,6 +117,10 @@ Rättelser efter testet 20 november av AJ–AÅ.
 - **BY** Ramen (efter AT): skapa några utsnitt efter varandra i samma fönster, med Punktmoln ikryssat. Går det fortfarande att dra i ramen? (Lassot ändrades igen i 0.14.4, se CB.)
 - **BZ** Lås och hämta inte igen (AY): välj *Lås området*. Försvinner handtagen och krysset, och flyttas området inte när du drar i kartan? Skapa, skissa en byggnad under 04 Skiss och välj *Uppdatera analyserna*: går det fort, och säger sammanfattningen att allt fanns? Ladda om sidan: är området fortfarande låst (underlaget i minnet är borta efter omladdning, så nästa Skapa hämtar igen)? Lås upp med samma knapp. Räcker det här, eller ska Skapa delas i Hämta underlag och Skapa analys på var sin flik som i AY?
 
+Klart vid testet 30 november av 0.17.0 (strukna, se CHANGELOG.md under 0.17.1): FV godkänd. FT, FU, FW, FX, FY, FZ, FÄ
+och FÖ ledde till ändringar (GB–GH), och ägarens övriga synpunkter till GF, GG och GI–GL. FÅ och GA står kvar under
+*Bra att testa*.
+
 Klart vid testet 30 november av 0.16.8 (strukna, se CHANGELOG.md under 0.17.0): FG, FK och FL godkända. FH, FI och FJ
 ledde till ändringar (FÄ, FÖ, FZ). Ägarens två övriga synpunkter (3D-vyn från planvyn, pulpettakets högsida) är byggda (GA).
 Skissa i 3D (CL–CV, utom det som står under *0.17.x* i Önskemål) testas som FT–FY och FÅ.
@@ -152,6 +161,26 @@ bara det enklare flödet (markera, skicka till datorn, beställ), inte 3D-vyn.
 ## Inarbetat ur inkorgen
 
 Det som lämnades i inkorgen och byggdes direkt, så som det lämnades. Testas under *Att testa*.
+
+### 30 november 2026 → 0.17.1 (testet av 0.17.0)
+
+- **FT** Själva kontrollpunkterna i 3D är väldigt jittery. Se bifogat filmklipp. Försök få det att kännas lite mer stabilt. Kontrollpunkter i hörnen, pushpull-ytorna kan kanske se ut som pilar och de ska vara precis på mitten av ytan och inte sväva i intet osv. *Handtagen låg en bild efter kameran (matrisen uppdaterades först när scenen ritades). Pilar mitt på ytorna, bara på sidor mot kameran, och grepp i hörnen (GB).*
+- **FU** Lägg till konturer på valmade tak osv. Det blir också olika tjocka linjer beroende på om de är på baksidan av en volym eller framsidan. Det ser lite ofärdigt ut. Se bifogad bild. *Konturerna ur meshen, och ytorna bakåt i djupet (GC).*
+- **FV** ok *Struken.*
+- **FW** Gårdar syns inte alls i sol på fasad. Takformer ritas inte ut. Sfär blir cylinderformad. Vi behöver inte redovisa varje yta med konturer för en krökt yta utan bara de yttre konturerna (mellan kropp och luft). Se bifogat *Bladet ritas ur meshen; gårdens fasader räknas (GD).*
+- **FX** De ersatta volymerna kommer med i sol på fasaderna-studien även om de är satta som omgivning och inte skuggar/påverkar nybyggnaderna. De borde inte synas här. Se bifogat *Bara som omgivning (GE).*
+- **FY** Det är bara pulpet och platt tak som kommer med i analyserna. Valmat, brutet och alla nya tak försvinner från sol på fasaden-analysen. Om man har en sfär och uppdaterar analysen så omvandlas den till en cylinder även i 3D. *Bladet ritade bara de tak som går att säga med de gamla fälten; nu meshen. Sfären gjordes om till en polygon av `Volym3D.franVolym` (GD).*
+- **FZ** Fortfarande lite renderingsfel. Se bifogat. Träden finns med men är alldeles för enkelt redovisade. Kan man få respektive träds detaljerade modell och i rätt storlek men uttonat om de ligger framför byggnaden? *Så (GD).*
+- **FÄ** ok. Det enda är att Från fasad, mm inte ryms i rutan och ger en radbrytning, se bifogat *Avstånd, mm, utan radbrytning (GL).*
+- **FÖ** Var lite mer sträng med vilka mått som tas bort när de ligger för nära ramen. Det blir lite krock som det är nu. Ta då även bort tillhörande koordinatstreck från ramen. Förläng strecken så att de går under hela koordinattexten. Se bifogat *Så (GH).*
+- Klickar man låsa volymer till varandra i 3D som är staplade på varandra så hoppar den övre volymen ner till fg-nivå på den markbaserade *Kroppen under räknades inte som underlag när de satt ihop (GJ).*
+- Polygon saknas under kropp. Vi pratade om att det skulle vara samma som skärmtak men det blir kanske olyckligt. Man kanske ska ha skärmtak som ett alternativ när man ritat sin kropp. Så tar den bort väggarna och har kvar takformen. Pelare bör kanske vara en egen objektstyp tillsammans med mur eftersom de har en annan logik. *Skärmtak som tillval (GK). Polygonen, muren och pelaren står kvar under 0.17.x.*
+- Rita ut markeringar för hur många våningsplan en volym har. *Linjer i 3D (GK).*
+- Cirkulära byggnader måttsätts som polygoner. Även om de faktiskt är polygoner bör de måttsättas med radie, se bifogat. *Så (GF).*
+- cad-apa står kvar vid importera skiss, se bifogat *Borta (GL).*
+- Bifogat felmeddelande dyker upp om man försöker öppna 3D-vyn efter att ha stängt den med skissläget igång. Växlar man över till visa-läget, stänger och öppnar igen så kommer 3D-vyn igång. *Rättat (GL).*
+- Rita i plan har inte alls lika många takformer som rita i 3D. De bör vara varandras speglingar. Rita i 3D har en massa fina symboler för de olika verktygen, det vore fint att ha i 2D-läget också. *Samma tak och ikoner, och valm i båda (GI).*
+- Mått ska ha samma antal decimaler även om de är jämna. Meter med två decimaler för yttermått och meter med tre decimaler för plushöjder tror jag är standard (se bifogat). Om en byggnad/volym har olika fg-nivåer ska man kunna rita gränsen mellan de två (se bifogat) *Så; gränsen ritas av sig själv där kropparna möts (GF, GG).*
 
 ### 30 november 2026 → 0.17.0 (testet av 0.16.8)
 
@@ -310,7 +339,7 @@ Förslag, ägaren kan flytta punkterna. Punkterna står med full text under sin 
 
 Byggd 30 november: DR testas som FF.
 
-### 0.17.1 – träd och sektioner i exporterna, soldiagram på höjd
+### 0.17.2 – träd och sektioner i exporterna, soldiagram på höjd (före 30 november: 0.17.1)
 
 - **DZ** Byta ut träd från ringar till andra symboler i exporterna direkt i Höjdkurvor-appen.
 - **EA** Exportera träd som block i DXF i stället för cirklar, så att man kan byta ut dem mot egna block.
@@ -326,11 +355,11 @@ Byggt i 0.17.0 (testas som FT–FY och FÅ): Visa och Skissa, styrningen, palett
 inskrivet mått, ändarna, gården, Stapla, Kopia, Spegla, Förena, Lås, Mät, urklipp, Ersätt, roll, BYA och BTA,
 analyserna ur meshen. Kvar, i förslagens ordning:
 
-- Mur (polylinje, toppen efter marken eller rak) och polygon med tjocklek och höjd över mark (skärmtak) att rita i 3D, med parallellt och vinkelrätt snäpp. Geometrin finns i `js/kroppgeo.js`.
+- Mur (polylinje, toppen efter marken eller rak) och polygon med tjocklek och höjd över mark att rita i 3D, med parallellt och vinkelrätt snäpp. Geometrin finns i `js/kroppgeo.js`. Ägaren 30 november: skärmtak är ett tillval på kroppen (byggt i 0.17.1), och pelare bör kanske vara en egen objektstyp tillsammans med mur, eftersom de har en annan logik.
 - Vrid i tre klick (punkt, referens, mål; 45°-steg, Shift 15°). Vridhandtaget finns.
 - Snäpp mot laserdatan (L) och Ersätt som startar ur ytmodellen och känner igen innergård (CM, CQ). Ersätt utgår i dag från fotavtrycket och takmodellen.
 - Gavelspetsarna per hörn på innergården (trianglar i vyn) och nockände, var lutningen börjar och gering som handtag.
-- Gårdens fasader i sol på fasaderna, och gården i situationsplanens skal.
+- Gården i situationsplanens skal (fasaderna räknas sedan 0.17.1).
 - Planvyn och situationsplanen lär sig de nya kropparna (etapp 7): i dag går de inte att ändra i planen, och muren ritas som ett tunt fotavtryck.
 - CT–CV: valet per projekt och per byggnad mellan standardhus och användarskapade, när biblioteket finns (etapp 3).
 

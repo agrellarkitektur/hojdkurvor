@@ -153,7 +153,8 @@
   }
   /** Ger en volym utan primitiv (från cad-apa eller DXF) en polygon kring tyngdpunkten, så att den kan flyttas och vridas. */
   function franVolym(v) {
-    if (v.primitiv && TYPER.includes(v.primitiv.typ)) {
+    // sfären, muren och ytan (0.17.0) är också kroppar; förut blev sfären en polygon när analyserna uppdaterades (0.17.1, FY)
+    if (v.primitiv && (TYPER.includes(v.primitiv.typ) || ['yta', 'mur', 'sfar'].includes(v.primitiv.typ))) {
       v.primitiv.lankar = (v.primitiv.lankar || []).slice();
       return v;
     }
@@ -585,7 +586,7 @@
    * primitiv och polygoner får meshen ur fotavtrycket och dagens tak (takytor, annars rutnät).
    */
   function harledd(v, opt = {}) {
-    const nyckel = JSON.stringify([v.primitiv, v.golv, v.takfot, v.sockel, v.takform, v.taklutning, v.nockriktning, v.fotavtryck && v.fotavtryck.length, !!opt.markH]);
+    const nyckel = JSON.stringify([v.primitiv, v.golv, v.takfot, v.sockel, v.takform, v.taklutning, v.nockriktning, v.fotavtryck && v.fotavtryck.length, !!opt.markH, v.slag || '']);
     if (cache && !opt.markH) { const c = cache.get(v); if (c && c.nyckel === nyckel) return c.h; }
     let h;
     const p = v.primitiv;
@@ -698,8 +699,11 @@
     const p = v && v.primitiv;
     if (!p) return ['platt', 'pulpet', 'sadel', 'valm'];
     if (p.typ === 'polygon') return KG().TAK.polygon;
-    if (p.typ === 'prisma') return KG().TAK.block;
+    // valm på blocket är sadeltak med båda ändarna som takfallen (0.17.1: samma tak i planvyn och 3D-vyn)
+    const medValm = l => { const u = l.slice(); u.splice(u.indexOf('sadel') + 1, 0, 'valm'); return u; };
+    if (p.typ === 'prisma') return medValm(KG().TAK.block);
     if (p.typ === 'cylinder' && !nyStil(p)) return KG().TAK.cylinder;
+    if (p.typ === 'block' && !p.gard) return medValm(KG().TAK.block);
     return KG().TAK[p.gard ? 'blockGard' : p.typ] || ['platt'];
   }
   /** Takets lutning i grader (null för platt tak och kupol). */
@@ -725,6 +729,13 @@
     tillNyStil(v);
     const p = v.primitiv;
     if (!takFor(v).includes(tak)) return v;
+    if (tak === 'valm' && nyStil(p) && p.typ === 'block') {
+      satTak(v, 'sadel');
+      v.primitiv.gavlar = [0, 1].map(() => ({ form: 'tak', lutning: 60, start: 0, gering: 0 }));
+      return uppdatera(v);
+    }
+    // från valm till sadel: ändarna blir gavlar igen
+    if (tak === 'sadel' && nyStil(p) && (gammaltTak(v) || {}).takform === 'valm') { p.gavlar = [0, 1].map(() => ({ form: 'gavel', lutning: 60, start: 0, gering: 0 })); return uppdatera(v); }
     if (!nyStil(p)) {
       v.takform = tak;
       if (tak !== 'platt' && !(v.taklutning > 0)) v.taklutning = tak === 'pulpet' ? 10 : 27;
@@ -742,9 +753,11 @@
   }
   /** Våningarna: det satta värdet eller uppskattat ur vägghöjden, 3 m per våning (prototypens bta). */
   const vaningar = v => (v.vaningar > 0 ? Math.round(v.vaningar) : Math.max(1, Math.round((+v.takfot || 3) / 3)));
+  /** Konturerna i en mesh ur harledd (Kroppgeo.kanter): veck, kanter och silhuetten för krökta ytor. */
+  const kanter = (mesh, opt) => KG().kanter(mesh, opt);
 
   return {
-    BASFORMER, nyKropp, tillNyStil, takFor, lutningFor, satLutning, satTak, vaningar,
+    BASFORMER, nyKropp, tillNyStil, takFor, lutningFor, satLutning, satTak, vaningar, kanter,
     nyStil, nyForm, gammaltTak, harledd, behallForm,
     utdragen, nockAxel, harTakfall,
     TYPER, ny, franVolym, uppdatera, fotavtryck, mitt, plan, hojdVid, takytor, inutiVolym, topp,

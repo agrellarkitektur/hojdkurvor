@@ -75,7 +75,7 @@ with sync_playwright() as p:
     # 2. huvudbyggnad och flygel, markering i plan
     rekt(539790, 6427700, 12, 8)
     pg.select_option('#planvy [data-f=slag]', 'huvud'); pg.wait_for_timeout(100)
-    pg.select_option('#planvy [data-f=takform]', 'sadel'); pg.wait_for_timeout(100)
+    pg.click('#planvy .pv-takpalett [data-tak=sadel]'); pg.wait_for_timeout(100)
     rekt(539802, 6427702, 6, 4)
     pg.select_option('#planvy [data-f=slag]', 'komplement'); pg.wait_for_timeout(100)
     pg.keyboard.press('Escape'); pg.keyboard.press('Escape'); pg.wait_for_timeout(150)
@@ -142,7 +142,7 @@ with sync_playwright() as p:
 
     # 9. takanslutning: flygeln mot huset
     pg.click('[data-verktyg=valj]'); klick(539805, 6427704)
-    pg.select_option('#planvy [data-f=takform]', 'sadel'); pg.wait_for_timeout(100)
+    pg.click('#planvy .pv-takpalett [data-tak=sadel]'); pg.wait_for_timeout(100)
     pg.click('[data-a=anslut]'); pg.wait_for_timeout(200)
     ut = [v.get('takutdrag') for v in kroppar()]
     print('9) takutdrag:', ut)

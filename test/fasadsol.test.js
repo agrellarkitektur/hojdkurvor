@@ -242,4 +242,31 @@ prov('0.17.0 (FJ): sidan med träd och omgivning', () => {
   assert(buf.byteLength > 20000);
 });
 
+prov('0.17.1 (FW, FX, FY, FZ): gården, sfären och de nya taken ur meshen, omgivningen inte som byggnad, trädmodellerna', () => {
+  globalThis.window = globalThis;
+  globalThis.jspdf = require('../vendor/jspdf.umd.min.js');
+  globalThis.Trad3D = require('../js/trad3d.js');
+  const B = require('../js/fasadsolblad.js');
+  const ny = (id, bas, x, y, f) => { const v = V.nyKropp({ bas }, x, y, 10, id, 'Byggnad ' + id); f(v); V.uppdatera(v); return v; };
+  const gard = ny('g', 'block', 0, 0, v => { Object.assign(v.primitiv, { b: 30, d: 24, gard: { husdjup: 8, gavlar: {} } }); V.satTak(v, 'sadel'); });
+  const valm = ny('v', 'block', 30, -18, v => { Object.assign(v.primitiv, { b: 14, d: 9 }); V.satTak(v, 'sadel'); v.primitiv.gavlar = [{ form: 'tak', lutning: 40, start: 0, gering: 0 }, { form: 'tak', lutning: 40, start: 0, gering: 0 }]; });
+  const sfar = ny('s', 'sfar', -26, -16, () => {});
+  const omg = ny('o', 'block', 40, 14, v => { v.roll = 'omgivning'; });
+  for (const v of [gard, valm, sfar, omg]) V.uppdatera(v);
+  const vol = [gard, valm, sfar, omg], hus = vol.filter(v => v.roll !== 'omgivning' && v.primitiv.typ !== 'sfar');
+  const o = Object.assign({ steg: 2, period: 'april', tid: 'kontor' }, HUD);
+  const { punkter, fasader } = F.punkter(hus, o);
+  // gårdens väggar räknas, som en egen grupp
+  assert(fasader.some(f => f.gard && f.id === 'g'), 'fasader mot gården');
+  F.horisonter(punkter, { yta: null, vol: F.hinderraster(vol) }, o);
+  const kr = F.tradKronor([[-12, -22], [-4, -20], [20, -30], [12, 18]].map(([x, y], i) => ({ x, y, zMark: 10, hojd: 9 + i, krona: 6, art: i % 2 ? 'gran' : 'lov' })));
+  assert(kr[0].hojd === 9 && kr[0].zMark === 10, 'kronorna bär höjden och marken');
+  const res = F.berakna(punkter, fasader, Object.assign({ trad: kr }, o));
+  assert(res.grupper.some(g => g.gard && /mot gården/.test(g.namn)), 'gruppen mot gården');
+  const titel = { projekt: 'Prov', kommun: 'Nacka', system: 'SWEREF 99 18 00' };
+  const buf = Buffer.from(B.blad({ res, punkter, volymer: vol, titel, omgivning: { trad: kr, hus: [] } }));
+  assert(buf.byteLength > 50000);
+  if (process.env.FASADSOL_UT) require('fs').writeFileSync(process.env.FASADSOL_UT, buf);
+});
+
 console.log(`${antal} prov godkända`);

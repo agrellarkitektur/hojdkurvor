@@ -3,6 +3,38 @@
 Versionsnumret står i `js/version.js` och visas i felrapporten och i
 platsanalysbladet. En kortare version av listan finns under Ändringar på `om.html`.
 
+## 0.17.1 – 2026-11-30
+
+Rättelser efter ägarens test av 0.17.0 samma dag (FT–FÖ; FV godkänd) och ägarens övriga synpunkter.
+
+- **Handtagen i 3D (FT)**: handtagen och ikonerna låg en bild efter kameran och darrade när vyn rörde sig; nu
+  projiceras de med kamerans aktuella läge. Push-pull-handtagen är pilar mitt på ytan de drar i, vridna efter
+  riktningen, och en sida som vetter bort från kameran har inget handtag. Nya grepp i hörnen flyttar kroppen, och
+  hörnet fäster mot andra hörn (Alt utan).
+- **Konturerna i 3D (FU)**: konturerna räknas ur kroppens mesh (`Kroppgeo.kanter`): alla veck, också graterna på
+  ett flackt valmat tak. Krökta ytor (sfär, rund cylinder, valv, kon, kupol) får inga konturer på fasetterna. Ytorna
+  skjuts lite bakåt i djupet, så att konturerna blir lika tjocka framför och bakom.
+- **Sol på fasaderna (FW, FX, FY, FZ)**: byggnaderna på bladet ritas ur samma mesh som 3D-vyn, så att valm,
+  brutet tak, pyramid, valv, sfär och innergård syns som de är, utan renderingsfel. Krökta ytor har bara
+  silhuetten som kontur. Gavlarna på de nya taken och gårdens fasader räknas; fasaderna mot gården är egna kort
+  (*mot gården*). Kroppar i omgivningen (Ersätt) är inga byggnader på bladet utan ritas som omgivning. Träden är
+  3D-vyns detaljerade modeller i sin höjd och kronbredd, uttonade när de står framför en byggnad.
+- **Sfären blev en cylinder** när analyserna uppdaterades (`Volym3D.franVolym` gjorde om den till en polygon).
+- **3D-vyn kunde inte öppnas** efter att den stängts i Skissa (*Cannot set properties of null*).
+- **Staplade kroppar** föll ner till marken när de låstes ihop med kroppen under.
+- **Våningarna** syns som tunna linjer runt fasaderna i 3D-vyn.
+- **Skärmtak** som tillval på block och cylinder i 3D: taket på stolpar, utan väggar (samma som *Redovisas i plan:
+  Skärmtak*).
+- **Taken i planvyn och 3D-vyn är desamma**: Platt, Pulpet, Sadel, Valm, Brutet, Pyramid, Valv, Kon och Kupol med
+  samma ikoner. Valm på ett block är sadeltak med båda ändarna som takfall. Verktygen i Rita i plan har ikoner.
+- **Måtten**: meter med två decimaler och plushöjder med tre, också när de är jämna. En rund byggnad måttsätts med
+  radien (dra för att vrida måttet, klicka för att ändra radien) och ett mått till tomtgränsen. Olika golvnivåer i
+  samma byggnad får en streckad gräns i planvyn, på situationsplanen och i DXF:en (lagret `SITPLAN_NIVAGRANS`).
+- **Koordinatkryssen (FÖ)**: kryss och värden som skulle krocka med värdena längs den andra kanten tas bort, med
+  strecken. Strecken vid ramen går under hela koordinattexten.
+- **Entréns smartmeny (FÄ)**: fältet heter *Avstånd, mm* och bryts inte.
+- **cad-apa** står inte längre i hjälptexten vid Importera fil.
+
 ## 0.17.0 – 2026-11-30
 
 Skissa i 3D (etapp 1 av den användarskapade omgivningen, CL–CV) och rättelser efter ägarens test av 0.16.8 samma

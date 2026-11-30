@@ -80,7 +80,7 @@ with sync_playwright() as p:
     assert d.count('L') == 5, f'L-formen har sex hörn: {d}'
     ytter = pg.locator('.pv-mattext').all_text_contents()
     print('   yttermått:', ytter)
-    assert sorted(ytter) == sorted(['12,0', '14,0', '4,0', '6,0', '8,0', '8,0']), 'ett mått per yttersida, inga inne i byggnaden'
+    assert sorted(ytter) == sorted(['12,00', '14,00', '4,00', '6,00', '8,00', '8,00']), 'ett mått per yttersida, inga inne i byggnaden'
     bya = pg.inner_text('.planvy-panel .pv-harlett')
     print('   BYA:', bya.replace('\n', ' | '))
     assert 'tillkommande 120,0' in bya, 'överlappet räknas en gång (96 + 56 − 32)'
@@ -96,27 +96,27 @@ with sync_playwright() as p:
     assert pg.locator('path.pv-kropp').count() == 1
 
     # ett yttermått i skalet som tillhör en kropp: ändra det
-    m = pg.locator('.pv-mattext', has_text='14,0').first; bb = m.bounding_box()
+    m = pg.locator('.pv-mattext', has_text='14,00').first; bb = m.bounding_box()
     pg.mouse.click(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2); pg.wait_for_timeout(200)
     assert pg.is_visible('.planvy-mattin') and pg.is_visible('.planvy-mattdolj')
     pg.fill('.planvy-mattin', '15'); pg.press('.planvy-mattin', 'Enter'); pg.wait_for_timeout(200)
     print('3) 14 → 15:', pg.locator('.pv-mattext').all_text_contents())
-    assert '15,0' in pg.locator('.pv-mattext').all_text_contents()
+    assert '15,00' in pg.locator('.pv-mattext').all_text_contents()
     pg.keyboard.press('Control+z'); pg.wait_for_timeout(150)
 
     # dölj måttet 12,0 och visa det igen
-    m = pg.locator('.pv-mattext', has_text='12,0').first; bb = m.bounding_box()
+    m = pg.locator('.pv-mattext', has_text='12,00').first; bb = m.bounding_box()
     pg.mouse.click(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2); pg.wait_for_timeout(200)
     pg.click('.planvy-mattdolj'); pg.wait_for_timeout(200)
     efter = pg.locator('.pv-mattext').all_text_contents()
     print('4) dolt:', efter, [v.get('matt') for v in kroppar()])
-    assert '12,0' not in efter and any(v.get('matt') for v in kroppar())
+    assert '12,00' not in efter and any(v.get('matt') for v in kroppar())
     assert pg.locator('[data-a=visadolda]').count() == 1
     pg.click('[data-a=visadolda]'); pg.wait_for_timeout(200)
-    assert '12,0' in pg.locator('.pv-mattext').all_text_contents(), 'Visa dolda mått'
+    assert '12,00' in pg.locator('.pv-mattext').all_text_contents(), 'Visa dolda mått'
 
     # dra måttet 8,0 (västra gaveln) längre ut
-    m = pg.locator('.pv-mattext', has_text='8,0').first; bb = m.bounding_box()
+    m = pg.locator('.pv-mattext', has_text='8,00').first; bb = m.bounding_box()
     sx, sy = bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2
     mx, my = skarm(539796, 6427707); ux, uy = sx - mx, sy - my; l = (ux * ux + uy * uy) ** 0.5; ux, uy = ux / l, uy / l   # bort från byggnaden
     pg.mouse.move(sx, sy); pg.mouse.down(); pg.mouse.move(sx + ux * 30, sy + uy * 30, steps=4); pg.mouse.move(sx + ux * 60, sy + uy * 60, steps=4); pg.mouse.up(); pg.wait_for_timeout(200)

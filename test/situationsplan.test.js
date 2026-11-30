@@ -37,16 +37,16 @@ prov('enheterna: skalet, och kropparna var för sig när en av dem är markerad'
 prov('måtten på skalet: ett per yttersida, gränsmåtten flyttar hela byggnaden', () => {
   const v = L(), m = S.matt(v, TOMT);
   const sidor = m.filter(x => x.typ === 'sida');
-  assert.deepStrictEqual(sidor.map(x => x.text).sort(), ['12,0', '14,0', '4,0', '6,0', '8,0', '8,0']);
+  assert.deepStrictEqual(sidor.map(x => x.text).sort(), ['12,00', '14,00', '4,00', '6,00', '8,00', '8,00']);
   assert(!m.some(x => x.typ === 'relativ'), 'inga mått mellan kropparna i samma byggnad');
   const g = m.filter(x => x.typ === 'grans');
   assert.strictEqual(g.length, 3);
   assert.deepStrictEqual(g[0].andra.kroppar.sort(), ['flygel', 'hus']);
   // sidan 14 hör till flygeln och går att ändra; flygelns inre sida (6) går inte
-  const s14 = sidor.find(x => x.text === '14,0'), s6 = sidor.find(x => x.text === '6,0');
+  const s14 = sidor.find(x => x.text === '14,00'), s6 = sidor.find(x => x.text === '6,00');
   assert.strictEqual(s14.andra.kropp, 'flygel'); assert(s6.andra === null);
   // husets översida (8 av 12): ändringen läggs på kroppens sida
-  const s8 = sidor.find(x => x.text === '8,0' && x.n[1] > 0.5);
+  const s8 = sidor.find(x => x.text === '8,00' && x.n[1] > 0.5);
   assert.strictEqual(s8.andra.kropp, 'hus'); nara(s8.andra.l, 12);
   // markerad: måtten på kropparna, med mått mellan dem om de ligger an
   const o = S.matt(v, TOMT, { oppen: 'hus' });
@@ -54,12 +54,12 @@ prov('måtten på skalet: ett per yttersida, gränsmåtten flyttar hela byggnade
 });
 
 prov('dolda och flyttade mått: sparas på ägaren, nyckeln följer skalet', () => {
-  const v = L(), m = S.matt(v, TOMT), s = m.find(x => x.typ === 'sida' && x.text === '12,0');
+  const v = L(), m = S.matt(v, TOMT), s = m.find(x => x.typ === 'sida' && x.text === '12,00');
   S.satAnnot(v, s, { dold: true });
   const agare = v.find(x => x.id === 'flygel');
   assert.deepStrictEqual(Object.keys(agare.matt), [`flygel+hus|${s.nyckel}`]);
   assert(S.matt(v, TOMT).find(x => x.nyckel === s.nyckel).dold);
-  const y = m.find(x => x.typ === 'sida' && x.text === '14,0');
+  const y = m.find(x => x.typ === 'sida' && x.text === '14,00');
   S.satAnnot(v, y, { off: 3.5 });
   nara(S.matt(v, TOMT).find(x => x.nyckel === y.nyckel).off, 3.5);
   // flytta byggnaden: nycklarna gäller fortfarande
@@ -74,12 +74,12 @@ prov('dolda och flyttade mått: sparas på ägaren, nyckeln följer skalet', () 
 prov('etiketter: FG en gång för skalet, per kropp om golven skiljer', () => {
   const v = L();
   let e = S.enheter(v)[0], et = S.etiketter(e, v);
-  assert.strictEqual(et.length, 1); assert.deepStrictEqual(et[0].rader.map(r => r.text), ['HUS', 'FG +32,8', '120,0 m²']);
+  assert.strictEqual(et.length, 1); assert.deepStrictEqual(et[0].rader.map(r => r.text), ['HUS', 'FG +32,800', '120,0 m²']);
   assert(et[0].rader[0].fet && !et[0].rader[1].fet, 'namnet i fetstil, FG mindre (0.16.4)');
   v[1].golv = 33.1;
   et = S.etiketter(S.enheter(v)[0], v);
   assert.strictEqual(et.length, 2);
-  assert.deepStrictEqual(et.map(x => x.rader.map(r => r.text).join(' ')), ['HUS FG +32,8 120,0 m²', 'FG +33,1']);
+  assert.deepStrictEqual(et.map(x => x.rader.map(r => r.text).join(' ')), ['HUS FG +32,800 120,0 m²', 'FG +33,100']);
   // flygelns etikett ligger i den del som inte täcks av huset
   assert(et[1].p[1] > 16, 'ovanför huset');
   const r = rekt('r', 30, 20, 5, 4, { status: 'rivs' });
@@ -186,7 +186,7 @@ prov('0.16.4: texter utanför små byggnader, gränsmått mot en annan gräns, b
   // det befintliga får bara yttermått på sidan mot tillbyggnaden, och inga gränsmått
   const m = S.matt(v, TOMT);
   const befMatt = m.filter(x => x.enhet === 'hus');
-  assert.deepStrictEqual(befMatt.map(x => [x.typ, x.text]), [['sida', '8,0']]);
+  assert.deepStrictEqual(befMatt.map(x => [x.typ, x.text]), [['sida', '8,00']]);
   assert(befMatt[0].bas >= 2 - 1e-9, 'utanför tillbyggnaden');
   // vinkelrätsymbol: en linje med tre punkter i varje gränsmåtts ände
   assert(R.linjer.filter(l => l.lager === 'MATT' && l.pts.length === 3).length >= 1);
@@ -227,9 +227,9 @@ prov('0.16.6: måtten i rader, egna gränsmått och yttermått, texter och numme
   const norr = m.filter(x => x.typ !== 'grans' && x.n && x.n[1] > 0.99);
   const niva = x => x.fran[1] + x.bas;
   const rad0 = norr.filter(x => x.rad === 0), rad1 = norr.filter(x => x.rad === 1);
-  assert.deepStrictEqual(rad0.map(x => x.text).sort(), ['6,0', '6,0', '8,0'], 'kedjan: ' + norr.map(x => x.text + '/' + x.rad).join(' '));
+  assert.deepStrictEqual(rad0.map(x => x.text).sort(), ['6,00', '6,00', '8,00'], 'kedjan: ' + norr.map(x => x.text + '/' + x.rad).join(' '));
   rad0.forEach(x => nara(niva(x), 12, 1e-6, 'kedjan utanför tillbyggnaden'));
-  assert.deepStrictEqual(rad1.map(x => x.text), ['20,0']);
+  assert.deepStrictEqual(rad1.map(x => x.text), ['20,00']);
   nara(niva(rad1[0]), 12, 1e-6);
   // på papperet: raden utanför ligger 5 mm längre ut
   nara(S.mattAvst(rad1[0], 0.4) - S.mattAvst(rad0[0], 0.4) + (rad1[0].fran[1] - rad0[0].fran[1]), 2, 1e-6);
@@ -375,6 +375,28 @@ prov('0.17.0 (CS): omgivningen ritas som Lantmäteriets hus, utan mått och etik
   assert(!R.ytor.some(y => y.lager !== 'LMHUS' && y.ringar.some(r => r === o.fotavtryck)));
   assert(!S.matt(v, TOMT).some(m => m.enhet && String(m.enhet).includes('o')) || S.matt(v, TOMT).length === S.matt([v[0]], TOMT).length, 'inga mått på omgivningen');
   assert(!R.texter.some(t => t.text === 'Grannen'), 'ingen etikett');
+});
+
+prov('0.17.1: radien på en rund byggnad, gränsen mellan golvnivåer och måtten med fasta decimaler', () => {
+  globalThis.Kroppgeo = require('../js/kroppgeo.js');
+  const V = require('../js/volym3d.js');
+  const c = V.nyKropp({ bas: 'cylinder' }, 20, 15, 32.8, 'c', 'Tornet');
+  c.primitiv.b = 12; V.uppdatera(c);
+  const m = S.matt([c], TOMT, { visa: { grans: false } });
+  const r = m.filter(x => x.typ === 'radie');
+  assert.strictEqual(r.length, 1, 'ett radiemått'); assert.strictEqual(r[0].text, 'R 6,00');
+  assert(!m.some(x => x.typ === 'sida'), 'inga yttermått på polygonens sidor');
+  const R = S.ritning({ volymer: [c], granser: TOMT, visa: {} });
+  assert(R.texter.some(t => t.text === 'R 6,00'));
+  // olika golv i samma byggnad: en streckad gräns där kropparna möts
+  const v = L(); v[1].golv = 33.1;
+  const e = S.enheter(v)[0], g = S.nivagranser(e);
+  assert(g.length >= 1, 'gränsen');
+  nara(g.reduce((t, [a, b]) => t + Math.hypot(b[0] - a[0], b[1] - a[1]), 0), 4, 0.3, 'flygelns bredd');
+  const R2 = S.ritning({ volymer: v, granser: TOMT, visa: {} });
+  assert(R2.linjer.some(l => l.lager === 'NIVAGRANS' && l.streck === 'niva'));
+  assert.strictEqual(S.nivagranser(S.enheter(L())[0]).length, 0, 'samma golv: ingen gräns');
+  assert.strictEqual(S.mattText(12), '12,00');
 });
 
 console.log(`${antal} prov gick igenom`);

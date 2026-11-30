@@ -132,13 +132,20 @@
     volymer.forEach((v, vi) => {
       if (!v.fotavtryck || v.fotavtryck.length < 3 || !(v.golv === v.golv)) return;
       const fot = moturs(v.fotavtryck), pl = V3.plan(v), bas = v.golv + v.takfot;
-      for (let s = 0; s < fot.length; s++) {
-        const A = fot[s], B = fot[(s + 1) % fot.length];
+      // taken som bara finns i meshen (valm per ände, brutet, valv …) ger gavlarna ur meshen (0.17.1, FY)
+      const ny = !!(V3.nyForm && V3.nyForm(v));
+      // innergårdens väggar (0.17.1, FW): ringarna medurs, så att normalen pekar in i gården; numren efter fotavtryckets
+      const gard = ny && v.primitiv && v.primitiv.gard ? V3.harledd(v).ringar.flatMap(pol => pol.slice(1)).map(r => moturs(r).slice().reverse()) : [];
+      const sidor = [];
+      for (let s = 0; s < fot.length; s++) sidor.push([fot[s], fot[(s + 1) % fot.length], s]);
+      gard.forEach(r => r.forEach((q, i) => sidor.push([q, r[(i + 1) % r.length], sidor.length, true])));
+      for (const [A, B, s, motGard] of sidor) {
         const ex = B[0] - A[0], ey = B[1] - A[1], L = Math.hypot(ex, ey);
         if (L < 0.2) continue;
         const nx = ey / L, ny = -ex / L;                    // utåt för ett fotavtryck moturs
         const azRut = ((Math.atan2(nx, ny) / RAD) + 360) % 360, az = ((azRut + konv) % 360 + 360) % 360;
-        const f = { volym: vi, id: v.id, namn: v.namn || `Kropp ${vi + 1}`, sida: s, a: A, b: B, langd: L, nx, ny, azRut, az, streck: vaderstreck(az), area: 0 };
+        const f = { volym: vi, id: v.id, namn: (v.namn || `Kropp ${vi + 1}`) + (motGard ? ' mot gården' : ''), sida: s, a: A, b: B, langd: L, nx, ny, azRut, az, streck: vaderstreck(az), area: 0 };
+        if (motGard) f.gard = true;
         const fi = fasader.length;
         const nk = Math.max(1, Math.round(L / steg)), w = L / nk;
         // kolumner med punkter, och kolumner där väggen nere vid golvet är inbyggd i en annan kropp (0.16.7, CG)
@@ -146,7 +153,7 @@
         for (let k = 0; k < nk; k++) {
           const t = (k + 0.5) / nk, x = A[0] + ex * t, y = A[1] + ey * t;
           // väggen går till takfoten, gavlarna upp till taket (taket strax innanför väggen)
-          const topp = pl ? Math.max(bas, V3.hojdVid(v, x - nx * 0.01, y - ny * 0.01, pl)) : bas;
+          const topp = pl || ny ? Math.max(bas, V3.hojdVid(v, x - nx * 0.01, y - ny * 0.01, pl)) : bas;
           const hojd = topp - v.golv;
           if (!(hojd > 0.05)) continue;
           const nr = Math.max(1, Math.round(hojd / steg)), h = hojd / nr;
@@ -376,7 +383,8 @@
     for (const t of trad || []) {
       if (!(t.hojd > 1) || !(t.krona > 0.3) || !(t.zMark === t.zMark)) continue;
       const a = TRADANTAGANDEN[t.art] || TRADANTAGANDEN.lov, zb = t.zMark + t.hojd * a.under, zt = t.zMark + t.hojd, r = t.krona / 2;
-      ut.push({ x: t.x, y: t.y, zc: (zb + zt) / 2, r, hz: Math.max(0.3, (zt - zb) / 2), kMed: -Math.log(a.med) / t.krona, kUtan: -Math.log(a.utan) / t.krona, art: t.art || 'lov' });
+      ut.push({ x: t.x, y: t.y, zc: (zb + zt) / 2, r, hz: Math.max(0.3, (zt - zb) / 2), kMed: -Math.log(a.med) / t.krona, kUtan: -Math.log(a.utan) / t.krona, art: t.art || 'lov',
+        zMark: t.zMark, hojd: t.hojd, krona: t.krona });
     }
     return ut;
   }
@@ -421,8 +429,9 @@
     // grupper: kropp och väderstreck
     const gNyckel = new Map(), grupper = [];
     const fGrupp = fasader.map(f => {
-      const k = f.volym + ':' + f.streck;
-      if (!gNyckel.has(k)) { gNyckel.set(k, grupper.length); grupper.push({ volym: f.volym, id: f.id, namn: f.namn, streck: f.streck, area: 0 }); }
+      // fasaderna mot gården är en egen grupp (0.17.1, FW)
+      const k = f.volym + ':' + f.streck + (f.gard ? ':g' : '');
+      if (!gNyckel.has(k)) { gNyckel.set(k, grupper.length); grupper.push(Object.assign({ volym: f.volym, id: f.id, namn: f.namn, streck: f.streck, area: 0 }, f.gard ? { gard: true } : {})); }
       const gi = gNyckel.get(k);
       grupper[gi].area += f.area;
       return gi;
@@ -520,7 +529,7 @@
         medTrad: kronor ? { summa: sumM / g.area, samtidig: gToppM[gi], skuggning: a > 0 ? 1 - tr / a : 0 } : null,
       });
     });
-    gruppUt.sort((p, q) => p.volym - q.volym || STRECK.indexOf(p.streck) - STRECK.indexOf(q.streck));
+    gruppUt.sort((p, q) => p.volym - q.volym || !!p.gard - !!q.gard || STRECK.indexOf(p.streck) - STRECK.indexOf(q.streck));
     return { dagar: dl, timmar: tim, period, tid, ar: o.ar, punkt: { summa, topp, summaMed: summaM, toppMed: toppM }, fasader: fasadUt, grupper: gruppUt, trad: kronor ? kronor.length : 0 };
   }
 

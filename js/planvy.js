@@ -82,6 +82,21 @@
     ['trad', 'Träd', 'G', 'Lägg till, dölj eller ta bort träd'],
     ['fast', 'Fastighet', 'F', 'Hämta fastighetsbeteckningen ur kartan'],
   ];
+  // ikonerna på verktygen (0.17.1), i samma stil som paletten i 3D-vyn
+  const IKON = {
+    valj: '<path d="M6 3l12 9-5 1.5L10.5 19z"/>',
+    rekt: '<path d="M4 6h16v12H4z"/>',
+    poly: '<path d="M4 18l2-12 7 4 7-5-2 13z"/>',
+    riktn: '<path d="M4 20L20 4M13 4h7v7"/><path d="M4 14v6h6" stroke-dasharray="2 2"/>',
+    entre: '<path d="M12 4l6 9H6z"/><path d="M4 20h16"/>',
+    lm: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/>',
+    flytta: '<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
+    rotera: '<path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/>',
+    vridmot: '<path d="M4 20h16M4 20L15 7"/><path d="M11 20a7 7 0 0 0-2-5"/>',
+    ledare: '<path d="M5 19l7-7h8"/><path d="M5 19l1-4 3 3z"/>',
+    trad: '<path d="M12 3a6 6 0 0 1 5 9.5H7A6 6 0 0 1 12 3z"/><path d="M12 12.5V21"/>',
+    fast: '<path d="M4 4h9l7 7-9 9-7-7z"/><circle cx="9" cy="9" r="1.2"/>',
+  };
   const PROMPT = {
     valj: 'Klicka på en byggnad, ett hörn, en sida, ett träd eller ett hus för smartmenyn. Dra för att flytta (ett hörn snäpper). Dra i texter och nummer för att flytta dem.',
     flytta: s => (!s.op || s.op.steg === 'valj' ? 'Flytta: klicka på byggnaden.' : s.op.steg === 'bas' ? 'Klicka baspunkten (ett hörn snäpper).' : 'Klicka målpunkten, eller skriv avstånd, @dx;dy eller E;N. Esc avbryter.'),
@@ -123,7 +138,7 @@
       <div class="planvy-huvud">
         <h2 id="planvy-rubrik">Rita i plan</h2>
         <div class="planvy-verktyg" role="toolbar" aria-label="Verktyg">${VERKTYG.map(([id, namn, kort, tips]) =>
-          `<button type="button" class="knapp liten" data-verktyg="${id}" aria-pressed="false" title="${esc(tips)} (${kort})">${esc(namn)}</button>`).join('')}</div>
+          `<button type="button" class="knapp liten pv-ikonknapp" data-verktyg="${id}" aria-pressed="false" title="${esc(tips)} (${kort})"><svg viewBox="0 0 24 24" aria-hidden="true">${IKON[id] || ''}</svg>${esc(namn)}</button>`).join('')}</div>
         <div class="planvy-verktyg"><button type="button" class="knapp liten" data-pv="matt" aria-pressed="true" title="Visa eller dölj alla mått, också på ritningen">Mått</button><button type="button" class="knapp liten" data-pv="ortho" aria-pressed="true" title="Bara längs ritriktningen (F8)">Ortho</button><button type="button" class="knapp liten" data-pv="snapp" aria-pressed="true" title="Snäpp mot hörn, mittpunkter och linjer (F3)">Snäpp</button><button type="button" class="knapp liten" data-pv="angra" title="Ctrl+Z" disabled>Ångra</button><button type="button" class="knapp liten" data-pv="gorom" title="Ctrl+Y" disabled>Gör om</button><button type="button" class="knapp liten" data-pv="passa" title="Växlar mellan hela utsnittet och byggnaderna">Passa</button><button type="button" class="knapp liten" data-pv="sedolda" aria-pressed="false" title="Visa dolda hus och träd utgråade, så att de går att visa igen">Se dolda</button>${opt.till3d ? '<button type="button" class="knapp liten" data-pv="3d">3D</button>' : ''}<button type="button" class="knapp liten" data-pv="stang">Stäng</button></div>
       </div>
       <div class="planvy-kropp">
@@ -302,6 +317,13 @@
       senasteMatt.forEach((m, i) => {
         if (m.dold) return;
         const drar = mattDrag && (mattDrag.i === i || mattDrag.snapp === i) ? ' pv-drar' : '';
+        if (m.typ === 'radie') {
+          const g = SP().radieGeo(m, mm);
+          o += linje(m.fran, g.ut, 'pv-gmatt') + linje(sub(m.till, g.tk), add(m.till, g.tk), 'pv-gmatt pv-tick');
+          o += linje(sub(m.fran, mul(g.d, 0.6 * mm)), add(m.fran, mul(g.d, 0.6 * mm)), 'pv-gmatt') + linje(sub(m.fran, mul(g.n, 0.6 * mm)), add(m.fran, mul(g.n, 0.6 * mm)), 'pv-gmatt');
+          o += text(g.textP, m.text, pxmm(2.2), 'pv-gmattext' + drar, Math.atan2(g.d[1], g.d[0]), 'middle', `data-matt="${i}"`);
+          return;
+        }
         if (m.typ === 'grans') {
           const f = mattDrag && mattDrag.i === i && mattDrag.forslag ? mattDrag.forslag : null;
           const till = f ? f.till : m.till, dl = len(sub(till, m.fran));
@@ -401,6 +423,8 @@
       const st = e.status, sel = e.kroppar.includes(S.vald);
       const d = e.ringar.map(r => 'M' + r.map(P).join(' L') + ' Z').join(' ');
       let o = `<path class="pv-kropp pv-${st}${sel ? ' pv-vald' : ''}${e.oppen ? ' pv-oppen' : ''}" fill-rule="evenodd" d="${d}" data-k="${esc(e.kroppar[0])}"/>`;
+      // gränsen mellan olika golvnivåer i samma byggnad (0.17.1)
+      if (st !== 'rivs' && !e.oppen) for (const l of SP().nivagranser(e)) o += linje(l[0], l[1], 'pv-nivagrans');
       const mm = MM(), marken = [];
       for (const v of e.volymer) {
         // kryss, nock och skärmtak med indrag (0.16.1), i ritningens mått (0.16.4)
@@ -650,23 +674,30 @@
     // Panelen
     // ------------------------------------------------------------------
     const tal = s => Kr.tal(s);
+    const TAKNAMN = { platt: 'Platt', pulpet: 'Pulpet', sadel: 'Sadel', valm: 'Valm', mansard: 'Brutet', pyramid: 'Pyramid', valv: 'Valv', kon: 'Kon', kupol: 'Kupol' };
     const decimal = (v, d = 2) => (v == null || !(v === v) ? '' : String(Math.round(v * 10 ** d) / 10 ** d).replace('.', ','));
     function ritaPanel() {
       const k = vald();
       let o = '';
       if (k) {
-        const st = Kr.status(k), form = k.takform || 'platt', nv = Kr.nockVal(k);
+        const st = Kr.status(k), nv = Kr.nockVal(k);
+        // taken som i 3D-vyn (0.17.1): samma former och samma ikoner; ett tak som bara finns i den nya modellen ritas
+        // ur meshen och ändras vidare i 3D-vyn
+        const nyF = V.nyForm(k), gt = V.gammaltTak(k), nu = gt && gt.takform ? gt.takform : (k.primitiv && k.primitiv.tak) || k.takform || 'platt';
+        const form = nyF ? 'ny' : k.takform || 'platt', tillatna = V.takFor(k);
+        const ikon = t => { const s0 = document.querySelector(`#vy3d-takpalett [data-tak="${t}"] svg`); return s0 ? s0.outerHTML : ''; };
         o += `<section><h3>Byggnadskropp</h3>
           <label class="pv-falt">Namn <input data-f="namn" maxlength="60" value="${esc(k.namn)}"></label>
           <label class="pv-falt">Status <select data-f="status">${Object.entries(Kr.STATUS).map(([s, t]) => `<option value="${s}"${s === st ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
           <label class="pv-falt">Redovisas i plan <select data-f="slag"><option value="">Inget tecken</option>${Object.entries(Kr.SLAG).map(([v, t]) => `<option value="${v}"${v === Kr.slag(k) ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
           <label class="pv-falt">Färdigt golv, RH 2000 <input data-f="golv" inputmode="decimal" value="${decimal(k.golv)}" placeholder="marken"></label>
           <label class="pv-falt">Takfot över golvet, m <input data-f="takfot" inputmode="decimal" value="${decimal(k.takfot)}"></label>
-          <label class="pv-falt">Tak <select data-f="takform">${[['platt', 'Platt'], ['pulpet', 'Pulpet'], ['sadel', 'Sadel'], ['valm', 'Valmat']].map(([v, t]) => `<option value="${v}"${v === form ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-          ${form !== 'platt' ? `<label class="pv-falt">Lutning, ° <input data-f="taklutning" inputmode="decimal" value="${decimal(k.taklutning, 1)}"></label>
+          <div class="pv-falt pv-takval"><span>Tak</span><div class="vy3d-palett pv-takpalett" role="group" aria-label="Tak">${Object.entries(TAKNAMN).map(([t, n]) => `<button type="button" class="vy3d-ikon${t === nu ? ' pa' : ''}" data-tak="${t}" title="${n}"${tillatna.includes(t) ? '' : ' disabled'}>${ikon(t)}<span>${n}</span></button>`).join('')}</div></div>
+          ${nyF ? '<p class="pv-not">Taket ritas ur 3D-modellen. Lutning, ändar och gård ändras i 3D-vyn.</p>' : ''}
+          ${form !== 'platt' && !nyF ? `<label class="pv-falt">Lutning, ° <input data-f="taklutning" inputmode="decimal" value="${decimal(k.taklutning, 1)}"></label>
           <label class="pv-falt">${form === 'pulpet' ? 'Högsida' : 'Nock'} <select data-f="nock">${nv.map(n => `<option value="${n.vinkel}"${n.vald ? ' selected' : ''}>${esc(n.text)}</option>`).join('')}</select></label>` : ''}
-          ${form !== 'platt' && !V.konvex(Kr.moturs(k.fotavtryck)) ? '<p class="pv-not">Taket ritas förenklat på ett inbuktat fotavtryck. Dela gärna upp kroppen i två.</p>' : ''}
-          ${form !== 'platt' ? `<fieldset class="pv-anslut"><legend>Takanslutning (bara i 3D)</legend>${Kr.gavlar(k).map(g => `<label class="pv-falt">${esc(g.text)}, m <input data-f="utdrag${g.ande}" inputmode="decimal" value="${decimal((k.takutdrag || [0, 0])[g.ande])}" placeholder="0"></label>`).join('')}
+          ${form !== 'platt' && !nyF && !V.konvex(Kr.moturs(k.fotavtryck)) ? '<p class="pv-not">Taket ritas förenklat på ett inbuktat fotavtryck. Dela gärna upp kroppen i två.</p>' : ''}
+          ${form !== 'platt' && !nyF ? `<fieldset class="pv-anslut"><legend>Takanslutning (bara i 3D)</legend>${Kr.gavlar(k).map(g => `<label class="pv-falt">${esc(g.text)}, m <input data-f="utdrag${g.ande}" inputmode="decimal" value="${decimal((k.takutdrag || [0, 0])[g.ande])}" placeholder="0"></label>`).join('')}
             <div class="pv-knappar"><button type="button" class="knapp liten" data-a="anslut" title="Dra ut taket vid gavlar som ligger an mot en annan kropp, tills gaveln är inne i den">Anslut taket</button></div>
             <p class="pv-not">Taket dras ut längs nocken in i kroppen bredvid, så att taken möts. Fotavtrycket i plan ändras inte.</p></fieldset>` : ''}
           ${Kr.entreer(k).map((en, i) => `<label class="pv-falt">${Kr.entreer(k).length > 1 ? `Entré ${i + 1}, namn` : 'Entréns namn'} <input data-f="entrenamn" data-i="${i}" value="${esc(en.namn || '')}" placeholder="Huvudentré" maxlength="40"></label>`).join('')}
@@ -806,6 +837,13 @@
     panel.addEventListener('click', e => {
       const b = e.target.closest('button');
       if (!b) return;
+      if (b.dataset.tak) {
+        const k = vald();
+        if (!k || b.disabled) return;
+        // fria fotavtryck får dagens tak (med nockens riktning), de andra kropparna samma tak som i 3D-vyn
+        andra(() => { if (k.primitiv && k.primitiv.typ === 'polygon') Kr.satTakform(k, b.dataset.tak); else V.satTak(k, b.dataset.tak); });
+        return;
+      }
       if (b.dataset.valj) { S.vald = b.dataset.valj; allt(); return; }
       if (b.dataset.a === 'visadolda') { andra(() => SP().visaDolda(S.volymer)); return; }
       if (b.dataset.a === 'ram-mitt') { S.ramCentrum = null; if (opt.ramCentrumAndrad) opt.ramCentrumAndrad(null); allt(); return; }
@@ -1061,7 +1099,7 @@
         ut.titel = `Entré${Kr.entreer(k).length > 1 ? ' ' + (nr + 1) : ''} · ${k.namn || 'Byggnad'}`;
         // namnet, och pilens form och avstånd från fasaden i mm på papperet (0.16.8, FE)
         ut.falt = `<div class="pv-sm-falt"><label>Namn <input data-en="namn" value="${esc(en().namn || '')}" placeholder="Huvudentré" maxlength="40" style="width: 130px"></label></div>`
-          + `<div class="pv-sm-falt"><label>Längd, mm <input data-en="l" inputmode="decimal" value="${decimal(pm.l, 1)}"></label><label>Bredd, mm <input data-en="b" inputmode="decimal" value="${decimal(pm.b, 1)}"></label><label>Från fasad, mm <input data-en="d" inputmode="decimal" value="${decimal(pm.d, 1)}"></label></div>`;
+          + `<div class="pv-sm-falt"><label>Längd, mm <input data-en="l" inputmode="decimal" value="${decimal(pm.l, 1)}"></label><label>Bredd, mm <input data-en="b" inputmode="decimal" value="${decimal(pm.b, 1)}"></label><label title="Pilens avstånd från fasaden, mm på papperet">Avstånd, mm <input data-en="d" inputmode="decimal" value="${decimal(pm.d, 1)}"></label></div>`;
         ut.andrat = el => {
           const f = el.dataset.en, e0 = en();
           if (!f || !e0) return;
@@ -1211,7 +1249,7 @@
         e.preventDefault();
         const i = +t.dataset.matt, m = senasteMatt[i];
         // greppet: var på måttet man tog tag (linjen eller siffran), så att det inte hoppar (0.16.7, EX)
-        const off0 = m && m.typ !== 'grans' ? SP().mattAvst(m, MM()) : null;
+        const off0 = m && m.typ !== 'grans' && m.typ !== 'radie' ? SP().mattAvst(m, MM()) : null;
         const grepp = off0 != null ? dot(sub(w, m.fran), m.n) - off0 : 0;
         mattDrag = { i, sx, sy, off: off0, grepp, flyttad: false, ruta: (t.classList.contains('pv-matthit') ? svg.querySelector(`.pv-mattext[data-matt="${i}"]`) || t : t).getBoundingClientRect(), kan: !!m, forslag: null, snapp: null };
         svg.setPointerCapture(e.pointerId);
@@ -1451,7 +1489,8 @@
       if (mattDrag) {
         const d = mattDrag, m = senasteMatt[d.i];
         mattDrag = null;
-        if (d.flyttad && m && m.typ === 'grans') {
+        if (d.flyttad && m && m.typ === 'radie') andra(() => SP().satAnnot(S.volymer, m, Object.assign({}, annotFor(m), { vinkel: d.vinkel })));
+        else if (d.flyttad && m && m.typ === 'grans') {
           // gränsmåttet släppt på en annan gräns (0.16.4, DG)
           if (d.forslag) andra(() => SP().satAnnot(S.volymer, m, Object.assign({}, annotFor(m), { mot: d.forslag.mot })));
           else { besked('Släpp måttet på en gräns som hörnet kan mätas vinkelrätt mot.'); rita(); }
@@ -1544,7 +1583,7 @@
       const x = r.left - yr.left + r.width / 2 - 40, y = r.top - yr.top + r.height / 2 - 14;
       mattin.style.left = x + 'px'; mattin.style.top = y + 'px';
       mattdolj.style.left = (x + 84) + 'px'; mattdolj.style.top = y + 'px';
-      mattin.value = fmt(m.d, 3); mattin.readOnly = !m.andra;
+      mattin.value = fmt(m.d, 3); mattin.readOnly = !m.andra && m.typ !== 'radie';
       mattdolj.textContent = m.egen ? 'Ta bort' : 'Dölj';
       mattin.title = m.andra ? 'Skriv ett nytt mått och tryck Enter' : 'Markera byggnaden för att ändra den här sidan';
       mattin.focus(); mattin.select();
@@ -1563,6 +1602,14 @@
       const x = tal(mattin.value), m = senasteMatt[mattIndex];
       dolj();
       if (!isFinite(x) || !m) return;
+      if (m.typ === 'radie') {
+        // radien: kroppens diameter (0.17.1)
+        const k = S.volymer.find(v => v.id === m.kroppar[0]);
+        if (!k || !(x > 0.1)) return;
+        if (lastForm(k)) { besked('Byggnaden har låst form.'); return; }
+        andra(() => { const p = k.primitiv; if (p.diam != null && !V.nyStil(p)) p.diam = 2 * x; else p.b = 2 * x; if (p.typ === 'sfar') k.takfot = Math.min(k.takfot, p.b); V.uppdatera(k); });
+        return;
+      }
       if (!m.andra) { besked('Den här sidan går inte att ändra som en helhet. Markera byggnaden och ändra kropparna var för sig.'); return; }
       if (m.andra.flytta) {
         if (x < 0) return;
@@ -1628,6 +1675,14 @@
     }
     function dragMatt(sx, sy) {
       const m = senasteMatt[mattDrag.i], w = s2w(sx, sy);
+      if (m.typ === 'radie') {
+        // radien vrids runt mitten (0.17.1), i steg om 15°
+        if (Math.hypot(sx - mattDrag.sx, sy - mattDrag.sy) > 3) mattDrag.flyttad = true;
+        const a = Math.round(Math.atan2(w[1] - m.fran[1], w[0] - m.fran[0]) * 180 / Math.PI / 15) * 15;
+        mattDrag.vinkel = a; m.till = add(m.fran, [m.d * Math.cos(a * Math.PI / 180), m.d * Math.sin(a * Math.PI / 180)]);
+        rita();
+        return;
+      }
       if (m.typ === 'grans') {
         // dra gränsmåttet till en annan gräns (0.16.4, DG): närmaste gränssträcka som hörnet når vinkelrätt
         if (Math.hypot(sx - mattDrag.sx, sy - mattDrag.sy) > 3) mattDrag.flyttad = true;

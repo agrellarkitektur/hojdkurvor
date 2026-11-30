@@ -109,8 +109,8 @@ with sync_playwright() as p:
     avmarkera(); visa(539800, 6427700, 8)
     # dra husets hela längd (20,0) i måttlinjen, inte i siffran, mot tillbyggnadens rad: den snäpper dit
     linjer = pg.evaluate("""(() => [...document.querySelectorAll('.pv-matthit')].map(l => { const t = document.querySelector(`.pv-mattext[data-matt="${l.dataset.matt}"]`); const r = l.getBoundingClientRect(); return { i: +l.dataset.matt, text: t ? t.textContent : '', x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height }; }))()""")
-    hel = [l for l in linjer if l['text'] == '20,0' and l['w'] > l['h']]
-    rad0 = [l for l in linjer if l['text'] in ('6,0', '8,0') and l['w'] > l['h'] and l['y'] < hel[0]['y'] + 40] if hel else []
+    hel = [l for l in linjer if l['text'] == '20,00' and l['w'] > l['h']]
+    rad0 = [l for l in linjer if l['text'] in ('6,00', '8,00') and l['w'] > l['h'] and l['y'] < hel[0]['y'] + 40] if hel else []
     print('2) måttlinjer:', [(l['text'], round(l['y'])) for l in linjer if l['w'] > l['h']])
     assert hel and rad0
     mal = min(rad0, key=lambda l: l['y'])
@@ -121,8 +121,8 @@ with sync_playwright() as p:
     lagen = [(t, round(y, 1)) for t, y, vag in linjer2 if vag]
     print('   efter draget:', off, lagen)
     assert off is not None, 'måttet flyttades via linjen'
-    y20 = [y for t, y in lagen if t == '20,0'][0]
-    assert any(abs(y - y20) < 0.6 for t, y in lagen if t != '20,0'), 'samma liv som ett annat mått'
+    y20 = [y for t, y in lagen if t == '20,00'][0]
+    assert any(abs(y - y20) < 0.6 for t, y in lagen if t != '20,00'), 'samma liv som ett annat mått'
 
     # 3. entrépilen: lägg den på tillbyggnadens norra fasad, dra den längs fasaden, ge den ett namn
     avmarkera()

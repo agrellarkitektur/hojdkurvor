@@ -91,7 +91,7 @@ with sync_playwright() as p:
     pg.click('[data-pv=passa]'); pg.wait_for_timeout(200)
     rad = pg.evaluate("Situationsplan.matt(TERRANG_TEST.planvy.volymer(), []).filter(m => m.typ !== 'grans' && m.n && m.n[1] > 0.99).map(m => [m.text, m.rad, Math.round((m.fran[1] + m.bas) * 100) / 100])")
     print('1) måtten åt norr:', rad)
-    assert sorted(r[0] for r in rad if r[1] == 0) == ['6,0', '6,0', '8,0'] and [r[0] for r in rad if r[1] == 1] == ['20,0']
+    assert sorted(r[0] for r in rad if r[1] == 0) == ['6,00', '6,00', '8,00'] and [r[0] for r in rad if r[1] == 1] == ['20,00']
     assert len(set(r[2] for r in rad)) == 1, 'samma linje'
 
     # 2. smartmenyn: klick mitt i tillbyggnaden, på ett hörn och på en sida

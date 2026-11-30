@@ -99,9 +99,14 @@ Ovanpå 0.10.0:s modellering i `js/vy3d.js` (placering med spöke, flytta med sn
   över omgivningen, och `Situationsplan.ritning` ritar den som `LMHUS`. Sol på fasaderna ger bara `harFasader` fasader.
 - **Analyserna**: `Platsanalys.takhojd` och `Fasadsol.hinderraster` läser `nyForm` ur meshen och hoppar över gården.
 
+**0.17.1** (efter ägarens test samma dag): handtagen som pilar mitt på ytorna och grepp i hörnen, utan fördröjning
+mot kameran; konturerna ur meshen (`Kroppgeo.kanter`, krökta ytor bara med silhuett); våningslinjer; skärmtak som
+tillval (`v.slag = 'skarmtak'`, taket på stolpar); valm som tak i paletten (sadel med båda ändarna som takfall);
+fasadsolbladet ur meshen och gårdens fasader. Se *0.17.1* i `docs/OVERLAMNING.md`.
+
 **Inte byggt** (står under *0.17.x* i `docs/SYNPUNKTER.md`): mur och polygon att rita, Vrid i tre klick, snäpp mot
 laserdatan och Ersätt ur ytmodellen, gavelspetsar per hörn och de andra handtagen (nockände, var lutningen börjar,
-gering, husdjup), gårdens fasader i sol på fasaderna, planvyn och situationsplanen för de nya kropparna, och valet
+gering, husdjup), planvyn och situationsplanen för de nya kropparna, och valet
 mellan standardhus och användarskapade (biblioteket).
 
 ## Datamodellen (byggd i 0.16.5)

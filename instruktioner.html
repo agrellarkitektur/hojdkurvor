@@ -7,13 +7,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Instruktioner – Höjdkurvor</title>
   <meta name="description" content="Så skaffar du konto hos Lantmäteriet, beställer produkterna och tar in underlaget i Archicad, Revit och AutoCAD.">
-  <script src="js/version.js?v=0.17.0"></script>
-  <script src="js/kalla.js?v=0.17.0" defer></script>
-  <script src="js/tema.js?v=0.17.0"></script>
-  <script src="js/synpunkter.js?v=0.17.0" defer></script>
-  <script src="js/stod.js?v=0.17.0" defer></script>
+  <script src="js/version.js?v=0.17.1"></script>
+  <script src="js/kalla.js?v=0.17.1" defer></script>
+  <script src="js/tema.js?v=0.17.1"></script>
+  <script src="js/synpunkter.js?v=0.17.1" defer></script>
+  <script src="js/stod.js?v=0.17.1" defer></script>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="app.css?v=0.17.0">
+  <link rel="stylesheet" href="app.css?v=0.17.1">
 </head>
 <body class="sida">
   <header class="toppmeny">
@@ -187,8 +187,8 @@
         <p>I planen ritas nya byggnader och tillbyggnader skrafferade med tjock linje, befintliga med tunn linje och de som ska rivas streckade med ett stort kryss. Huvudbyggnaden får ett kryss, komplementbyggnaden en nock och skärmtaket en diagonal, också på andra former än rektanglar. Taket ritas inte, som på en situationsplan. Texterna och måtten ritas i den storlek de får på ritningen: namnet i fetstil, FG och arean mindre. Får texterna inte plats i byggnaden står de utanför med en ledare. Måtten:</p>
         <ul>
           <li><strong>Till tomtgräns</strong>: tre mått vinkelrätt mot två gränser, två från långsidan och ett från kortsidan, så att två av dem går till samma hörn, med en vinkelrätsymbol vid gränsen. Klicka på ett mått och skriv ett nytt, så flyttas byggnaden. Dra måttet till en annan gräns för att mäta mot den i stället. Befintliga byggnader får inga mått till tomtgräns.</li>
-          <li><strong>Yttermått</strong>: en lång och en kort sida på en rektangel, alla sidor på andra former. Klicka och skriv för att ändra längden. En befintlig byggnad får bara ett yttermått på sidan där tillbyggnaden sitter.</li>
-          <li><strong>Mellan byggnader</strong>: ligger en tillbyggnad an mot huset måttsätts hur långt dess hörn ligger från husets, längs fogen. Måtten på samma sida samlas på en rad utanför byggnaden, med tillbyggnadens yttermått i samma kedja och husets hela längd på raden utanför. Har tillbyggnaden samma golv som det befintliga står det <em>FG lika bef</em>. En tillbyggnad som flyttas nära en befintlig fasad, eller får status Tillbyggnad, dockar mot fasaden. Flyttar eller vrider du huset följer tillbyggnader som ligger an mot det med; flyttar du tillbyggnaden står huset kvar.</li>
+          <li><strong>Yttermått</strong>: en lång och en kort sida på en rektangel, alla sidor på andra former, i meter med två decimaler. En rund byggnad får radien i stället; dra i den för att vrida måttet, klicka och skriv för att ändra radien. Klicka och skriv för att ändra längden. En befintlig byggnad får bara ett yttermått på sidan där tillbyggnaden sitter.</li>
+          <li><strong>Mellan byggnader</strong>: ligger en tillbyggnad an mot huset måttsätts hur långt dess hörn ligger från husets, längs fogen. Måtten på samma sida samlas på en rad utanför byggnaden, med tillbyggnadens yttermått i samma kedja och husets hela längd på raden utanför. Har tillbyggnaden samma golv som det befintliga står det <em>FG lika bef</em>. Plushöjderna har tre decimaler. Har kropparna i samma byggnad olika golv ritas gränsen mellan dem streckad. En tillbyggnad som flyttas nära en befintlig fasad, eller får status Tillbyggnad, dockar mot fasaden. Flyttar eller vrider du huset följer tillbyggnader som ligger an mot det med; flyttar du tillbyggnaden står huset kvar.</li>
         </ul>
         <p><strong>Byggnader av flera kroppar.</strong> Ritar du två kroppar som går in i varandra, till exempel en vinkelbyggnad av två rektanglar, och de har samma status, visas de som en byggnad: en kontur runt hela, utan linjen mellan dem, och måtten runt byggnadens utsida. Klicka på byggnaden för att markera den kropp du klickar i; då syns kropparna var för sig och går att ändra. En tillbyggnad mot ett befintligt hus har olika status och ritas för sig, så att fogen syns. BYA räknar arean där kropparna går in i varandra en gång. Lantmäteriets hus på fastigheten räknas som befintliga också när du inte har tagit in dem, med gårdarna avdragna. Ett hus som du har ritat en ny byggnad över räknas inte. Fastigheten är den som huvudbyggnaden står på.</p>
         <p><strong>Takanslutning.</strong> När en flygel går in mot ett hus med högre tak slutar flygelns tak annars med en gavel mot huset. Markera flygeln och välj <em>Anslut taket</em> under <em>Takanslutning</em>: taket dras ut längs nocken in i huset tills gaveln är inne i det, så att taken möts i en vinkelränna. Du kan också skriva hur långt taket ska dras ut vid varje gavel. Det syns bara i 3D-vyn och räknas i skuggorna och sol på fasaderna; planen visar fotavtrycket som förut.</p>
@@ -206,8 +206,8 @@
         <p><strong>Skissa i 3D.</strong> På datorn har 3D-vyn två lägen. I <em>Visa</em> tittar du och tar bilder; inget går att ändra. I <em>Skissa</em> får vyn en blå ram och ett svagt blått rutnät på marken, och panelen till vänster har formerna och verktygen. Där drar vänster musknapp bara i kropparna och handtagen: mitthjulet panorerar och Shift + mitthjulet snurrar vyn (det gäller också i Visa), och scrolla zoomar.</p>
         <ul>
           <li><strong>Ny kropp.</strong> Välj <em>Block</em>, <em>Cylinder</em>, <em>N-hörn</em> eller <em>Sfär</em> och klicka där den ska stå. Den snäpper mot andra kroppar, hus och fastighetsgränser; håll ned Alt för att slippa. Står mitten på en annan kropp hamnar den på dess tak.</li>
-          <li><strong>Tak.</strong> Klicka på en takform: platt, pulpet, sadel, brutet, pyramid eller valv för block, kon eller kupol för cylinder. Lutningen i grader och takhöjden står i panelen, med två decimaler.</li>
-          <li><strong>Handtag.</strong> Den valda kroppen har handtag på sidorna och ovanpå. Dra i dem för att ändra bredd, djup, vägghöjd och takhöjd; den motsatta sidan står still, och måttet syns medan du drar. Det fäster mot andra kroppars hörn och höjder och annars mot hela decimeter. Klicka på ett handtag och skriv ett mått, till exempel 7,5, och tryck Enter.</li>
+          <li><strong>Tak.</strong> Klicka på en takform: platt, pulpet, sadel, valm, brutet, pyramid eller valv för block, kon eller kupol för cylinder. Samma tak och ikoner finns i Rita i plan. Lutningen i grader och takhöjden står i panelen, med två decimaler. <em>Skärmtak</em> tar bort väggarna och ställer taket på stolpar. Våningarna syns som tunna linjer runt fasaderna.</li>
+          <li><strong>Handtag.</strong> Den valda kroppen har pilar mitt på sidorna och ovanpå, på de sidor som vetter mot dig. Dra i dem för att ändra bredd, djup, vägghöjd och takhöjd; den motsatta sidan står still, och måttet syns medan du drar. Fyrkanterna i hörnen flyttar kroppen, och hörnet fäster mot andra hörn. Det fäster mot andra kroppars hörn och höjder och annars mot hela decimeter. Klicka på ett handtag och skriv ett mått, till exempel 7,5, och tryck Enter.</li>
           <li><strong>Ändarna.</strong> Ett block med takfall har två ändar. Varje ände kan vara gavel, valm (som takfallen) eller ha en egen lutning; <em>Börjar vid</em> ger halvvalm, och <em>Gering</em> ställer änden snett i plan.</li>
           <li><strong>Innergård.</strong> Kryssa i <em>Innergård</em> och skriv husdjupet. Gården räknas inte som byggd i skuggorna, sol på fasaderna och byggnadsarean.</li>
           <li><strong>Verktyg.</strong> <em>Stapla</em> lägger ett mindre block ovanpå den valda, <em>Kopia</em> (Ctrl+D) en kopia bredvid och <em>Spegla</em> en spegelvänd kopia bredvid. <em>Förena</em> (J) sätter ihop den valda med kropparna den rör vid, så att de flyttas och vrids tillsammans. <em>Lås</em> låser placeringen. <em>Mät</em> (M) ger avståndet mellan två punkter; hörnen fäster. Ctrl+C, Ctrl+X och Ctrl+V kopierar, klipper ut och klistrar in. Ctrl+Z ångrar, Ctrl+Y gör om, Delete tar bort och Esc avbryter.</li>

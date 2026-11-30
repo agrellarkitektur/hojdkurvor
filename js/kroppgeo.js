@@ -68,6 +68,7 @@
     if (Array.isArray(p.pts)) b.pts = p.pts.filter(q => Array.isArray(q) && isFinite(q[0]) && isFinite(q[1])).map(q => [q[0], -q[1]]);
     if (typ === 'mur') { b.t = Math.max(0.02, tal(p.tjocklek, 0.2)); b.topp = p.topp === 'rak' ? 'rak' : 'mark'; }
     if (typ === 'yta') b.tr = -tal(p.lutningsriktning, 0) * RAD;
+    if (v.slag === 'skarmtak' && (typ === 'block' || typ === 'cylinder')) b.skarm = true;
     if (!(TAK[b.gard ? 'blockGard' : typ] || ['platt']).includes(b.tak)) b.tak = 'platt';
     return b;
   }
@@ -395,6 +396,18 @@
     const ytter = ytterPts(b), hal = b.gard ? gardHal(b) : null;
     const tak = b.gard ? (b.tak !== 'platt' ? vingar(b).flatMap(v => { const t = takYtor(v.w); return t ? vridYtor(t, v.r, v.lx, v.lz, b.h) : []; }) : null)
       : (() => { const t = takYtor(b); return t ? t.map(y => y.map(([x, h, z]) => [x, h + b.h, z])) : null; })();
+    // skärmtak (0.17.1): bara taket på en tunn skiva, och stolpar i hörnen (en cylinder: var fjärde punkt)
+    if (b.skarm) {
+      const TJ = Math.min(0.25, Math.max(0.05, b.h / 2));
+      prisma(nat, ytter, hal, b.h - TJ, b.h, 'vagg', { lockUpp: !tak });
+      if (tak) for (const y of tak) nat.yta(y, 'tak');
+      const steg = ytter.length > 8 ? 4 : 1, c0 = ytter.reduce((s, q) => [s[0] + q[0] / ytter.length, s[1] + q[1] / ytter.length], [0, 0]);
+      for (let i = 0; i < ytter.length; i += steg) {
+        const q = ytter[i], dx = c0[0] - q[0], dz = c0[1] - q[1], l = Math.hypot(dx, dz) || 1, m = [q[0] + dx / l * 0.25, q[1] + dz / l * 0.25], r = 0.08;
+        prisma(nat, [[m[0] - r, m[1] - r], [m[0] + r, m[1] - r], [m[0] + r, m[1] + r], [m[0] - r, m[1] + r]], null, 0, b.h - TJ, 'stolpe');
+      }
+      return nat;
+    }
     // taket stänger kroppen upptill och sockeln nertill, så att meshen blir sluten utan ytor inuti
     const harSockel = sockel > 0.01;
     prisma(nat, ytter, hal, 0, b.h, 'vagg', { lockUpp: !tak, lockNer: !harSockel });
@@ -463,6 +476,10 @@
       if (isFinite(m)) sockel = Math.max(0, golv - (m - 0.5));
     }
     const nat = lokalaYtor(b, { mH, sockel });
+    // krökta ytor (0.17.1, FU, FW): klotet, den runda cylinderns väggar, valv, kon och kupol. Deras
+    // fasetter ritas inte som konturer, bara kanten mot luften (silhuetten) och skarpa veck.
+    const rund = b.typ === 'sfar' || (b.typ === 'cylinder' && !(b.n >= 3)), mjukTak = ['valv', 'kon', 'kupol'].includes(b.tak);
+    const mjuk = nat.del.map(d => (b.typ === 'sfar' ? true : d === 'tak' ? mjukTak : (d === 'vagg' || d === 'sockel') && rund));
     const pos = new Array(nat.pos.length);
     for (let i = 0; i < nat.pos.length; i += 3) {
       const [E, N] = tillZon(nat.pos[i], nat.pos[i + 2]);
@@ -472,7 +489,47 @@
     orientera(pos, index);
     let topp = golv + b.h;
     for (let i = 2; i < pos.length; i += 3) topp = Math.max(topp, pos[i]);
-    return { typ: b.typ, ringar, mesh: { pos, index, del: nat.del.slice() }, golv, topp, sockel };
+    return { typ: b.typ, ringar, mesh: { pos, index, del: nat.del.slice(), mjuk }, golv, topp, sockel };
+  }
+  /**
+   * Konturerna i meshen (0.17.1): kanter där två ytor möts i vinkel (mer än vinkel grader), kanter utan granne,
+   * och för krökta ytor (mesh.mjuk) bara skarpa veck (mjukVinkel) och, med mot (riktningen mot betraktaren,
+   * [x, y, z] i zonen), silhuetten där den ena ytan vetter mot betraktaren och den andra bort.
+   * Ger [[[E, N, Z], [E, N, Z]], …].
+   */
+  function kanter(mesh, { vinkel = 1, mjukVinkel = 35, mot = null } = {}) {
+    const { pos, index } = mesh, mjuk = mesh.mjuk || [], nt = index.length / 3, N = [];
+    const nyckel = k => `${Math.round(pos[k * 3] * 1000)},${Math.round(pos[k * 3 + 1] * 1000)},${Math.round(pos[k * 3 + 2] * 1000)}`;
+    const kant = new Map();
+    for (let t = 0; t < nt; t++) {
+      const a = index[t * 3], b = index[t * 3 + 1], c = index[t * 3 + 2];
+      const u = [pos[b * 3] - pos[a * 3], pos[b * 3 + 1] - pos[a * 3 + 1], pos[b * 3 + 2] - pos[a * 3 + 2]];
+      const w = [pos[c * 3] - pos[a * 3], pos[c * 3 + 1] - pos[a * 3 + 1], pos[c * 3 + 2] - pos[a * 3 + 2]];
+      const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...n) || 1;
+      N.push([n[0] / l, n[1] / l, n[2] / l]);
+      for (const [p, q] of [[a, b], [b, c], [c, a]]) {
+        const kp = nyckel(p), kq = nyckel(q);
+        if (kp === kq) continue;
+        const k = kp < kq ? kp + '|' + kq : kq + '|' + kp;
+        let e = kant.get(k);
+        if (!e) kant.set(k, e = { p, q, t: [] });
+        e.t.push(t);
+      }
+    }
+    const cosV = Math.cos(vinkel * Math.PI / 180), cosM = Math.cos(mjukVinkel * Math.PI / 180), ut = [];
+    const pt = k => [pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]];
+    for (const e of kant.values()) {
+      let med = e.t.length < 2;
+      if (!med) {
+        const [t1, t2] = e.t, n1 = N[t1], n2 = N[t2], d = n1[0] * n2[0] + n1[1] * n2[1] + n1[2] * n2[2];
+        if (mjuk[t1] && mjuk[t2]) {
+          med = d < cosM;
+          if (!med && mot) { const s1 = n1[0] * mot[0] + n1[1] * mot[1] + n1[2] * mot[2], s2 = n2[0] * mot[0] + n2[1] * mot[1] + n2[2] * mot[2]; med = (s1 > 0) !== (s2 > 0); }
+        } else med = d < cosV;
+      }
+      if (med) ut.push([pt(e.p), pt(e.q)]);
+    }
+    return ut;
   }
   /** Taket (högsta ytan) i (x, y), ur meshen. null utanför kroppen. */
   function hojdVid(h, x, y) {
@@ -506,5 +563,5 @@
   /** Fotavtryckets area (m²), hål avdragna. */
   const area = h => h.ringar.reduce((s, pol) => s + Math.abs(arean(pol[0])) - pol.slice(1).reduce((t, x) => t + Math.abs(arean(x)), 0), 0);
 
-  return { TYPER, TAK, FORMER, RUND, tillProto, lutning, takhojdFor, harledd, hojdVid, volym, area, triangulera };
+  return { TYPER, TAK, FORMER, RUND, tillProto, lutning, takhojdFor, harledd, hojdVid, volym, area, triangulera, kanter };
 }));

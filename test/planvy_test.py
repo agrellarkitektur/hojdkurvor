@@ -87,9 +87,9 @@ with sync_playwright() as p:
     assert 'FG lika bef' in etiketter
     rel = [x for x in pg.locator('.pv-mattext').all_text_contents()]
     print('   mått:', rel)
-    assert '6,4' in rel, 'måttet mellan kropparna (6,4 m upp till husets hörn)'
+    assert '6,40' in rel, 'måttet mellan kropparna (6,4 m upp till husets hörn)'
     # 0.16.4 (DH): det befintliga får bara yttermått på sidan där tillbyggnaden sitter (12 m), inte 20 m
-    assert '12,0' in rel and '20,0' not in rel, 'yttermått på det befintliga bara mot tillbyggnaden'
+    assert '12,00' in rel and '20,00' not in rel, 'yttermått på det befintliga bara mot tillbyggnaden'
     gm = pg.locator('.pv-gmattext').all_text_contents()
     print('   till tomtgräns:', gm)
     assert len(gm) == 3, 'tre mått till tomtgräns'
@@ -102,7 +102,7 @@ with sync_playwright() as p:
     pg.fill('.planvy-mattin', '30'); pg.press('.planvy-mattin', 'Enter'); pg.wait_for_timeout(200)
     nya = pg.locator('.pv-gmattext').all_text_contents(); efter = kroppar()[-1]['fotavtryck']
     print('3) gränsmått', varde, '→ 30:', nya)
-    assert '30,0' in nya and efter != fore
+    assert '30,00' in nya and efter != fore
     pg.keyboard.press('Control+z'); pg.wait_for_timeout(200)
     assert kroppar()[-1]['fotavtryck'] == fore, 'ångra'
 
@@ -113,7 +113,7 @@ with sync_playwright() as p:
     ys = sorted(q[1] for q in kroppar()[-1]['fotavtryck'])
     print('3b) dragen till husets hörn:', ys[0], ys[-1], pg.locator('.pv-mattext').all_text_contents())
     assert abs(ys[-1] - 6427706) < 1e-3 and abs(ys[0] - 6427700.4) < 1e-3, 'hörnet snäppte'
-    assert '6,4' in pg.locator('.pv-mattext').all_text_contents(), 'måttet mellan kropparna nu nedtill'
+    assert '6,40' in pg.locator('.pv-mattext').all_text_contents(), 'måttet mellan kropparna nu nedtill'
     # dra i ett grepp på den valda: rektangeln blir djupare, motstående hörn står still
     sx, sy = skarm(539814, 6427700.4); tx, ty = skarm(539816, 6427700.4)
     pg.mouse.move(sx, sy); pg.mouse.down(); pg.mouse.move(tx, ty, steps=5); pg.mouse.up(); pg.wait_for_timeout(200)

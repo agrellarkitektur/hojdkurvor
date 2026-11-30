@@ -223,4 +223,28 @@ prov('tillbaka från cad-apa: oförändrade kroppar behåller sina parametrar', 
   assert.strictEqual(V.behallForm(vriden, c).primitiv.typ, 'cylinder');
 });
 
+prov('0.17.1: konturerna, valm som tak, skärmtak och sfären kvar som sfär', () => {
+  // valm: sadeltak med båda ändarna som takfall; konturerna har graterna också vid låg lutning
+  const b = V.nyKropp({ bas: 'block' }, 0, 0, 10, 'a', 'A');
+  assert(V.takFor(b).includes('valm'));
+  V.satTak(b, 'valm'); V.satLutning(b, 8);
+  assert.strictEqual(V.gammaltTak(b).takform, 'valm');
+  const k = V.kanter(V.harledd(b).mesh);
+  const grater = k.filter(([p, q]) => Math.abs(p[2] - q[2]) > 0.05 && Math.abs(p[0] - q[0]) > 0.05 && Math.abs(p[1] - q[1]) > 0.05);
+  assert.strictEqual(grater.length, 4, 'fyra grater');
+  // sfären: inga fasetter som konturer, men silhuetten sedd från ett håll
+  const s = V.nyKropp({ bas: 'sfar' }, 0, 0, 10, 's', 'S');
+  const hs = V.harledd(s);
+  assert(hs.mesh.mjuk.every(Boolean));
+  assert.strictEqual(V.kanter(hs.mesh).length, 0, 'inga fasetter');
+  assert(V.kanter(hs.mesh, { mot: [0, -0.87, 0.5] }).length > 20, 'silhuetten');
+  V.franVolym(s); assert.strictEqual(s.primitiv.typ, 'sfar', 'franVolym gör ingen polygon av sfären');
+  // skärmtak: inga väggar ner till golvet, stolpar
+  const t = V.nyKropp({ bas: 'block' }, 0, 0, 10, 't', 'T'); t.slag = 'skarmtak'; V.satTak(t, 'sadel'); V.uppdatera(t);
+  const ht = V.harledd(t);
+  assert(ht.mesh.del.includes('stolpe'));
+  const lagstaVagg = Math.min(...ht.mesh.index.filter((_, i) => ht.mesh.del[Math.floor(i / 3)] === 'vagg').map(i => ht.mesh.pos[i * 3 + 2]));
+  assert(lagstaVagg > 10 + t.takfot - 0.3, 'skivan under taket, inte väggar');
+});
+
 console.log(`${antal} prov gick igenom`);

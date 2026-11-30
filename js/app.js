@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   /** Versionen den här filen hör till. Ska vara samma som i version.js (test/version.test.js kontrollerar). */
-  const FILVERSION = '0.17.0';
+  const FILVERSION = '0.17.1';
   const VERSION = window.HOJDKURVOR ? window.HOJDKURVOR.version : FILVERSION;
   /**
    * Säger till när webbläsaren eller webbhotellet har gamla filer kvar, så att sidan blandar versioner.
@@ -2838,8 +2838,8 @@
         punkter: { x: Float64Array.from(punkter, p => p.x), y: Float64Array.from(punkter, p => p.y), z: f32('z'), nx: f32('nx'), ny: f32('ny'), w: f32('w'), h: f32('h'), summa: res.punkt.summa, topp: res.punkt.topp,
           f: Uint16Array.from(punkter, p => p.f) },
         // fasadernas nummer som på bladet (0.16.1): kropp och väderstreck i bladets ordning
-        fasadNr: res.fasader.map(f => res.grupper.findIndex(g => g.volym === f.volym && g.streck === f.streck) + 1),
-        grupper: res.grupper.map(g => ({ id: g.id, namn: g.namn, streck: g.streck, area: g.area, summa: g.summa, lokal: g.lokal, samtidig: g.samtidig, skuggning: g.skuggning, medTrad: g.medTrad })),
+        fasadNr: res.fasader.map(f => res.grupper.findIndex(g => g.volym === f.volym && g.streck === f.streck && !!g.gard === !!f.gard) + 1),
+        grupper: res.grupper.map(g => ({ id: g.id, namn: g.namn, streck: g.streck, gard: !!g.gard, area: g.area, summa: g.summa, lokal: g.lokal, samtidig: g.samtidig, skuggning: g.skuggning, medTrad: g.medTrad })),
         paket: Fasadsol.tillPaket(res, { horisont: fjarr }),
       };
       await laddaPdf();
@@ -4835,7 +4835,8 @@
         konturer: lager.las('localStorage', 'terrang-3d-konturer') === true, sol,
         bakgrund: farg('karta-bg'), mark: farg('kurva'), ram: farg('ram'), volym: farg('annot'),
         ortofoto: s.ortofoto ? { canvas: s.ortofoto.canvas, x0: s.ortofoto.x0 - s.ortofoto.s / 2, y1: s.ortofoto.y1 + s.ortofoto.s / 2, bredd: s.ortofoto.W * s.ortofoto.s, hojd: s.ortofoto.H * s.ortofoto.s } : null });
-      $('vy3d-faktor').textContent = '1';
+      // hjälpraden kan stå kvar med Skissas text från förra gången (då finns inget vy3d-faktor; 0.17.1)
+      $('vy3d-hjalp').innerHTML = HJALP3D;
       const orto = vy3d.ortofoto();
       $('vy3d-orto').hidden = orto == null;
       $('vy3d-orto').setAttribute('aria-pressed', String(!!orto));
@@ -5469,7 +5470,8 @@
     $('vy3d-modellhjalp').hidden = !!v;
     // verktygen och taken som går för den valda (0.17.0)
     const tak = v ? Volym3D.takFor(v) : [], last = !!(v && v.last), nyK = !!(v && v.primitiv && Volym3D.nyStil(v.primitiv) && v.primitiv.typ !== 'polygon');
-    const takNu = !v ? null : nyK ? v.primitiv.tak || 'platt' : v.takform || 'platt';
+    const gt = v && nyK ? Volym3D.gammaltTak(v) : null;
+    const takNu = !v ? null : gt && gt.takform === 'valm' ? 'valm' : nyK ? v.primitiv.tak || 'platt' : v.takform || 'platt';
     document.querySelectorAll('#vy3d-takpalett [data-tak]').forEach(b => {
       // dagens polygon kan bara få de gamla takformerna; valm är en inställning per ände på blocket
       b.disabled = !v || last || !tak.includes(b.dataset.tak);
@@ -5514,6 +5516,7 @@
       rad.querySelector('[data-af-rad=start]').hidden = !andar || (e.form || 'gavel') === 'gavel';
     });
     $('vald-gard').checked = !!p.gard; $('vald-husdjup-rad').hidden = !p.gard;
+    $('vald-skarm').checked = v.slag === 'skarmtak';
     if (p.gard) satt('vald-husdjup', decimal(p.gard.husdjup));
     $('vald-vaningar').placeholder = String(Volym3D.vaningar(Object.assign({}, v, { vaningar: null })));
     satt('vald-vaningar', v.vaningar > 0 ? String(v.vaningar) : '');
@@ -5596,6 +5599,7 @@
   $('vald-n').addEventListener('change', e => { if (vy3d) { const n = tal(e.target.value); vy3d.andraVald({ n: isFinite(n) ? n : 0 }); } });
   $('vald-vaningar').addEventListener('change', e => { if (vy3d) { const n = tal(e.target.value); vy3d.andraVald({ vaningar: isFinite(n) && n > 0 ? n : null }); } });
   ['vald-ml', 'vald-mb'].forEach(id => $(id).addEventListener('change', () => { if (vy3d) vy3d.andraVald({ mansard: { nedreLutning: tal($('vald-ml').value), nedreBredd: tal($('vald-mb').value) } }); }));
+  $('vald-skarm').addEventListener('change', e => { if (vy3d) vy3d.andraVald({ skarmtak: e.target.checked }); });
   $('vald-gard').addEventListener('change', e => { if (vy3d) vy3d.andraVald({ gard: e.target.checked ? { husdjup: tal($('vald-husdjup').value) } : false }); });
   $('vald-husdjup').addEventListener('change', e => { if (vy3d) vy3d.andraVald({ gard: { husdjup: tal(e.target.value) } }); });
   $('vald-andar').querySelectorAll('[data-ande]').forEach(rad => rad.querySelectorAll('[data-af]').forEach(el => el.addEventListener('change', () => {
@@ -5632,7 +5636,7 @@
   $('vy3d-overdriv').addEventListener('click', () => {
     if (!vy3d) return;
     const f = vy3d.overdriv() === 1 ? 2 : 1;
-    vy3d.overdriv(f); $('vy3d-faktor').textContent = String(f);
+    vy3d.overdriv(f); if ($('vy3d-faktor')) $('vy3d-faktor').textContent = String(f);
   });
 
   // Ögonhöjd (0.9.0): klicka på marken, gå med tangenterna eller spaken

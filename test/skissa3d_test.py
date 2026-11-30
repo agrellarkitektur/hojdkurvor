@@ -93,27 +93,31 @@ with sync_playwright() as p:
     pg.screenshot(path=f'{UT}/0170_andar_{TEMA}.png')
 
     # 5. handtagen: dra bredden utåt, motsatta sidan står still; klicka på vägghöjden och skriv 7,5
-    a = vald(); hand = pg.evaluate("[...document.querySelectorAll('.vy3d-handtag')].map(h => { const r = h.getBoundingClientRect(); return [h.getAttribute('aria-label'), r.x + r.width / 2, r.y + r.height / 2]; })")
+    a = vald(); hand = pg.evaluate("[...document.querySelectorAll('.vy3d-handtag')].map(h => { const r = h.getBoundingClientRect(); return [h.getAttribute('aria-label'), r.x + r.width / 2, r.y + r.height / 2, r.width > 0]; })")
     print('5) handtag:', [h[0] for h in hand])
-    assert sorted(set(h[0] for h in hand)) == ['Bredd', 'Djup', 'Takhöjd', 'Vägghöjd']
+    assert sorted(set(h[0] for h in hand)) == ['Bredd', 'Djup', 'Hörn', 'Takhöjd', 'Vägghöjd']
     import math
     vr = math.radians(a['primitiv']['vrid'] or 0)
     def pa_skarm(u, v, z):
         x = a['primitiv']['x'] + u * math.cos(vr) - v * math.sin(vr); y = a['primitiv']['y'] + u * math.sin(vr) + v * math.cos(vr)
         return pg.evaluate(f"{v3}.skarmpunkt({x}, {y}, {z})")
-    hb = [h for h in hand if h[0] == 'Bredd']
-    zh = a['golv'] + a['takfot'] * 0.8
-    s_plus = pa_skarm(6, 0, zh); s_ut = pa_skarm(9, 0, zh)
-    h0 = min(hb, key=lambda h: math.hypot(h[1] - s_plus['x'], h[2] - s_plus['y']))
+    # bara sidorna som vetter mot kameran har handtag (0.17.1, FT); handtaget sitter mitt på väggen
+    hb = [h for h in hand if h[0] == 'Bredd' and h[3]]
+    assert len(hb) == 1, 'ett synligt breddhandtag'
+    zh = a['golv'] + a['takfot'] * 0.5
+    sgn = min((1, -1), key=lambda t: math.hypot(hb[0][1] - pa_skarm(6 * t, 0, zh)['x'], hb[0][2] - pa_skarm(6 * t, 0, zh)['y']))
+    s_side = pa_skarm(6 * sgn, 0, zh); s_ut = pa_skarm(9 * sgn, 0, zh)
+    h0 = hb[0]
+    assert math.hypot(h0[1] - s_side['x'], h0[2] - s_side['y']) < 3, 'handtaget mitt på sidan'
     fot0 = a['fotavtryck']
     pg.mouse.move(h0[1], h0[2]); pg.mouse.down(); pg.mouse.move(s_ut['x'], s_ut['y'], steps=10)
     lapp = pg.inner_text('.vy3d-mattlapp:not(.matning)')
     pg.mouse.up(); pg.wait_for_timeout(300)
     a2 = vald(); print('   bredden:', a2['primitiv']['b'], '| lappen:', lapp)
     assert 13.5 < a2['primitiv']['b'] < 16.5 and abs(a2['primitiv']['b'] * 10 - round(a2['primitiv']['b'] * 10)) < 1e-6, 'bredden i hela decimeter'
-    # motsatta sidan (−u) står still
-    u0 = lambda v: (v['primitiv']['x'] - a['primitiv']['x']) * math.cos(vr) + (v['primitiv']['y'] - a['primitiv']['y']) * math.sin(vr) - v['primitiv']['b'] / 2
-    assert abs(u0(a2) - (-6)) < 0.01, 'den andra sidan står kvar'
+    # motsatta sidan står still
+    u0 = lambda v: (v['primitiv']['x'] - a['primitiv']['x']) * math.cos(vr) + (v['primitiv']['y'] - a['primitiv']['y']) * math.sin(vr) - sgn * v['primitiv']['b'] / 2
+    assert abs(u0(a2) - (-6 * sgn)) < 0.01, 'den andra sidan står kvar'
     assert 'Bredd' in lapp
     hv = [h for h in pg.evaluate("[...document.querySelectorAll('.vy3d-handtag')].map(h => { const r = h.getBoundingClientRect(); return [h.getAttribute('aria-label'), r.x + r.width / 2, r.y + r.height / 2]; })") if h[0] == 'Vägghöjd'][0]
     pg.mouse.click(hv[1], hv[2]); pg.wait_for_timeout(150)

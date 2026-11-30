@@ -178,13 +178,13 @@ prov('yttermåtten: en lång och en kort sida, inte fogen och helst inte där gr
 prov('FG-texten och höjder med decimalkomma', () => {
   const h = rekt('h', 5, 6, 12.8, 9.4, { status: 'befintlig' });
   const t = rekt('t', 17.8, 6.3, 4, 5.6, { status: 'tillbyggnad' });
-  assert.strictEqual(K.fgText(h, [h, t]), 'FG +32,8');
+  assert.strictEqual(K.fgText(h, [h, t]), 'FG +32,800');
   assert.strictEqual(K.fgText(t, [h, t]), 'FG lika bef');
   t.golv = 32.95;
-  assert.strictEqual(K.fgText(t, [h, t]), 'FG +32,95');
+  assert.strictEqual(K.fgText(t, [h, t]), 'FG +32,950');
   t.golv = NaN;
   assert.strictEqual(K.fgText(t, [h, t]), 'FG ?');
-  assert.strictEqual(K.hojdText(100), '100'); assert.strictEqual(K.hojdText(-1.5), '−1,5'); assert.strictEqual(K.hojdText(12.345), '12,35');
+  assert.strictEqual(K.hojdText(100), '100,000'); assert.strictEqual(K.hojdText(-1.5), '−1,500'); assert.strictEqual(K.hojdText(12.3454), '12,345');
 });
 
 prov('status: rivs räknas inte i analyserna, ersatta hus och BYA', () => {

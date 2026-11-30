@@ -1,9 +1,23 @@
 # Överlämning
 
 Läget när en session slutar, så att nästa kan ta vid. Skrivs om vid varje
-överlämning; historiken finns i git. Senast: 30 november 2026, 0.17.0.
+överlämning; historiken finns i git. Senast: 30 november 2026, 0.17.1.
 
 ## Läget
+
+- **0.17.1** 30 november (grenen `v0.17.1`): **rättelser efter ägarens test samma dag** av 0.17.0 (FT–FÖ; FV
+  godkänd) och ägarens övriga synpunkter: handtagen, konturerna, sol på fasaderna ur meshen, sfären, felet när 3D-vyn
+  öppnades igen, staplade kroppar, våningarna, skärmtak, samma tak i planvyn och 3D, måttens decimaler, radien,
+  golvnivågränsen, koordinatkryssen. Ägaren bad om att köra nästa version och publicera. Testpunkter GB–GH (Måste)
+  och GI–GL (Bra). Se *0.17.1* nedan. Den gamla 0.17.1 (träd och sektioner i exporterna) heter nu 0.17.2; fråga
+  ägaren om ordningen mot *0.17.x*. Körda: alla 25 enhetstester (utökade `fasadsol`, `kroppgeo`, `situationsplan`,
+  `kropp`), `skissa3d_test.py` i alla tre teman, och `ui_test.py`, `planverktyg_test.py`, `planvy_test.py`,
+  `situationsplan_test.py`, `fasadsol_test.py`, `smartmeny_test.py`, `rattelser_0168_test.py`,
+  `rattelser_0167_test.py`, `rattelser_test.py`, `projekt_test.py`, `skapalogg_test.py`, `las_test.py`,
+  `resultat_test.py`, `fastighetsnamn_test.py` och `mobil_test.py` i temat ritning. Fasadsolbladet (med gård, valm, brutet tak, sfär, omgivning och trädmodeller) och
+  situationsplanen (radie, nivågräns, kryssen) är renderade och granskade. **Inte provat**: iPhone (Skissa är dolt
+  på pekskärmar), en riktig mus med mitthjulet, testdatans utsnitt har inga träd (trädmodellerna på bladet är
+  prövade i `fasadsol.test.js`), DXF:en med nivågränsen i AutoCAD.
 
 - **0.17.0** 30 november (grenen `v0.17.0`): **Skissa i 3D** (CL–CV, etapp 1 av omgivningen) och **rättelser efter
   ägarens test samma dag** av 0.16.8 (FG, FK, FL godkända; FH, FI, FJ och två övriga synpunkter byggda). Ägaren bad
@@ -447,6 +461,50 @@ Läget när en session slutar, så att nästa kan ta vid. Skrivs om vid varje
   generellt bra ut.
 - **0.8.1** godkänd på Windows 27 oktober. iPhone (två fingrar i 3D) är
   fortfarande inte testad.
+
+## 0.17.1
+
+- **Handtagen (FT)**: `tillSkarm` i `vy3d.js` anropar `updateMatrixWorld()` på kameran före projektionen; förut låg
+  ikonerna och handtagen en bild efter (kamerans matris uppdateras annars i `renderer.render`). `handtagFor` sätter
+  sidornas handtag mitt på väggen (`golv + takfot / 2`) och lägger till `{ typ: 'horn', i }` per hörn (högst 8).
+  `placeraHandtag` döljer en sida vars normal vetter bort från kameran och vrider pilen (`PIL`, klassen `pil`) efter
+  axelns riktning på skärmen. Höjdens handtag syns inte i toppvyn, och en kropp som är mindre än 56 px på skärmen
+  får inga handtag (klassen `liten`), så att den går att ta tag i. `ui_test.py` drar sedan 0.17.1 blocket en bit
+  från fogen: kedjan låg förut fel efter bytet till toppvyn (samma fördröjning) och hamnade därför inte under
+  pekaren. Hörnet startar en vanlig `skissDrag` med `horn: i`; `flyttaGrupp(…, { horn })` snäpper
+  bara det hörnet (`V3.snapp` med en punkt ger hörn mot hörn och hörn mot kant).
+- **Konturerna (FU)**: `Kroppgeo.harledd` ger `mesh.mjuk` (en flagga per triangel: klot, rund cylinders väggar,
+  valv, kon, kupol). `Kroppgeo.kanter(mesh, { vinkel = 1, mjukVinkel = 35, mot })` ger veck, fria kanter och, med
+  `mot`, silhuetten för krökta ytor; `Volym3D.kanter` är samma. `byggKropp` lägger dem i `userData.kanter`, som
+  `kanterAv` använder. Gamla polygoner: `EdgesGeometry` med 8° (förut 25°). Ytornas material har `polygonOffset`.
+- **Fasadsolbladet (FW–FZ)**: `axonometri` ritar varje kropp ur `V3.harledd(v).mesh`: trianglarna som vetter mot
+  betraktaren delas med `delaTriangel` (0,75 m på fasader med punkter, annars 1,5 m), bitar inne i en annan kropp
+  hoppas över, fasadens bitar får färgen av punkten de ligger i (`perFasad`), konturerna är `V3.kanter` med `mot`.
+  `projektVol()`/`omgVol()`: omgivningen ritas som hus på sidan med omgivningen. Träden: `tradTrianglar` med
+  `Trad3D.modell(typ, 'detaljerad')` skalad som i 3D-vyn; `framfor` (överlappar en byggnad på skärmen och ligger
+  närmare) ger opacitet 0,3 utan kant. `Fasadsol.tradKronor` bär `zMark`, `hojd` och `krona`.
+- **Gårdens fasader**: `Fasadsol.punkter` tar också gårdens ringar (medurs, normalen in i gården) med `sida` efter
+  fotavtryckets och `f.gard = true`; grupperna har nyckeln `volym:streck:g` och namnet *… mot gården*.
+  `gruppFor` och `fasadNr` jämför `gard`. Gavlarna på nya tak: `topp` ur `V3.hojdVid` också när `nyForm`.
+- **Sfären**: `Volym3D.franVolym` godtar `yta`, `mur` och `sfar` (förut blev de polygoner vid Skapa).
+- **3D-vyn igen**: `visa3d` sätter tillbaka `HJALP3D` i `#vy3d-hjalp` innan något skrivs i `#vy3d-faktor`.
+- **Staplade kroppar**: `foljUnderlag` utesluter bara kropparna ovanpå (`ovanpa`), inte kedjan.
+- **Våningarna**: `ritaSkiss` ritar `vaningMat`-linjer runt ringarna vid `golv + takfot · k / n`.
+- **Skärmtak**: `#vald-skarm` → `andraVald({ skarmtak })` sätter `v.slag = 'skarmtak'`; `tillProto` ger `b.skarm` för
+  block och cylinder, och `lokalaYtor` bygger taket på en skiva med stolpar (`del: 'stolpe'`). Cachenyckeln i
+  `Volym3D.harledd` har `slag`.
+- **Taken**: `Volym3D.takFor` har `valm` för block och prisma utan gård; `satTak(v, 'valm')` = sadel med båda
+  ändarna `form: 'tak'`, och `sadel` från valm gör ändarna till gavlar. 3D-paletten har knappen Valm. Planvyns panel
+  har `.pv-takpalett` med ikonerna kopierade ur `#vy3d-takpalett`; fria polygoner går via `Kropp.satTakform`, de
+  andra via `V.satTak`. Verktygen i planvyn har ikoner (`IKON` i `planvy.js`).
+- **Måtten**: `Situationsplan.mattText` alltid två decimaler, `Kropp.hojdText` tre. `rundKropp` (cylinder utan hörn,
+  sfär) ger måttet `{ typ: 'radie' }` i stället för yttermåtten och bara det kortaste gränsmåttet; `radieGeo` ritar
+  det i planen och på PDF:en, vinkeln sparas som `vinkel` i måttets anteckning (dra i planvyn), och ett nytt värde
+  ändrar diametern. `nivagranser(e)`: den större kroppens sidor inne i den mindre (annars tvärtom), inte för kroppar
+  ovanpå varandra; `NIVAGRANS` (streck `niva`) på planen, `.pv-nivagrans` i planvyn, DXF-lagret `SITPLAN_NIVAGRANS`.
+- **Koordinatkryssen (FÖ)**: värden närmare vänster- och överkanten än textens bredd + 2,5 mm tas bort, med kryss
+  och streck; strecken går under hela texten; ett nordvärde som krockar med ett östvärde tas bort i stället för att
+  flyttas.
 
 ## 0.17.0
 
@@ -1446,7 +1504,8 @@ november):
 | 0.16.8 | Rättelser efter ägarens test av 0.16.7, Avbryt, varaktigt hämtminne, sol på fasaderna med träd, flera entréer (byggd 30 november; testas som FG–FP) |
 | 0.17.0 | Skissa i 3D med användarskapad omgivning etapp 1 (CL–CV), formpaletten med ikoner, och rättelser efter testet av 0.16.8 (byggd 30 november; testas som FT–GA) |
 | 0.17.x | Resten av Skissa i 3D: mur och polygon, Vrid i tre klick, snäpp mot laserdatan, gavelspetsar, gårdens fasader, planvyn för de nya kropparna (*0.17.x* i `docs/SYNPUNKTER.md`) |
-| 0.17.1 | Träd och sektioner i exporterna (DZ, EA, ED steg 1, EC) och soldiagram på höjd (DY); föreslagen 29 november |
+| 0.17.1 | Rättelser efter testet av 0.17.0 (byggd 30 november; testas som GB–GL) |
+| 0.17.2 | Träd och sektioner i exporterna (DZ, EA, ED steg 1, EC) och soldiagram på höjd (DY); föreslagen 29 november som 0.17.1 |
 | 0.18.0 | Arbetsgången (CD, CC, BK) och ikonbaserat gränssnitt (BL) |
 | 0.19.0 | Bedömning med regelbok för befintliga analyser |
 | 0.20.0 | Förslag och sparade vyer (projektfilen etapp 3); förslagen jämförs också på bedömningen; IFC-import som förslag (EB) |
@@ -1455,18 +1514,18 @@ november):
 | ej bestämd | Omgivningen etapp 3–4 (CÅ–CÄ, biblioteket; fråga ägaren om det ska komma direkt efter 0.17.0), pagoda, STRÅNG och reflexer i sol på fasaderna (CW–CY) |
 
 1. För in ägarens testresultat. Testpunkterna står under två rubriker i `docs/SYNPUNKTER.md` (ägarens
-   önskan 28 november): *Måste testas före nästa version* (FT–FZ, FÄ, FÖ för 0.17.0) och *Bra att testa vid
-   tillfälle* (resten, bland annat FÅ, GA och FM–FP). Nya testpunkter sorteras dit när de skrivs: det som kan ge fel
+   önskan 28 november): *Måste testas före nästa version* (GB–GH för 0.17.1) och *Bra att testa vid tillfälle*
+   (resten, bland annat GI–GL, FÅ, GA och FM–FP). Nya testpunkter sorteras dit när de skrivs: det som kan ge fel
    underlag eller som nästa version bygger på är *Måste*, bekvämlighet, utseende och mobilen är *Bra*. Rättelser blir
-   0.17.1 (den gamla 0.17.1 med träd och sektioner i exporterna får då nästa nummer; fråga ägaren om ordningen mot
-   *0.17.x*, resten av Skissa i 3D). Fråga ägaren om HMK-förslagen (FS, `forslag-hmk-kartografi.md`); entréns text är
-   avgjord (FH).
+   0.17.3 eller 0.17.2, efter ägarens besked om ordningen mot 0.17.2 (träd och sektioner) och *0.17.x* (resten av
+   Skissa i 3D). Fråga ägaren om HMK-förslagen (FS, `forslag-hmk-kartografi.md`); entréns text är avgjord (FH).
 2. Projektuppgifterna för ritningshuvudet fylls i i planvyn (0.16.0); `anteckning` har fortfarande
    inget fält.
 3. Tillägg till AX att fråga om: är fältet tomt och Fastigheter ikryssat vid
    Skapa, föreslå den fastighet som har störst del av utsnittet
    (`fi.fastigheter[0]`).
-4. Resten av Skissa i 3D (*0.17.x*): börja med mur och polygon (geometrin finns i `Kroppgeo`, prototypens `startaRita`,
+4. Resten av Skissa i 3D (*0.17.x*). Ägaren 30 november: pelare kanske som egen objektstyp ihop med muren; skärmtak
+   är ett tillval på kroppen (byggt). Börja med mur och polygon (geometrin finns i `Kroppgeo`, prototypens `startaRita`,
    `ritKlick`, `klarRita` och `parallellKant`), sedan Vrid i tre klick och snäpp mot laserdatan. Planvyn låter de nya
    kropparna vara (`Kropp.satHorn` m.fl. gör inget med `nyForm`) tills etapp 7 är gjord.
 
