@@ -125,7 +125,7 @@ Lantmäteriets objektidentitet (hus) eller läget (träd) och användarens egna 
   `status` (`ny` | `tillbyggnad` | `befintlig` | `rivs`, saknas = `ny`),
   `huvudbyggnad` (kryss i plan), `kalla` (Lantmäteriets objektidentitet när
   kroppen är tagen ur ett befintligt hus; huset ersätts då av kroppen) och
-  `entre` (`{ sida, t }`: sidan i fotavtrycket och läget längs den, 0–1).
+  `entre` (sedan 0.16.8 en lista `[{ sida, t, namn, l, b, d }]` eller `null`: sidan i fotavtrycket och läget längs den, 0–1, entréns namn och pilens längd, bredd och avstånd från fasaden i mm på papperet när de inte är standard; ett objekt `{ sida, t }` från en äldre version läses som en lista med en entré).
   `golv` är färdigt golv (FG). Fälten följer inte med till cad-apa (utbytet är
   oförändrat), men behålls för kroppar med samma `id` när skissen kommer tillbaka.
   Från 0.16.0 finns också `matt` (valfritt): dolda och flyttade mått i

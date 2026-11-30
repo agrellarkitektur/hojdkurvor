@@ -198,4 +198,28 @@ prov('0.16.7 (CG): inbyggda väggar räknas inte och får ingen färg i planen; 
   assert(/synlig_langd_m/.test(csv.split('\n')[0]));
 });
 
+prov('0.16.8: träd framför söderfasaden ger mindre sol med träden, och antagandena står i klartext', () => {
+  const hus = block('a', 0, 0, 20, 10, 6);
+  const { punkter, fasader } = F.punkter([hus], { steg: 1 });
+  F.horisonter(punkter, { yta: null, vol: F.hinderraster([hus]) }, {});
+  // fyra lövträd 4 m söder om söderfasaden (y = -5), 8 m höga med 6 m krona, på marken (golvet 10)
+  const trad = [-6, -2, 2, 6].map(x => ({ x, y: -9, zMark: 10, hojd: 8, krona: 6, art: 'lov' }));
+  const kr = F.tradKronor(trad);
+  assert.strictEqual(kr.length, 4);
+  // en stråle rakt genom mitten går kronbredden
+  const c = kr[0];
+  nara(F.stracka({ x: c.x, y: c.y - 10, z: c.zc }, [0, 1, 0], c), 6, 1e-6, 'genom mitten');
+  assert.strictEqual(F.stracka({ x: c.x + 10, y: c.y - 10, z: c.zc }, [0, 1, 0], c), 0, 'förbi');
+  const o = Object.assign({ period: 'sommar', tid: 'kontor' }, HUD);
+  const utan = F.berakna(punkter, fasader, o), med = F.berakna(punkter, fasader, Object.assign({ trad: kr }, o));
+  const s0 = utan.grupper.find(g => g.streck === 'S'), s1 = med.grupper.find(g => g.streck === 'S'), n1 = med.grupper.find(g => g.streck === 'N');
+  assert.strictEqual(s0.medTrad, null, 'utan träd: inget medTrad');
+  nara(s1.summa, s0.summa, 1e-3, 'utan träden samma som förut');
+  assert(s1.medTrad.summa < s1.summa * 0.9, `träden tar sol: ${s1.medTrad.summa} mot ${s1.summa}`);
+  assert(s1.medTrad.skuggning > 0.1 && s1.medTrad.skuggning < 1);
+  nara(n1.medTrad.summa, n1.summa, 0.5, 'norrfasaden påverkas inte');
+  assert(med.punkt.summaMed && med.punkt.summaMed.length === punkter.length);
+  assert(/ellipsoider/.test(F.tradText()) && /utan löv november–april/.test(F.tradText()));
+});
+
 console.log(`${antal} prov godkända`);

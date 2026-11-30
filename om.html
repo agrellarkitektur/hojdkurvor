@@ -7,13 +7,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Om – Höjdkurvor</title>
   <meta name="description" content="Höjdkurvor gör Lantmäteriets öppna geodata till underlag som går att rita på. En gratis betatjänst från Agrell Arkitektur.">
-  <script src="js/version.js?v=0.16.7"></script>
-  <script src="js/kalla.js?v=0.16.7" defer></script>
-  <script src="js/tema.js?v=0.16.7"></script>
-  <script src="js/synpunkter.js?v=0.16.7" defer></script>
-  <script src="js/stod.js?v=0.16.7" defer></script>
+  <script src="js/version.js?v=0.16.8"></script>
+  <script src="js/kalla.js?v=0.16.8" defer></script>
+  <script src="js/tema.js?v=0.16.8"></script>
+  <script src="js/synpunkter.js?v=0.16.8" defer></script>
+  <script src="js/stod.js?v=0.16.8" defer></script>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="app.css?v=0.16.7">
+  <link rel="stylesheet" href="app.css?v=0.16.8">
 </head>
 <body class="sida">
   <header class="toppmeny">
@@ -121,6 +121,7 @@
       <section id="andringar" style="padding-top: 40px; border-top: 1px solid var(--rule)">
         <h2>Ändringar</h2>
         <dl class="par bred">
+          <dt>0.16.8 · 30 nov 2026</dt><dd>Skapa går att avbryta, och knappen säger Uppdatera också efter omladdning när utsnittet är detsamma. Vägar, vatten och skydd sparas i webbläsaren, så att samma utsnitt inte behöver vänta på dem igen. Sol på fasaderna räknas med och utan träd, med antagandena utskrivna, och platsanalysen visar båda 3D-vyerna. En byggnad kan ha flera entréer med egen pilform, och namnet står längs fasaden. Koordinatkryssen ligger överst med 50 m mellanrum eller eget avstånd. Texterna har ingen vit kontur. Träd kan få art i planen och tas tillbaka till laserdatan, och en dockad tillbyggnad följer med när huset flyttas.</dd>
           <dt>0.16.7 · 30 nov 2026</dt><dd>Platsanalysens PDF:er går att öppna direkt under 03 Analys, utan att packa upp zip-filen. Platsanalysen har ett blad med sol på fasaderna, och väggar som är inbyggda i en annan byggnad räknas inte och färgas inte. Strandskyddet hamnar inte längre ute i stora sjöar som Vättern, och mittlinjen i en å räknas inte. Skyddad natur slutar rakt vid utsnittet och har en svag fyllning. I Rita i plan går hela måttet att dra och snäppa i en kedja, träd går att flytta och syns i 3D-vyn, och entrépilen går att dra längs fasaden och få ett namn. Situationsplanen och zip-filen har koordinatkryss.</dd>
           <dt>0.16.6 · 28 nov 2026</dt><dd>Rita i plan har fått Flytta och Rotera som i CAD, och en smartmeny när du klickar på ett hörn, en sida, en byggnad, ett träd eller ett hus. Byggnader kan låsas i form eller placering. Texterna och hörnens nummer går att dra, texter utanför byggnaden får en ledare, och du väljer själv mått till tomtgräns och yttermått. Måtten på samma sida samlas på en rad utanför byggnaden. Träd och hus kan döljas och ändras i planen. Strandskyddet visar strandlinjen det räknas från, hamnar inte längre ute i sjöar där två vatten möts, och väntar kortare på OpenStreetMap. Norrpilen på situationsplanen visar sann nord. Knapparna till cad-apa är dolda tills cad-apa är i beta.</dd>
           <dt>0.16.5 · 28 nov 2026</dt><dd>Strandskyddet ritas inte längre ute i stora sjöar. Under Skapa tickar en klocka med steget som pågår, och vägar som inte kommer fram hoppas över efter en stund så att resten blir klart. Efteråt kan status och logg kopieras som text vid felsökning. Andra gången för samma område säger knappen Uppdatera. Under ytan: den nya byggnadskroppen för Skissa i 3D.</dd>

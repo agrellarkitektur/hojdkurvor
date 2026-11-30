@@ -1,9 +1,21 @@
 # Överlämning
 
 Läget när en session slutar, så att nästa kan ta vid. Skrivs om vid varje
-överlämning; historiken finns i git. Senast: 30 november 2026, 0.16.7.
+överlämning; historiken finns i git. Senast: 30 november 2026, 0.16.8.
 
 ## Läget
+
+- **0.16.8** 30 november (grenen `v0.16.8`): **rättelser efter ägarens test samma dag** av 0.16.7 (EÄ, FA, FB, FE, FF;
+  EÖ godkänd) och ägarens övriga synpunkter: Avbryt, Uppdatera efter omladdning, det varaktiga hämtminnet
+  (Overpass och myndigheterna i IndexedDB), sol på fasaderna med och utan träd, flera entréer, kryssen överst,
+  ingen vit textkontur, dockade tillbyggnader som följer med, fasadnumren i 3D och cad-apa borta ur texterna.
+  HMK – Kartografi 2025 är genomgången: förslagen står i `forslag-hmk-kartografi.md` (claude.ai-projektet), FS
+  i inkorgens sortering. Testpunkter FG–FP. Se *0.16.8* nedan. Körda: alla 25 enhetstester (utökade `fasadsol`,
+  `situationsplan`, `objektval`), nya `rattelser_0168_test.py` i alla tre teman, och `rattelser_0167`, `planvy`,
+  `situationsplan`, `fasadsol`, `planverktyg`, `smartmeny`, `skapalogg`, `projekt`, `las`, `resultat`,
+  `rattelser`, `fastighetsnamn`, `ui_test.py` och `mobil_test.py`. Fasadsolbladen och situationsplanen är
+  renderade. **Inte provat**: riktiga Overpass och IndexedDB-minnet mot riktiga tjänster, iPhone, AutoCAD
+  (entréernas vridna texter i DXF:en).
 
 - **0.16.7** 30 november (grenen `v0.16.7`): **rättelser efter ägarens test 30 november** av 0.16.6 och de äldre
   punkterna, och DR ur inkorgen. Först patchen `inkorgen-sorterad-2026-11-29.patch` (claude.ai-projektet;
@@ -423,6 +435,50 @@ Läget när en session slutar, så att nästa kan ta vid. Skrivs om vid varje
   generellt bra ut.
 - **0.8.1** godkänd på Windows 27 oktober. iPhone (två fingrar i 3D) är
   fortfarande inte testad.
+
+## 0.16.8
+
+- **Det varaktiga hämtminnet (EÄ)**: `Hamtminne` sparar svaren för adresser som matchar `VARAKTIG` (Overpass
+  `/api/interpreter`, naturvardsverket.se, pub.raa.se, gis-tjanster.mcf.se och `geodata.php`) i IndexedDB
+  (`hojdkurvor-hamtat`, objektlagringen `svar`, nyckeln som i minnet) i 30 dagar, högst 30 MB per svar. En miss i
+  minnet frågar IndexedDB före nätet. Testkrok `TERRANG_VARAKTIG` (en RegExp). `stat().varaktiga` loggas i Skapa.
+  Höjd- och laserdata sparas inte (för stora). Ingen knapp att tömma än (`Hamtminne.tomVaraktig()` finns).
+- **Uppdatera**: `sammanfatta` säger Uppdatera också när `state.senaste.r` och `epsg` är samma som utsnittet
+  (`sammaSom`), med en egen hjälprad; `visaInlastResultat` anropar `sammanfatta`.
+- **Avbryt**: `#skapa-avbryt` under Skapa; `skapaStopp` (AbortController), `kor.stopp`. `Hamtminne.borja(omrade,
+  { signal })` avvisar alla fetch under körningen när den avbryts (`e.avbrutet`). Loopen kollar före varje steg;
+  ett fel i ett steg som inte avbryter körningen kastas vidare om det är ett avbrott. Statusen säger *Avbrutet.*
+  och det förra resultatet läses in om terrängen inte hann bli klar.
+- **Träden (FA)**: `Objektval.rensaTrad` behåller `fran` ("x,y" för laserträdet) på egna träd; `tradIPlan` sätter
+  det vid `flytta` och har typen `aterstall` (`Objektval.aterstall`). `tradListaOm` (utbruten ur `tradIPlan`) ritar
+  om kartan och 3D-vyns lista. 3D-panelens rubrik är *Eget träd* eller *Träd ur laserdatan*, och *Ur laserdatan*
+  döljs för egna träd utan `fran`. Planvyns smartmeny har `select[data-tf=art]` och *Ur laserdatan*.
+- **Sol på fasaderna med träd**: `Fasadsol.tradKronor(trad)` (ellipsoider ur `TRADANTAGANDEN` per art),
+  `stracka` (strålens väg genom kronan), `berakna(…, { trad })` räknar samma timmar en gång till med genomsläppet
+  `exp(−k · L)` på den direkta delen (och Hay–Davies-delen kring solen): `punkt.summaMed/toppMed`,
+  `grupp.medTrad = { summa, samtidig, skuggning }`, `fasad.summaMed`, `res.trad` (antalet). I appen skärs alla
+  synliga laserträd ur ytmodellen för fasadsolen (`kor.ytaFasad`), så att grundversionen är utan träd; träd som
+  står inne i en kropp räknas inte. `tradText()` är antagandena i klartext. Platsanalysens tabell, korten, CSV:n
+  och info-filen visar *Med träd*. 3D-vyns färger är utan träd.
+- **Fasadsolbladets 3D (FB)**: `axonometri` delar väggarna i 16 remsor (punkterna klipps per remsa, numret efter
+  väggens sista remsa), hoppar över takytor som vetter bort (`motOss`) och väggar utan punkter som ligger an mot
+  en högre kropp (`dold`). Sammanfattningen har båda vyerna och nyckelplanen i tre lika rutor.
+- **Entréerna (FE)**: `kropp.entre` är en lista (`Kropp.entreer`, `normEntre`, `entrePunkter`, `entrePil`,
+  `ENTRE_PIL`); ett objekt från en äldre version blir en lista med en, så `Projekt.VERSION` är oförändrad.
+  `entrePunkt(v, i)` ger `{ p, n, e, i }`. `Situationsplan.entreGeo(ep, mm)` ger pilen och textens läge och vinkel
+  (uppåt = −n, mot fasaden); planvyn ritar namnet med `textFri` (ingen läsbarhetsvändning). Planvyn: `S.entreNr`,
+  `data-entrenr`, smartmenyn har `data-en` = namn, l, b, d och *Standardform*.
+- **Koordinatkryssen (FF)**: `Situationsplan.KRYSS_STD = 50`, `kryssSteg(k, visa.kryssSteg)`; planvyn har
+  `[data-ksteg]` under Visa. PDF:en ritar kryssen sist inom klippningen; strecken längs ramen sätter svart färg
+  själva. Zip-filens `koordinater/` (`Platsanalys.koordinatkryss`) är oförändrad.
+- **Textkonturen**: `skrift` i situationsplanen har `ruta` (vit ruta bakom texten) i stället för `halo`;
+  bara `KURVTEXT` har den. `Utskrift` (`halo`) ritar en ruta över bakgrundskarta eller ortofoto och för
+  höjdkurvornas siffror, annars ingenting. Planvyns `paint-order: stroke` är borttagen. Kartans etiketter
+  (Leaflet, `text-shadow`) är oförändrade.
+- **Dockade tillbyggnader**: `Kropp.medDockade(volymer, grupp)` lägger till tillbyggnader (inte låsta) som ligger
+  an (`fogsidor`) mot gruppen, upprepat. `Kropp.flytta`, `Kropp.vrid` och planvyns `borjaFlytta` använder den.
+  3D-vyns modellering använder den inte.
+- **Fasadnumren i 3D**: `SpriteMaterial` med `sizeAttenuation: true` och skalan 1,6 m.
 
 ## 0.16.7
 
@@ -1351,6 +1407,7 @@ november):
 | 0.16.5 | Inkorgen DU, DV, DW, DX och datamodellen för 0.17.0 under ytan (byggd 28 november; testas som EO–ER) |
 | 0.16.6 | Svar på de äldre testpunkterna (BG, BN–BR, BT–BV, AÄ): planvyns verktyg, smartmenyn, låsen, strandskyddet (byggd 28 november; testas som ES–EÅ) |
 | 0.16.7 | Rättelser efter ägarens test av 0.16.6, CG, Öppna PDF, skyddad natur, entrépilen och DR (byggd 30 november; testas som EÄ–FF) |
+| 0.16.8 | Rättelser efter ägarens test av 0.16.7, Avbryt, varaktigt hämtminne, sol på fasaderna med träd, flera entréer (byggd 30 november; testas som FG–FP) |
 | 0.17.0 | Skissa i 3D med användarskapad omgivning etapp 1 (CL–CV), formpaletten med ikoner, CE; se `docs/SKISSA-I-3D.md` |
 | 0.17.1 | Träd och sektioner i exporterna (DZ, EA, ED steg 1, EC) och soldiagram på höjd (DY); föreslagen 29 november |
 | 0.18.0 | Arbetsgången (CD, CC, BK) och ikonbaserat gränssnitt (BL) |
@@ -1361,10 +1418,12 @@ november):
 | ej bestämd | Omgivningen etapp 3–4 (CÅ–CÄ, biblioteket; fråga ägaren om det ska komma direkt efter 0.17.0), pagoda, STRÅNG och reflexer i sol på fasaderna (CW–CY) |
 
 1. För in ägarens testresultat. Testpunkterna står under två rubriker i `docs/SYNPUNKTER.md` (ägarens
-   önskan 28 november): *Måste testas före nästa version* (EÄ, EÖ, FA, FB, FE, FF för 0.16.7) och *Bra att
-   testa vid tillfälle* (resten, bland annat FC och FD). Nya testpunkter sorteras dit när de skrivs: det som
+   önskan 28 november): *Måste testas före nästa version* (FG–FL för 0.16.8) och *Bra att testa vid
+   tillfälle* (resten, bland annat FM–FP, FC och FD). Nya testpunkter sorteras dit när de skrivs: det som
    kan ge fel underlag eller som nästa version bygger på är *Måste*, bekvämlighet, utseende och mobilen är
-   *Bra*. Rättelser blir 0.16.8.
+   *Bra*. Rättelser blir 0.16.9.
+   Fråga ägaren om HMK-förslagen (FS, `forslag-hmk-kartografi.md`), särskilt entréns namn som blir upp och
+   ned på en norrfasad (ägarens önskan i FE mot handbokens grundutförande 3.2.4 d).
 2. Projektuppgifterna för ritningshuvudet fylls i i planvyn (0.16.0); `anteckning` har fortfarande
    inget fält.
 3. Tillägg till AX att fråga om: är fältet tomt och Fastigheter ikryssat vid

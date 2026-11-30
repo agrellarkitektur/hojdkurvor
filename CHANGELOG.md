@@ -3,6 +3,51 @@
 Versionsnumret står i `js/version.js` och visas i felrapporten och i
 platsanalysbladet. En kortare version av listan finns under Ändringar på `om.html`.
 
+## 0.16.8 – 2026-11-30
+
+Rättelser efter ägarens test av 0.16.7 samma dag (EÄ, FA, FB, FE, FF; EÖ godkänd) och ägarens övriga synpunkter.
+
+- **Strandskyddet och de andra tjänsterna (EÄ)**: svaren från OpenStreetMap (vägar, vatten, skyddad natur) och
+  myndigheternas karttjänster (skydd, lämningar, översvämning) sparas i webbläsaren i 30 dagar (IndexedDB,
+  `hojdkurvor-hamtat`). Samma utsnitt behöver inte vänta på dem igen, inte heller efter omladdning, och en
+  tjänst som för stunden är nere gör inget så länge svaret finns sparat. Vattenfrågan är mycket tyngre än
+  vägfrågan (en stor sjö som Vättern är en relation med hundratals vägar som Overpass måste sätta ihop), och
+  det är den som faller när Overpass är hårt belastad.
+- **Uppdatera**: knappen säger *Uppdatera* också efter omladdning när utsnittet är detsamma som det sparade
+  resultatet, med en rad om vad som finns sparat. Den räknas om när resultatet läses in.
+- **Avbryt**: under Skapa finns *Avbryt*. Hämtningarna stoppas direkt och körningen före nästa steg; hann
+  terrängen inte bli klar läses det förra underlaget in igen.
+- **Träden (FA)**: arten går att välja i planvyns smartmeny. Egna träd heter *Eget träd* i 3D-vyn och står
+  inte längre som *ur laserdatan*. Ett träd ur laserdatan som är flyttat minns var det stod, och *Ur laserdatan*
+  (i 3D-vyn och i planvyns smartmeny) tar bort det egna trädet och visar originalet igen med läge, form och
+  art som i laserdatan.
+- **Sol på fasaderna i platsanalysen (FB)**: båda 3D-vyerna, från sydväst och nordost. Taken är mörkare mot
+  bakgrunden. Väggarna ritas i lodräta remsor, så att en lång vägg inte längre läggs ovanpå en lägre kropp
+  framför den, och en vägg som helt ligger an mot en högre kropp och takytor som vetter bort ritas inte (det
+  såg ut som att tillbyggnaden skar in i huvudbyggnadens tak).
+- **Sol på fasaderna med och utan träd**: siffrorna, färgerna och diagrammen är nu utan träd, och *Med träd*
+  är summan när träden (ur laserdatan och de egna) står där de står i 3D-vyn och planvyn. Träden är kronor
+  (ellipsoider) med trädets kronbredd från en andel av höjden upp till toppen, och släpper igenom en del av
+  solen: rakt genom mitten 20 % för lövträd med löv och 60 % utan (november–april), björk 30 och 70 %, gran
+  10 %, tall 25 %; genom kanten mer. Antagandena står på bladen och i info-filen. Platsanalysens tabell har
+  kolumnen *Med träd*, varje fasadkort en rad och CSV:n kolumnen `summa_med_trad_kWh_m2`.
+- **Entréerna (FE)**: en byggnad kan ha flera entréer (*Entré* (E) lägger till en för varje klick, *Ny entré
+  här* i smartmenyn). Namnet står parallellt med fasaden med toppen åt samma håll som pilens spets, alltså mot
+  fasaden. Varje pil kan få egen längd, bredd och avstånd från fasaden (mm på papperet) i smartmenyn;
+  *Standardform* tar tillbaka 3,9 × 3,6 mm, 0,6 mm från fasaden. Projekt med en entré läses som förut.
+- **Koordinatkryssen (FF)**: överst på ritningen, inte längre under skyddad natur, byggnader och vägar. Strecken
+  längs ramen är svarta (den vita konturen runt värdet gjorde alla utom det första vita) och värdena har ingen
+  vit kontur. 50 m mellan kryssen som standard, eget avstånd under Visa i planvyn.
+- **Ingen vit kontur runt texterna** på situationsplanen, i planvyn och i Skriv ut i skala. Höjdkurvornas
+  värden, som ligger på linjen, och texter över en bakgrundskarta eller ett ortofoto i Skriv ut i skala får en
+  vit ruta bakom hela texten i stället.
+- **Fasadernas nummer i 3D-vyn** är lika stora som 1,6 m i modellen, så att de inte växer över byggnaderna när
+  man zoomar ut.
+- **En dockad tillbyggnad följer med** när byggnaden den ligger an mot flyttas eller vrids (dras, Flytta,
+  Rotera, Vrid). Flyttas tillbyggnaden står huset kvar. Låsta tillbyggnader följer inte med.
+- **cad-apa**: hänvisningarna till cad-apa är borttagna ur texterna under Skapa-knappen, hjälptexterna och 3D-vyns
+  knappar, eftersom knapparna till cad-apa är dolda.
+
 ## 0.16.7 – 2026-11-30
 
 Rättelser efter ägarens test av 0.16.6 (ES, EX, EY, EZ godkända med önskemål; ET–EW, EO, EG, DB, CÖ godkända),

@@ -452,9 +452,12 @@
     for (let s = Math.ceil(lo / steg) * steg; s <= hi; s += steg) ut.push(...klippLinje(mul(n, s), u, ringar));
     return ut;
   }
-  /** Koordinatkryssens steg i meter (0.16.7, DR): minst 40 mm mellan kryssen på papperet. k = mm per meter. */
-  const KRYSS_STEG = [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000];
-  function kryssSteg(k) { return KRYSS_STEG.find(s => s * k >= 40) || 1000; }
+  /**
+   * Koordinatkryssens steg i meter. 0.16.7 (DR): minst 40 mm mellan kryssen på papperet, vilket gav 20 m i 1:400
+   * och var för tätt. Sedan 0.16.8 (FF): 50 m, eller det avstånd användaren har valt (visa.kryssSteg).
+   */
+  const KRYSS_STD = 50;
+  function kryssSteg(k, eget) { return eget >= 1 && eget <= 1000 ? eget : KRYSS_STD; }
   /** Kryssen inom rutan z (zonens koordinater) med steget st: { xs, ys }. */
   function kryssLinjer(z, st) {
     const xs = [], ys = [];
@@ -463,15 +466,20 @@
     return { xs, ys };
   }
   /**
-   * Var entréns namn står (0.16.7): utanför pilen, i pilens riktning. ep = Kropp.entrePunkt, mm = meter per
-   * millimeter på papperet. Ger { p, ha } (ha: left, right eller center).
+   * Entrépilen och namnet (0.16.8, FE). ep = Kropp.entrePunkt, mm = meter per millimeter på papperet.
+   * Pilens mått i mm ur entrén (Kropp.entrePil): längd l, bredd b, avstånd d från fasaden. Namnet står utanför
+   * pilen, parallellt med fasaden och med toppen åt samma håll som pilens spets (mot fasaden).
+   * Ger { pil: [spets, bas1, bas2], text: { p, vinkel (rad), ha } }.
    */
-  function entreText(ep, mm) {
-    const n = ep.n, p = add(ep.p, mul(n, 6.2 * mm));
-    const ha = n[0] > 0.45 ? 'left' : n[0] < -0.45 ? 'right' : 'center';
-    // uppåt eller nedåt: lite längre ut, så att texten inte når pilen
-    return { p: ha === 'center' ? add(p, mul(n, 1 * mm)) : p, ha };
+  function entreGeo(ep, mm, h = 1.8) {
+    const pm = K().entrePil(ep.e), n = ep.n, u = perp(n);
+    const tip = add(ep.p, mul(n, pm.d * mm)), bas = add(ep.p, mul(n, (pm.d + pm.l) * mm));
+    const pil = [tip, add(bas, mul(u, pm.b / 2 * mm)), sub(bas, mul(u, pm.b / 2 * mm))];
+    // läsriktningen: texten har uppåt = -n (mot fasaden), alltså x-led = (-n.y, n.x)
+    return { pil, text: { p: add(ep.p, mul(n, (pm.d + pm.l + 0.8 + h * 0.5) * mm)), vinkel: Math.atan2(n[0], -n[1]), ha: 'center' } };
   }
+  /** Förr (0.16.7): var namnet står, { p, ha }. Finns kvar för äldre anrop; använder entreGeo. */
+  function entreText(ep, mm) { const g = entreGeo(Object.assign({ e: null }, ep), mm); return { p: g.text.p, ha: 'center', vinkel: g.text.vinkel }; }
   /**
    * Planen som primitiver. data: { volymer, granser, hus, ytor (fastigheternas beteckningar { etikett, ankare }),
    * ledare: [{ id, pts: [pil, text], text }] (0.16.1), underlag: { kurvor, trad, vagar, skydd } (0.16.1),
@@ -505,14 +513,11 @@
       for (const v of e.volymer) {
         // kryss, nock och skärmtak med indrag från hörnen (0.16.1); ritas efter texterna, som de lämnar plats för
         if (e.status !== 'rivs') for (const l of Kr.planmarke(v, 1.5 * mm)) marken.push([Kr.slag(v) === 'huvud' ? 'KRYSS' : Kr.slag(v) === 'komplement' ? 'NOCK' : 'SKARMTAK', l]);
-        if (visa.entre && v.entre && e.status !== 'rivs') {
-          const p = Kr.entrePunkt(v);
-          if (p) {
-            const u = perp(p.n), tip = add(p.p, mul(p.n, 0.6 * mm)), bas = add(p.p, mul(p.n, 4.5 * mm));
-            R.pilar.push({ lager: 'ENTRE', pts: [tip, add(bas, mul(u, 1.8 * mm)), sub(bas, mul(u, 1.8 * mm))] });
-            // entréns namn utanför pilen (0.16.7)
-            if (v.entre.namn) { const q = entreText(p, mm); text('ENTRETEXT', q.p, v.entre.namn, 1.8, { ha: q.ha, halo: true }); }
-          }
+        // entréerna (0.16.8: flera, med egen form och namnet parallellt med fasaden)
+        if (visa.entre && e.status !== 'rivs') for (const p of Kr.entrePunkter(v)) {
+          const g = entreGeo(p, mm);
+          R.pilar.push({ lager: 'ENTRE', pts: g.pil });
+          if (p.e.namn) text('ENTRETEXT', g.text.p, p.e.namn, 1.8, { ha: 'center', vinkel: g.text.vinkel });
         }
       }
       // rivs: ett stort kryss mot norr, oavsett hur byggnaden är vriden (0.16.4, DG)
@@ -706,7 +711,7 @@
           const a = k.pts[i - 1], b = k.pts[i], l = len(sub(b, a));
           if (acc + l >= tot / 2) {
             const p = add(a, mul(sub(b, a), l ? (tot / 2 - acc) / l : 0));
-            text('KURVTEXT', p, fmt(k.h, k.h % 1 ? 1 : 0), 1.8, { vinkel: lasbar(Math.atan2(b[1] - a[1], b[0] - a[0])), halo: true, farg: 'kurva' });
+            text('KURVTEXT', p, fmt(k.h, k.h % 1 ? 1 : 0), 1.8, { vinkel: lasbar(Math.atan2(b[1] - a[1], b[0] - a[0])), ruta: true, farg: 'kurva' });
             break;
           }
           acc += l;
@@ -812,9 +817,12 @@
       const va = o.va || 'middle', dy = va === 'middle' ? -0.34 * hmm : va === 'top' ? -0.72 * hmm : va === 'bottom' ? 0.22 * hmm : 0;
       x += dir[0] * dx + upp[0] * dy; y += dir[1] * dx + upp[1] * dy;
       const arg = { align: 'left', baseline: 'alphabetic', angle: o.vinkel || 0 };
-      if (o.halo) {
-        doc.setDrawColor(255, 255, 255); doc.setLineWidth(0.6);
-        doc.text(String(s), x, y, Object.assign({ renderingMode: 'stroke' }, arg));
+      // ingen vit kontur runt texten (0.16.8, ägarens önskan); där kontrasten är för dålig (höjdkurvornas
+      // värden, som ligger på linjen) en vit ruta bakom hela texten i stället
+      if (o.ruta) {
+        const m = 0.35, lo = -0.25 * hmm - m, hi = 0.75 * hmm + m, q = (a, b) => [x + dir[0] * a + upp[0] * b, y + dir[1] * a + upp[1] * b];
+        const hr = [q(-m, lo), q(w + m, lo), q(w + m, hi), q(-m, hi)];
+        doc.setFillColor(255, 255, 255); doc.moveTo(hr[0][0], hr[0][1]); hr.slice(1).forEach(p => doc.lineTo(p[0], p[1])); doc.close(); doc.fill();
       }
       doc.setTextColor(...(o.farg || FARG.blck));
       doc.text(String(s), x, y, Object.assign({ renderingMode: 'fill' }, arg));
@@ -825,15 +833,10 @@
       doc.setDrawColor(...fargAv(l.farg)); doc.setLineWidth(l.b); doc.setLineDashPattern(l.streck ? STRECK[l.streck] : [], 0);
       L(l.pts, l.sluten); doc.stroke();
     };
-    const ritaText = t => { const [x, y] = P(t.p); skrift(t.text, x, y, t.h, { ha: t.ha, va: t.va, vinkel: t.vinkel / RAD, fet: t.fet, mono: t.mono, halo: t.halo, farg: t.farg ? fargAv(t.farg) : null }); };
+    const ritaText = t => { const [x, y] = P(t.p); skrift(t.text, x, y, t.h, { ha: t.ha, va: t.va, vinkel: t.vinkel / RAD, fet: t.fet, mono: t.mono, ruta: t.ruta, farg: t.farg ? fargAv(t.farg) : null }); };
 
     doc.saveGraphicsState(); doc.rect(f.x, f.y, f.w, f.h, null); doc.clip(); doc.discardPath();
-    // koordinatkryss med jämna intervall, under allt annat (0.16.7, DR)
-    const visaKryss = !opt.visa || opt.visa.kryss !== false, kst = kryssSteg(k), kr = visaKryss ? kryssLinjer(z, kst) : { xs: [], ys: [] };
-    if (visaKryss) {
-      doc.setDrawColor(...FARG.blck); doc.setLineWidth(0.15); doc.setLineDashPattern([], 0);
-      for (const x of kr.xs) for (const y of kr.ys) { const [a, b] = P([x, y]); doc.line(a - 1.8, b, a + 1.8, b); doc.line(a, b - 1.8, a, b + 1.8); }
-    }
+    const visaKryss = !opt.visa || opt.visa.kryss !== false, kst = kryssSteg(k, opt.visa && opt.visa.kryssSteg), kr = visaKryss ? kryssLinjer(z, kst) : { xs: [], ys: [] };
     // underlaget först (0.16.1): vägytor, linjer, träd och deras texter, under byggnaderna
     for (const y of R.ytor) if (y.fyll === 'natur') {
       doc.setFillColor(...FARG.naturyta); y.ringar.forEach(r => L(r, true)); doc.fillEvenOdd();
@@ -870,13 +873,21 @@
     doc.setFillColor(...FARG.blck);
     for (const a of R.pilar) { const [p, q, r] = a.pts.map(P); doc.triangle(p[0], p[1], q[0], q[1], r[0], r[1], 'F'); }
     for (const t of R.texter) if (!UNDER.has(t.lager)) ritaText(t);
+    // koordinatkryssen överst på ritningen (0.16.8, FF; i 0.16.7 under allt annat, så att skydd, byggnader och
+    // vägar dolde dem)
+    if (visaKryss) {
+      doc.setDrawColor(...FARG.blck); doc.setLineWidth(0.18); doc.setLineDashPattern([], 0);
+      for (const x of kr.xs) for (const y of kr.ys) { const [a, b] = P([x, y]); doc.line(a - 2, b, a + 2, b); doc.line(a, b - 2, a, b + 2); }
+    }
     doc.restoreGraphicsState();
     doc.setDrawColor(...FARG.blck); doc.setLineWidth(0.35); doc.rect(f.x, f.y, f.w, f.h, 'S');
     // kryssens värden längs ramen: östvärdena vid överkanten, nordvärdena vid vänsterkanten (som Skriv ut i skala)
+    // strecken svarta (0.16.8, FF: konturen runt texten satte vit färg på alla streck utom det första) och
+    // värdena utan vit kontur
     if (visaKryss) {
-      doc.setLineWidth(0.25);
-      for (const x of kr.xs) { const a = P([x, z.ymax])[0]; if (a > f.x + 3 && a < f.x + f.w - 3) { doc.line(a, f.y, a, f.y + 2.2); doc.line(a, f.y + f.h, a, f.y + f.h - 2.2); skrift(fmt(x, 0), a, f.y + 3.2, 0, { pt: 5.5, mono: true, vinkel: 90, ha: 'right', halo: true }); } }
-      for (const y of kr.ys) { const b = P([z.xmin, y])[1]; if (b > f.y + 14 && b < f.y + f.h - 3) { doc.line(f.x, b, f.x + 2.2, b); doc.line(f.x + f.w, b, f.x + f.w - 2.2, b); skrift(fmt(y, 0), f.x + 3.2, b, 0, { pt: 5.5, mono: true, va: 'middle', halo: true }); } }
+      const streck = (x1, y1, x2, y2) => { doc.setDrawColor(...FARG.blck); doc.setLineWidth(0.25); doc.setLineDashPattern([], 0); doc.line(x1, y1, x2, y2); };
+      for (const x of kr.xs) { const a = P([x, z.ymax])[0]; if (a > f.x + 3 && a < f.x + f.w - 3) { streck(a, f.y, a, f.y + 2.2); streck(a, f.y + f.h, a, f.y + f.h - 2.2); skrift(fmt(x, 0), a, f.y + 3.2, 0, { pt: 5.5, mono: true, vinkel: 90, ha: 'right' }); } }
+      for (const y of kr.ys) { const b = P([z.xmin, y])[1]; if (b > f.y + 14 && b < f.y + f.h - 3) { streck(f.x, b, f.x + 2.2, b); streck(f.x + f.w, b, f.x + f.w - 2.2, b); skrift(fmt(y, 0), f.x + 3.2, b, 0, { pt: 5.5, mono: true, va: 'middle' }); } }
     }
 
     rama(doc, skrift, font, opt, R, rm, skala, format);
@@ -1123,7 +1134,7 @@
     // koordinatkryss med jämna intervall över ritningens ram (0.16.7, DR)
     if ((!opt.visa || opt.visa.kryss !== false) && opt.format) {
       const rm = ram({ format: opt.format, liggande: opt.liggande !== false, skala, centrum: opt.centrum || mitt(opt.volymer) });
-      const z = rm.zon, st = kryssSteg(rm.k), { xs, ys } = kryssLinjer(z, st), a = 1.8 * mm, h = 1.6 * mm;
+      const z = rm.zon, st = kryssSteg(rm.k, opt.visa && opt.visa.kryssSteg), { xs, ys } = kryssLinjer(z, st), a = 1.8 * mm, h = 1.6 * mm;
       LAGER.SITPLAN_KOORDINATKRYSS = 7;
       for (const x of xs) for (const y of ys) {
         obj.push({ typ: 'pl', lager: 'SITPLAN_KOORDINATKRYSS', pts: [[x - a, y], [x + a, y]] });
@@ -1146,5 +1157,5 @@
     return D.skriv(LAGER, obj, { ext });
   }
 
-  return { entreText, kryssSteg, kryssLinjer, enheter, enhetFor, matt, satAnnot, visaDolda, sidaIKropp, etiketter, skraffering, klippLinje, utanforRutor, hornOrdning, numreradeHorn, ledarGeometri, sidanOmNock, ritning, mattAvst, mattHinder, nrPunkt, nrLinje, gransVinkelratt, ram, rutor, mitt, pdf, dxf, mattText, etikettText, FORMAT };
+  return { KRYSS_STD, entreGeo, entreText, kryssSteg, kryssLinjer, enheter, enhetFor, matt, satAnnot, visaDolda, sidaIKropp, etiketter, skraffering, klippLinje, utanforRutor, hornOrdning, numreradeHorn, ledarGeometri, sidanOmNock, ritning, mattAvst, mattHinder, nrPunkt, nrLinje, gransVinkelratt, ram, rutor, mitt, pdf, dxf, mattText, etikettText, FORMAT };
 }));

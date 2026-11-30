@@ -192,6 +192,16 @@ omladdning), att hela måttlinjen går att dra och snäpper till ett annat mått
 dras längs fasaden med tillfälliga mått och får ett namn, ett träd som dras i planvyn och syns i 3D-vyn (EZ)
 och koordinatkryssen i situationsplanens DXF (DR).
 
+```
+python3 test/rattelser_0168_test.py test/ut ritning
+```
+
+`rattelser_0168_test.py` (0.16.8) prövar *Avbryt* under Skapa, att knappen säger *Uppdatera* efter Skapa och
+efter omladdning, att inga synliga texter hänvisar till cad-apa, att en tillbyggnad följer med när huset
+flyttas, två entréer där den andra får namn, längd och avstånd i smartmenyn och namnet står längs fasaden
+(FE), koordinatkryssens avstånd under Visa (FF), och trädens art i planvyn och *Ur laserdatan* för ett
+flyttat träd (FA). Testlandskapets utsnitt har inga träd ur laserdatan, så testet lägger ett i resultatet.
+
 `rattelser_test.py` (0.16.3) prövar rättelserna efter granskningen 26 november: panelen är inert
 och ramen saknar handtag under Skapa, och ett ändrat hörn låser inte upp Skapa (C1, C2); Tab når inte
 sidan bakom en öppen planvy (D6); två klick på Visa i 3D ger en vy (C17); en skiss från cad-apa

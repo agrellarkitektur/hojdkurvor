@@ -75,34 +75,40 @@
      */
     function sammanfattning(ru) {
       const harVy = opt.punkter && opt.volymer && opt.punkter.length;
-      const tw = 128, vw = (ru.w - tw - 8) / 2 - 2;
+      // båda vyerna, från sydväst och från nordost (0.16.8, FB), och nyckelplanen
+      const tw = 128, vw = (ru.w - tw - 12) / 3 - 2;
       const VY = ru.h - 16;
       if (harVy) {
         axonometri({ x: ru.x, y: ru.y, w: vw, h: VY }, 45, 'Från sydväst');
-        nyckelplan({ x: ru.x + vw + 4, y: ru.y, w: vw, h: VY });
+        axonometri({ x: ru.x + vw + 4, y: ru.y, w: vw, h: VY }, 225, 'Från nordost');
+        nyckelplan({ x: ru.x + 2 * (vw + 4), y: ru.y, w: vw, h: VY });
         skalstock(ru.x + 4, ru.y + VY + 3, Math.min(110, vw * 2 - 30), 3, SK.summa, 'kWh/m² under perioden (fasadens färg)');
       }
       // tabellen
       const tx = ru.x + ru.w - tw;
       let y = ru.y + 4;
       text(`${period} ${res.ar}, ${tid}, klar himmel`, tx, y, 7, { farg: Fa.gra }); y += 7;
-      const kol = [tx + 9, tx + 70, tx + 92, tx + 112, tx + tw];
+      // med träden (0.16.8) en kolumn till: summan med träden
+      const mt = !!res.trad;
+      const kol = mt ? [tx + 9, tx + 56, tx + 76, tx + 94, tx + 112, tx + tw] : [tx + 9, tx + 70, tx + 92, tx + 112, tx + tw];
       text('Fasad', kol[0], y, 6, { farg: Fa.gra });
       text('kWh/m²', kol[2], y, 6, { ha: 'right', farg: Fa.gra });
-      text('Topp W/m²', kol[3], y, 6, { ha: 'right', farg: Fa.gra });
-      text('Skugga', kol[4], y, 6, { ha: 'right', farg: Fa.gra });
+      if (mt) text('Med träd', kol[3], y, 6, { ha: 'right', farg: Fa.gra });
+      text('Topp W/m²', kol[mt ? 4 : 3], y, 6, { ha: 'right', farg: Fa.gra });
+      text('Skugga', kol[mt ? 5 : 4], y, 6, { ha: 'right', farg: Fa.gra });
       y += 3; doc.setDrawColor(...Fa.ljus); doc.setLineWidth(0.2); doc.line(tx, y, tx + tw, y); y += 3.5;
       const radH = 5.6, ryms = Math.max(1, Math.floor((ru.y + ru.h - 30 - y) / radH));
       const visa = res.grupper.length > ryms ? res.grupper.slice(0, ryms - 1) : res.grupper;
       for (const g of visa) {
         badge(tx + 3, y, nummer.get(g), 2.2);
-        const namn = doc.splitTextToSize(gruppNamn(g), 58)[0];
+        const namn = doc.splitTextToSize(gruppNamn(g), mt ? 44 : 58)[0];
         text(namn, kol[0], y, 7);
         fyll(Fs.farg(g.summa / SK.summa[1])); doc.rect(kol[1], y - 1.6, 5, 3.2, 'F');
         text(tal(g.summa), kol[2], y, 7.5, { ha: 'right', vikt: 'bold' });
-        text(tal(g.samtidig), kol[3], y, 7, { ha: 'right' });
+        if (mt) text(g.medTrad ? tal(g.medTrad.summa) : '–', kol[3], y, 7.5, { ha: 'right', vikt: 'bold' });
+        text(tal(g.samtidig), kol[mt ? 4 : 3], y, 7, { ha: 'right' });
         const sk = (g.skuggning.volymer + g.skuggning.omgivning) * 100;
-        text(`${tal(sk)} %`, kol[4], y, 7, { ha: 'right' });
+        text(`${tal(sk)} %`, kol[mt ? 5 : 4], y, 7, { ha: 'right' });
         y += radH;
       }
       if (visa.length < res.grupper.length) { text(`och ${res.grupper.length - visa.length} fasader till`, kol[0], y, 7, { farg: Fa.gra }); y += radH; }
@@ -110,7 +116,9 @@
       const max = res.grupper.reduce((m, g) => (g.samtidig > m.samtidig ? g : m), res.grupper[0]);
       if (max) { text(`Högst samtidig topp: ${nummer.get(max)}, ${gruppNamn(max)}, ${tal(max.samtidig)} W/m²`, tx, y, 6.5); y += 4; if (max.nar) { text(narText(max.nar), tx, y, 6.5, { farg: Fa.gra }); y += 4; } }
       doc.setFont(font, 'normal'); doc.setFontSize(6.5); doc.setTextColor(...Fa.gra);
-      const rad = doc.splitTextToSize('Topp = högsta timmedel för hela fasaden (för kylningen). Skugga = så mycket mindre direkt sol fasaden får av andra byggnader och omgivningen. Väggar mot en annan kropp räknas inte. Hela redovisningen (staplar, timme × dag, värsta dygnet) finns i fasadsol/ i zip-filen.', tw);
+      const rad = doc.splitTextToSize('Topp = högsta timmedel för hela fasaden (för kylningen). Skugga = så mycket mindre direkt sol fasaden får av andra byggnader och omgivningen. Väggar mot en annan kropp räknas inte.'
+        + (mt ? ' kWh/m² är utan träd; Med träd = med träden som kronor som släpper igenom en del av solen. ' + Fs.tradText() : '')
+        + ' Hela redovisningen (staplar, timme × dag, värsta dygnet) finns i fasadsol/ i zip-filen.', tw);
       rad.forEach((t, i) => doc.text(t, tx, y + 1 + i * 2.8, { baseline: 'middle' }));
     }
     if (opt.punkter && opt.volymer && opt.punkter.length) {
@@ -150,6 +158,12 @@
       const pr = (x, y, z) => { const hx = x - cx, hy = y - cy; return [hx * r[0] + hy * r[1], (z - z0) * Math.cos(el) + (hx * d[0] + hy * d[1]) * Math.sin(el)]; };
       const djup = (x, y, z) => (x - cx) * d[0] + (y - cy) * d[1] - (z - z0) * Math.tan(el) * 0.001;
       const enheter = [];
+      // riktningen mot betraktaren, för att hoppa över takytor som vetter bort (0.16.8, FB)
+      const motOss = [-d[0] * Math.cos(el), -d[1] * Math.cos(el), Math.sin(el)];
+      // en vägg som helt ligger an mot en högre kropp syns inte och ritas inte (0.16.8, FB: tillbyggnadens vägg mot
+      // huset ritades ovanpå husets tak)
+      const inuti = (q, f) => { let c = false; for (let i = 0, j = f.length - 1; i < f.length; j = i++) if ((f[i][1] > q[1]) !== (f[j][1] > q[1]) && q[0] < (f[j][0] - f[i][0]) * (q[1] - f[i][1]) / (f[j][1] - f[i][1]) + f[i][0]) c = !c; return c; };
+      const dold = (v, A, B, nx, ny, topp) => vol.some(w => w !== v && [0.1, 0.5, 0.9].every(t => inuti([A[0] + (B[0] - A[0]) * t + nx * 0.05, A[1] + (B[1] - A[1]) * t + ny * 0.05], w.fotavtryck)) && w.golv <= v.golv + 0.05 && w.golv + w.takfot >= topp - 0.05);
       // väggarna med sina punkter
       const perVagg = new Map();
       opt.punkter.forEach((p, k) => {
@@ -172,9 +186,30 @@
             const t = i / 16, x = A[0] + ex * t, y = A[1] + ey * t;
             topp.push([x, y, pl && V3 ? Math.max(v.golv + v.takfot, V3.hojdVid(v, x - nx * 0.01, y - ny * 0.01, pl)) : v.golv + v.takfot]);
           }
-          const panel = [[A[0], A[1], v.golv], ...topp, [B[0], B[1], v.golv]];
-          const m = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
-          enheter.push({ djup: djup(m[0], m[1], v.golv + v.takfot / 2), typ: 'vagg', panel, punkter: perVagg.get(`${v.id}:${s}`) || [] });
+          const pk = perVagg.get(`${v.id}:${s}`) || [];
+          if (!pk.length && dold(v, A, B, nx, ny, Math.max(...topp.map(q => q[2])))) return;
+          // väggen i 16 lodräta remsor med var sitt djup (0.16.8, FB): med ett djup för hela väggen ritades en lång
+          // vägg ovanpå en lägre kropp framför den
+          let nr = null;
+          if (pk.length) {
+            const f = res.fasader[opt.punkter[pk[0]].f], dl = (f.delar && f.delar.length ? f.delar : [[0, 1]]).reduce((m2, q) => (q[1] - q[0] > m2[1] - m2[0] ? q : m2));
+            const zs = pk.map(i => opt.punkter[i].z);
+            nr = { t: (dl[0] + dl[1]) / 2, f, z: (Math.min(...zs) + Math.max(...zs)) / 2 };
+          }
+          // punkterna går över remsornas gränser: varje remsa får den del av punkten som ligger i den, [t0, t1]
+          const N = topp.length - 1, remsa = Array.from({ length: N }, () => []);
+          for (const i of pk) {
+            const q = opt.punkter[i], t = ((q.x - A[0]) * ex + (q.y - A[1]) * ey) / (L * L), hw = (q.w / 2 + 0.06) / L;
+            for (let j = Math.max(0, Math.floor((t - hw) * N)); j <= Math.min(N - 1, Math.floor((t + hw) * N)); j++) {
+              const t0 = Math.max(t - hw, j / N), t1 = Math.min(t + hw, (j + 1) / N);
+              if (t1 > t0) remsa[j].push({ i, t0, t1 });
+            }
+          }
+          const vagg = `${v.id}:${s}`;
+          for (let i = 0; i < N; i++) {
+            const a0 = topp[i], b0 = topp[i + 1], panel = [[a0[0], a0[1], v.golv], a0, b0, [b0[0], b0[1], v.golv]];
+            enheter.push({ djup: djup((a0[0] + b0[0]) / 2, (a0[1] + b0[1]) / 2, v.golv + v.takfot / 2), typ: 'vagg', panel, delar: remsa[i], forst: i === 0, sist: i === N - 1, vagg, nr, A, ex, ey });
+          }
         });
         // taket: takytorna (utan gavlarna) eller det platta taket
         const t = V3 && V3.takytor ? V3.takytor(v) : null;
@@ -186,6 +221,7 @@
             const nl = Math.hypot(...n);
             if (!nl || Math.abs(n[2] / nl) < 0.1) continue;   // gavlar
             n = n.map(c => c / nl * Math.sign(n[2]));
+            if (n[0] * motOss[0] + n[1] * motOss[1] + n[2] * motOss[2] <= 0.01) continue;   // vetter bort
             const c = [0, 1, 2].map(j => (q[0][j] + q[1][j] + q[2][j]) / 3);
             enheter.push({ djup: djup(c[0], c[1], c[2]) - 0.3, typ: 'tak', poly: q, ljus: ljus(n) });
           }
@@ -204,36 +240,43 @@
       const ox = ruta.x + ruta.w / 2 - (bx0 + bx1) / 2 * k, oy = ruta.y + 14 + (ruta.h - 22) / 2 + (by0 + by1) / 2 * k;
       const S = q => { const p = pr(...q); return [ox + p[0] * k, oy - p[1] * k]; };
       const polygon = (pts, stil) => { const s0 = S(pts[0]); doc.moveTo(s0[0], s0[1]); for (let i = 1; i < pts.length; i++) { const s1 = S(pts[i]); doc.lineTo(s1[0], s1[1]); } doc.close(); doc[stil === 'FD' ? 'fillStroke' : stil === 'F' ? 'fill' : 'stroke'](); };
-      fyll([246, 245, 241]); doc.rect(ruta.x, ruta.y, ruta.w, ruta.h, 'F');
+      fyll([250, 249, 246]); doc.rect(ruta.x, ruta.y, ruta.w, ruta.h, 'F');
       text(rubrik, ruta.x + 3, ruta.y + 5, 8, { vikt: 'bold' });
       // marken: en skugga av fotavtrycken rakt under
       fyll([226, 223, 216]);
       for (const v of vol) polygon(moturs(v.fotavtryck).map(p => [p[0] + 0.6, p[1] - 0.6, z0 - 0.05]), 'F');
       enheter.sort((p, q) => q.djup - p.djup);
-      for (const e of enheter) {
+      // väggens nummer efter dess sista remsa, så att det står över väggen men under det som står framför den
+      const sistaRemsa = new Map();
+      enheter.forEach((e, i) => { if (e.vagg) sistaRemsa.set(e.vagg, i); });
+      enheter.forEach((e, ei) => {
         if (e.typ === 'tak') {
-          const g = Math.round(170 + 75 * e.ljus), rgb = [g, g - 2, g - 6];
+          // mörkare tak mot den ljusa bakgrunden (0.16.8, FB: kontrasten var för låg)
+          const g = Math.round(118 + 82 * e.ljus), rgb = [g, g - 2, g - 6];
           // samma färg på kanten, så att trianglarna inte syns som linjer
           fyll(rgb); doc.setDrawColor(...rgb); doc.setLineWidth(0.1); polygon(e.poly, 'FD');
-          continue;
+          return;
         }
-        fyll([214, 211, 204]); doc.setDrawColor(90, 92, 96); doc.setLineWidth(0.15); polygon(e.panel, 'FD');
-        for (const i of e.punkter) {
-          const p = opt.punkter[i], tx = -p.ny, ty = p.nx, ux = p.x + p.nx * 0.03, uy = p.y + p.ny * 0.03;
-          const hw = p.w / 2 + 0.06, hh = p.h / 2 + 0.06;
-          fyll(Fs.farg(summa[i] / skS));
-          polygon([[ux - tx * hw, uy - ty * hw, p.z - hh], [ux + tx * hw, uy + ty * hw, p.z - hh], [ux + tx * hw, uy + ty * hw, p.z + hh], [ux - tx * hw, uy - ty * hw, p.z + hh]], 'F');
+        // remsan fylls utan kant; väggens kontur är remsornas över- och underkant och ändarna
+        fyll([214, 211, 204]); doc.setDrawColor(214, 211, 204); doc.setLineWidth(0.12); polygon(e.panel, 'FD');
+        for (const { i, t0, t1 } of e.delar) {
+          const p = opt.punkter[i], hh = p.h / 2 + 0.06, o = 0.03;
+          const x0 = e.A[0] + e.ex * t0 + p.nx * o, y0 = e.A[1] + e.ey * t0 + p.ny * o, x1 = e.A[0] + e.ex * t1 + p.nx * o, y1 = e.A[1] + e.ey * t1 + p.ny * o;
+          const c = Fs.farg(summa[i] / skS);
+          fyll(c); doc.setDrawColor(...c); doc.setLineWidth(0.05);
+          polygon([[x0, y0, p.z - hh], [x1, y1, p.z - hh], [x1, y1, p.z + hh], [x0, y0, p.z + hh]], 'FD');
         }
-        doc.setDrawColor(70, 72, 76); doc.setLineWidth(0.18); polygon(e.panel, 'S');
-        if (e.punkter.length) {
-          const p0 = opt.punkter[e.punkter[0]], f = res.fasader[p0.f], g = gruppFor(f);
-          const zs = e.punkter.map(i => opt.punkter[i].z), zm = (Math.min(...zs) + Math.max(...zs)) / 2;
-          // numret direkt efter väggen, så att det som står framför skymmer det
-          const d = (f.delar && f.delar.length ? f.delar : [[0, 1]]).reduce((m, q) => (q[1] - q[0] > m[1] - m[0] ? q : m)), tm = (d[0] + d[1]) / 2;
-          const bp = S([f.a[0] + (f.b[0] - f.a[0]) * tm + f.nx * 0.2, f.a[1] + (f.b[1] - f.a[1]) * tm + f.ny * 0.2, zm]);
+        doc.setDrawColor(70, 72, 76); doc.setLineWidth(0.18);
+        const [q0, q1, q2, q3] = e.panel.map(S);
+        doc.line(q0[0], q0[1], q3[0], q3[1]); doc.line(q1[0], q1[1], q2[0], q2[1]);
+        if (e.forst) doc.line(q0[0], q0[1], q1[0], q1[1]);
+        if (e.sist) doc.line(q3[0], q3[1], q2[0], q2[1]);
+        if (e.nr && sistaRemsa.get(e.vagg) === ei) {
+          const f = e.nr.f, g = gruppFor(f), tm = e.nr.t;
+          const bp = S([f.a[0] + (f.b[0] - f.a[0]) * tm + f.nx * 0.2, f.a[1] + (f.b[1] - f.a[1]) * tm + f.ny * 0.2, e.nr.z]);
           badge(bp[0], bp[1], nummer.get(g));
         }
-      }
+      });
       // norrpil i hörnet: rutnätets nord i projektionen
       const n0 = [ruta.x + ruta.w - 10, ruta.y + ruta.h - 10], nv = [-d[1] * 0 + r[1], Math.sin(el) * d[1]];
       const nl = Math.hypot(nv[0], nv[1]) || 1, nn = [nv[0] / nl * 6, -nv[1] / nl * 6];
@@ -249,7 +292,7 @@
       const k = Math.min((ruta.w - 24) / (x1 - x0 || 1), (ruta.h - 40) / (y1 - y0 || 1));
       const ox = ruta.x + ruta.w / 2 - (x0 + x1) / 2 * k, oy = ruta.y + 12 + (ruta.h - 30) / 2 + (y0 + y1) / 2 * k;
       const S = p => [ox + p[0] * k, oy - p[1] * k];
-      fyll([246, 245, 241]); doc.rect(ruta.x, ruta.y, ruta.w, ruta.h, 'F');
+      fyll([250, 249, 246]); doc.rect(ruta.x, ruta.y, ruta.w, ruta.h, 'F');
       text('Nyckelplan', ruta.x + 3, ruta.y + 5, 8, { vikt: 'bold' });
       for (const v of vol) {
         const f = moturs(v.fotavtryck), s0 = S(f[0]);
@@ -296,6 +339,8 @@
       text(g.nar ? narText(g.nar) : '–', x + w - 3, y + 30.8, 5.4, { ha: 'right', farg: Fa.gra });
       rad('Skugga, byggnader', `${tal(g.skuggning.volymer * 100)} %`, y + 34.4);
       rad('Skugga, omgivning', `${tal(g.skuggning.omgivning * 100)} %`, y + 38);
+      // med träden (0.16.8): summan när kronorna tar en del av solen, under kortets rubrik
+      if (g.medTrad) text(`Med träd ${tal(g.medTrad.summa)} kWh/m²${g.medTrad.skuggning >= 0.005 ? ` (${tal(g.medTrad.skuggning * 100)} % mindre direkt sol)` : ''}`, x + 3, y + 21.2, 5.4, { farg: Fa.gra });
       // timme × dag och värsta dygnet i litet format; på ett lågt kort bredvid varandra
       const bredvid = h < 85, nd = res.dagar.length;
       const hx = x + 3, hy = y + 41.5, hw = bredvid ? (w - 9) / 2 : w - 6;
@@ -381,7 +426,9 @@
           'Lokal topp: högsta timmedel i någon punkt på fasaden, alltså det värsta rummet. Används för solvärmelasten per rum.',
           'Samtidig topp: högsta timmedel för hela fasaden på en gång (areaviktat). Används för kylsystemet.',
           'Skugga: hur mycket mindre direkt sol fasaden får av de andra byggnaderna i skissen, och sedan av omgivningen',
-          '(terräng, befintliga hus, träd och fjärran horisont), jämfört med byggnaden ensam.',
+          res.trad ? '(terräng, befintliga hus och fjärran horisont), jämfört med byggnaden ensam.' : '(terräng, befintliga hus, träd och fjärran horisont), jämfört med byggnaden ensam.',
+          ...(res.trad ? ['', 'Två versioner (0.16.8): siffrorna, färgerna och diagrammen är utan träd. Med träd på korten är summan när',
+            `träden (${res.trad} st) står där de står i 3D-vyn och planvyn. ${Fs.tradText()}`] : []),
           '',
           'Klar himmel varje dag (ESRA, Linkes grumlighetsfaktor 3). Topparna dimensionerar; summorna blir högre än med',
           'verkligt väder. Diffus strålning efter Hay–Davies med den del av himlen fasaden ser, reflex från marken med',
@@ -471,10 +518,10 @@
   /** Fasaderna som CSV (semikolon, decimalkomma), en rad per fasad. */
   function csv(res, { dx = 0, dy = 0 } = {}) {
     const k = (v, d = 0) => v.toFixed(d).replace('.', ',');
-    const rader = ['kropp;sida;vaderstreck;azimut;langd_m;synlig_langd_m;area_m2;x1;y1;x2;y2;summa_kWh_m2;lokal_topp_W_m2;samtidig_topp_W_m2;samtidig_topp_datum;samtidig_topp_timme'];
+    const rader = ['kropp;sida;vaderstreck;azimut;langd_m;synlig_langd_m;area_m2;x1;y1;x2;y2;summa_kWh_m2;lokal_topp_W_m2;samtidig_topp_W_m2;samtidig_topp_datum;samtidig_topp_timme' + (res.trad ? ';summa_med_trad_kWh_m2' : '')];
     for (const f of res.fasader) {
       rader.push([f.namn.replace(/;/g, ','), f.sida + 1, f.streck, k(f.az, 1), k(f.langd, 2), k(f.synlig != null ? f.synlig : f.langd, 2), k(f.area, 1), k(f.a[0] - dx, 3), k(f.a[1] - dy, 3), k(f.b[0] - dx, 3), k(f.b[1] - dy, 3),
-        k(f.summa), k(f.lokal), k(f.samtidig), f.nar ? `${res.ar}-${String(f.nar.dag.man).padStart(2, '0')}-${String(f.nar.dag.dag).padStart(2, '0')}` : '', f.nar ? `${f.nar.tim}-${f.nar.tim + 1}` : ''].join(';'));
+        k(f.summa), k(f.lokal), k(f.samtidig), f.nar ? `${res.ar}-${String(f.nar.dag.man).padStart(2, '0')}-${String(f.nar.dag.dag).padStart(2, '0')}` : '', f.nar ? `${f.nar.tim}-${f.nar.tim + 1}` : ''].concat(res.trad ? [f.summaMed != null ? k(f.summaMed) : ''] : []).join(';'));
     }
     return rader.join('\r\n') + '\r\n';
   }

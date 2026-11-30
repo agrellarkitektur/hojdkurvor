@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   /** Versionen den här filen hör till. Ska vara samma som i version.js (test/version.test.js kontrollerar). */
-  const FILVERSION = '0.16.7';
+  const FILVERSION = '0.16.8';
   const VERSION = window.HOJDKURVOR ? window.HOJDKURVOR.version : FILVERSION;
   /**
    * Säger till när webbläsaren eller webbhotellet har gamla filer kvar, så att sidan blandar versioner.
@@ -1161,14 +1161,19 @@
     $('val-sammanf').innerHTML = `<span>Underlag · ${antal} val</span><span>Platsanalys · ${ev.platsanalys ? `${kn} kapitel` : 'av'}</span><span>Skiss · ${vol ? vol + (vol === 1 ? ' volym' : ' volymer') : '–'}</span>`;
     // Är underlaget redan hämtat för området säger knappen det (AY): då hämtas inget igen.
     const vad = ev.platsanalys ? 'underlag och platsanalys' : 'underlag';
-    const igen = typeof Hamtminne !== 'undefined' && state.utsnitt && Hamtminne.galler({ r: state.utsnitt, epsg: state.epsg });
+    const minne = typeof Hamtminne !== 'undefined' && state.utsnitt && Hamtminne.galler({ r: state.utsnitt, epsg: state.epsg });
+    // samma utsnitt som det sparade resultatet räknas också som en uppdatering (0.16.8): vägar, vatten och skydd
+    // finns i det varaktiga minnet, fast höjd- och laserdata hämtas igen efter en omladdning
+    const sammaSom = !minne && !!(state.senaste && state.utsnitt && state.senaste.epsg === state.epsg && JSON.stringify(state.senaste.r) === JSON.stringify(state.utsnitt));
+    const igen = minne || sammaSom;
     const flik = (document.querySelector('.stegnav [aria-selected=true]') || {}).id;
     // DV (0.16.5): andra gången uppdateras samma utsnitt, och det går mycket fortare; det ska synas i knappen
     $('skapa').textContent = !igen ? `Skapa ${vad} →` : flik === 'flik-skiss' ? 'Uppdatera analyserna →' : `Uppdatera ${vad} →`;
     $('skapa').title = igen ? 'Samma utsnitt: det som redan är hämtat hämtas inte igen, bara det du har ändrat räknas om.' : '';
     const hj = $('skapa-hjalp');
     hj.hidden = !igen || $('skapa').disabled;
-    hj.textContent = igen ? 'Samma utsnitt: det som redan är hämtat används igen, så det går fortare än första gången.' : '';
+    hj.textContent = minne ? 'Samma utsnitt: det som redan är hämtat används igen, så det går fortare än första gången.'
+      : sammaSom ? 'Samma utsnitt: vägar, vatten och skydd finns sparade, men höjd- och laserdata hämtas igen eftersom sidan har laddats om.' : '';
   }
   ['change', 'input'].forEach(t => $('steg-underlag').addEventListener(t, sammanfatta));
   ['change'].forEach(t => $('steg-analys').addEventListener(t, sammanfatta));
@@ -2145,7 +2150,11 @@
         if (kor.laserYta) y.dsm = Objektval.skarBort(y, y.dsm, { trad: tradDolda, hus: (senaste.byggnaderDolda || []).concat(senaste.byggnaderErsatta || []) });
         const volA = Kropp.for3d(senaste.volymer);
         // sol på fasaderna (0.15.0): omgivningen utan kropparna, och utan det som står där de står
-        if (val.fasadsol && volA.length) kor.ytaFasad = { W: y.W, H: y.H, s: y.s, x0: y.x0, y1: y.y1, dtm: y.dtm, dsm: Fasadsol.rensaUnderKroppar(y, volA) };
+        // utan träden i ytmodellen (0.16.8): de räknas för sig, som kronor som släpper igenom en del av solen
+        if (val.fasadsol && volA.length) {
+          const utanKroppar = Fasadsol.rensaUnderKroppar(y, volA), laserTrad = (senaste.trad || []).filter(t => !t.ny);
+          kor.ytaFasad = { W: y.W, H: y.H, s: y.s, x0: y.x0, y1: y.y1, dtm: y.dtm, dsm: laserTrad.length ? Objektval.skarBort(y, utanKroppar, { trad: laserTrad }) : utanKroppar };
+        }
         if (volA.length) y.dsm = Platsanalys.branInVolymer(y, y.dsm, volA);
         if (val.skugga) {
           delFramsteg('analys', 0.3, 'Räknar skuggor');
@@ -2816,7 +2825,10 @@
       delFramsteg('fasadsol', 0.8, 'Summerar sol på fasaderna');
       await new Promise(ok => setTimeout(ok, 0));
       const period = $('fasadsol-period').value, tid = $('fasadsol-tid').value;
-      const res = Fasadsol.berakna(punkter, fasader, { lat: mitt.lat, lon: mitt.lon, konv, ar: SOL_AR, period, tid, fjarr });
+      // träden som kronor (0.16.8): de synliga träden, utom de som står inne i en byggnad
+      const kronor = Fasadsol.tradKronor((senaste.trad || []).filter(t => !volA.some(v => Fasadsol.inuti(v.fotavtryck, t.x, t.y)))
+        .map(t => Object.assign({}, t, { art: t.art || (typeof Trad3D !== 'undefined' ? Trad3D.art(t) : 'lov') })));
+      const res = Fasadsol.berakna(punkter, fasader, { lat: mitt.lat, lon: mitt.lon, konv, ar: SOL_AR, period, tid, fjarr, trad: kronor });
       // det som 3D-vyn och det sparade resultatet behöver; x och y i Float64 (zonens koordinater är stora)
       const n = punkter.length, f32 = k => Float32Array.from(punkter, p => p[k]);
       senaste.fasadsol = {
@@ -2825,14 +2837,14 @@
           f: Uint16Array.from(punkter, p => p.f) },
         // fasadernas nummer som på bladet (0.16.1): kropp och väderstreck i bladets ordning
         fasadNr: res.fasader.map(f => res.grupper.findIndex(g => g.volym === f.volym && g.streck === f.streck) + 1),
-        grupper: res.grupper.map(g => ({ id: g.id, namn: g.namn, streck: g.streck, area: g.area, summa: g.summa, lokal: g.lokal, samtidig: g.samtidig, skuggning: g.skuggning })),
+        grupper: res.grupper.map(g => ({ id: g.id, namn: g.namn, streck: g.streck, area: g.area, summa: g.summa, lokal: g.lokal, samtidig: g.samtidig, skuggning: g.skuggning, medTrad: g.medTrad })),
         paket: Fasadsol.tillPaket(res, { horisont: fjarr }),
       };
       await laddaPdf();
       const PN = Fasadsol.PERIODER[period].namn, TN = Fasadsol.TIDER[tid].namn;
       filer[`fasadsol/${namn}_sol_pa_fasader.pdf`] = Fasadsolblad.blad({
         res, fonter, punkter, volymer: volA, titel: { projekt, kommun: kommunText(), system: `${T.zon(epsg).namn}, RH 2000` },
-        notis: [`Omgivningen: ${kor.laserYta ? `terräng, hus och träd ur laserdata ${kor.laserDatum}` : 'bara terrängen (ingen laserdata)'} inom ${MARG_SKUGGA} m, terrängen inom 5 km bortom det. Byggnader som rivs räknas inte.`],
+        notis: [`Omgivningen: ${kor.laserYta ? `terräng och hus ur laserdata ${kor.laserDatum}${kronor.length ? '; träden räknas för sig (Med träd)' : ''}` : 'bara terrängen (ingen laserdata)'} inom ${MARG_SKUGGA} m, terrängen inom 5 km bortom det. Byggnader som rivs räknas inte.`],
       });
       filer[`fasadsol/${namn}_fasader.csv`] = Fasadsolblad.csv(res);
       kor.fasadsolBlad = { res, punkter, volymer: volA };   // sammanfattningen i platsanalysen (0.16.7, CG)
@@ -2840,10 +2852,12 @@
       extraInfo.push('', 'SOL PÅ FASADERNA',
         `  ${fmt(volA.length)} ${volA.length === 1 ? 'byggnad' : 'byggnader'}, ${fmt(fasader.length)} fasader, ${fmt(n)} punkter i ett rutnät på cirka 1 m. ${PN} ${SOL_AR}, ${TN}, svensk tid.`,
         '  Klar himmel varje dag (ESRA, Linkes grumlighetsfaktor 3), diffus strålning efter Hay–Davies, reflex från marken med albedo 0,2.',
-        `  Skuggor från de andra byggnaderna och omgivningen: ${kor.laserYta ? `terräng, hus och träd (laserdata ${kor.laserDatum})` : 'terrängen'} inom ${MARG_SKUGGA} m och terrängen inom 5 km.` + fjarrText,
+        `  Skuggor från de andra byggnaderna och omgivningen: ${kor.laserYta ? `terräng och hus (laserdata ${kor.laserDatum})` : 'terrängen'} inom ${MARG_SKUGGA} m och terrängen inom 5 km.` + fjarrText,
+        ...(kronor.length ? [`  Med träd: ${fmt(kronor.length)} träd räknas för sig. ${Fasadsol.tradText()}`] : []),
         '  Summa (kWh/m²), lokal topp (högsta timmedel i en punkt, för rummen) och samtidig topp (högsta timmedel för hela fasaden, för kylningen):',
         ...res.grupper.map(g => `    ${g.namn}, ${Fasadsol.STRECK_NAMN[g.streck]}: ${fmt(g.summa)} kWh/m², lokal ${fmt(g.lokal)} W/m², samtidig ${fmt(g.samtidig)} W/m²` +
-          (g.skuggning.volymer > 0.005 || g.skuggning.omgivning > 0.005 ? `, ${fmt(g.skuggning.volymer * 100)} % mindre direkt sol av andra byggnader och ${fmt(g.skuggning.omgivning * 100)} % av omgivningen` : '')),
+          (g.skuggning.volymer > 0.005 || g.skuggning.omgivning > 0.005 ? `, ${fmt(g.skuggning.volymer * 100)} % mindre direkt sol av andra byggnader och ${fmt(g.skuggning.omgivning * 100)} % av omgivningen` : '') +
+          (g.medTrad ? `; med träd ${fmt(g.medTrad.summa)} kWh/m², samtidig ${fmt(g.medTrad.samtidig)} W/m²` : '')),
         '  Filer: _sol_pa_fasader.pdf (staplar, timme × dag, värsta dygnet) och _fasader.csv (en rad per fasad, SWEREF).');
       sammanExtra.push(['Sol på fasaderna', `${fasader.length} fasader, samtidig topp högst ${fmt(max(res.grupper, 'samtidig'))} W/m²`]);
     } catch (e) {
@@ -3050,6 +3064,7 @@
     if (typeof Hamtminne === 'undefined' || !kor.sammanExtra) return;
     const st = Hamtminne.stat();
     if (st.traffar) kor.sammanExtra.push(['Hämtat', st.hamtade ? `${fmt(st.traffar)} delar fanns redan, ${fmt(st.hamtade)} hämtades nu` : 'inget nytt, allt fanns redan sedan förra gången']);
+    if (st.varaktiga) loggaSkapa(`${fmt(st.varaktiga)} svar från OpenStreetMap och myndigheternas tjänster fanns sparade i webbläsaren.`);
   }
 
   /**
@@ -3066,11 +3081,23 @@
     skapaProjektfilen: 'Projektfilen', skapaSamladDxf: 'Den samlade DXF:en', forberedZip: 'Zip-filen', noteraHamtminne: 'Hämtminnet' };
   const SKAPA_STEG = [skapaTerrang, skapaLaser, skapaByggnader, stallVolymerPaMarken, skapaAnalyser, skapaMarklager, skapaSkissfiler, skapaKoordinatkryss, skapaSkydd, skapaSektioner, skapaFastigheter, skapaMarktacke, skapaStrandskydd, skapaOrtofoto, skapaStompunkter, skapaVagar, skapaSol, skapaFasadsol, skapaLagerPdf, skapaBlad, skrivBildguide, skapaProjektfilen, skapaSamladDxf, forberedZip, noteraHamtminne, visaKlart];
 
+  // Avbryt (0.16.8): stoppar hämtningarna direkt och körningen före nästa steg
+  let skapaStopp = null;
+  $('skapa-avbryt').addEventListener('click', () => {
+    if (!skapaStopp || skapaStopp.signal.aborted) return;
+    skapaStopp.abort();
+    $('skapa-avbryt').disabled = true; $('skapa-avbryt').textContent = 'Avbryter …';
+    loggaSkapa('Avbryt valt.');
+  });
+  const avbrutet = e => !!(e && (e.avbrutet || (skapaStopp && skapaStopp.signal.aborted && e.name === 'AbortError')));
   $('skapa').addEventListener('click', async () => {
     const kor = {};
     if (!lasSkapaVal(kor)) return;
     const knapp = $('skapa');
     knapp.disabled = true;
+    skapaStopp = new AbortController();
+    kor.stopp = skapaStopp.signal;
+    Object.assign($('skapa-avbryt'), { hidden: false, disabled: false, textContent: 'Avbryt' });
     lasProjektbyte(true);
     // Det sparade resultatet tas bort först när terrängen är klar (0.16.3, C8): säger planeringen nej eller
     // går höjddatan inte att hämta (fel lösenord, Lantmäteriet nere) läses det förra underlaget in igen.
@@ -3086,15 +3113,16 @@
       // nollställs i finally. Den är fortfarande en inställning i Terrang, inte ett argument.
       T.lokal.vrid = kor.vrid;
       // det som redan är hämtat för samma område används igen (AY)
-      if (typeof Hamtminne !== 'undefined') Hamtminne.borja({ r: kor.r, epsg: kor.epsg });
+      if (typeof Hamtminne !== 'undefined') Hamtminne.borja({ r: kor.r, epsg: kor.epsg }, { signal: kor.stopp });
       for (const steg of SKAPA_STEG) {
+        if (kor.stopp.aborted) { const e = new Error('Avbrutet.'); e.avbrutet = true; throw e; }
         klockSteg(STEG_NAMN[steg.name] || steg.name);
         // Höjddatan, terrängen, laserdatan och visningen avbryter körningen. Ett fel i något annat steg blir en
         // varning, så att resten av underlaget blir klart (0.16.3, C3).
         if (SKAPA_AVBRYTER.has(steg)) await steg(kor);
         else {
           try { await steg(kor); } catch (e) {
-            if (e instanceof T.InloggningsFel) throw e;
+            if (e instanceof T.InloggningsFel || avbrutet(e) || kor.stopp.aborted) throw e;
             console.error(e);
             kor.varningar.push(`${STEG_NAMN[steg.name] || steg.name} gick inte att göra: ${(e && e.message) || e}`);
             loggaSkapa(`VARNING: ${kor.varningar[kor.varningar.length - 1]}`);
@@ -3105,19 +3133,21 @@
     } catch (err) {
       matare(null);
       nollstallResultat({ behall: true });   // lagren som hann ritas hör inte till något resultat (C3)
-      if (err instanceof T.InloggningsFel) { felText = err.message; visaStatus(err.message, true); $('anv').focus(); }
+      if (avbrutet(err) || kor.stopp.aborted) { felText = 'avbrutet av dig'; kor.avbrutet = true; visaStatus(kor.forraBorta ? 'Avbrutet. Välj Skapa för att göra underlaget.' : 'Avbrutet.', false); }
+      else if (err instanceof T.InloggningsFel) { felText = err.message; visaStatus(err.message, true); $('anv').focus(); }
       else { console.error(err); felText = (err && err.message) || 'Något gick fel när underlaget skapades.'; visaStatus(felText, true); }
     } finally {
       if (typeof Hamtminne !== 'undefined') Hamtminne.sluta();
       (kor.varningar || []).forEach(v => { if (!skapaLogg.some(r => r.includes(v.slice(0, 120)))) loggaSkapa(`Varning: ${v}`); });
       stoppaKlocka(felText ? `Avbrutet: ${felText}` : `Klart${kor.varningar && kor.varningar.length ? ` med ${kor.varningar.length} varning${kor.varningar.length > 1 ? 'ar' : ''}` : ''}.`);
       knapp.disabled = false;
+      $('skapa-avbryt').hidden = true; skapaStopp = null;
       sammanfatta();
       T.lokal.vrid = 0;
       lasProjektbyte(false);
     }
     if (!kor.forraBorta && !state.senaste && projektId === aktivtProjekt()) {
-      const st = $('status-text'), text = felText || st.textContent, fel = !!felText || st.classList.contains('fel');
+      const st = $('status-text'), text = kor.avbrutet ? 'Avbrutet.' : felText || st.textContent, fel = !kor.avbrutet && (!!felText || st.classList.contains('fel'));
       await lasInResultat(projektId);
       if (state.senaste) visaStatus(`${text} Det förra underlaget finns kvar.`, fel);
     }
@@ -3214,6 +3244,7 @@
     $('skapa').classList.add('gjord');
     if (state.proj) for (const b of s.byggnaderAlla || []) if (b && b.id != null) state.proj.kandaHus.add(String(b.id));
     fyllUtskrift();
+    sammanfatta();   // knappen säger Uppdatera när utsnittet är detsamma (0.16.8)
     const t = new Date(v.tid || meta.tid);
     const nar = `${datumKort(t.getTime())} kl. ${String(t.getHours()).padStart(2, '0')}.${String(t.getMinutes()).padStart(2, '0')}`;
     visaStatus(`Underlaget från ${nar} är inläst från webbläsaren. Välj Skapa för att hämta det på nytt.`);
@@ -4853,7 +4884,7 @@
       visaStatus('Skissen är ändrad i 3D-vyn. Välj Skapa igen för att räkna om skuggor, horisont och filer med den.');
     } else if (objektAndrade) {
       $('skapa').classList.remove('gjord');
-      visaStatus('Träd eller hus är ändrade i 3D-vyn. Kartan och platsen till cad-apa har ändringen; välj Skapa igen för att få den i filerna och skuggorna.');
+      visaStatus('Träd eller hus är ändrade i 3D-vyn. Kartan har ändringen; välj Skapa igen för att få den i filerna och skuggorna.');
     }
     objektAndrade = false;
     $('visa-3d').focus();
@@ -5051,12 +5082,20 @@
     // dragen till ett nytt läge i planvyn (0.16.7, EZ): ett eget träd flyttas; ett träd ur laserdatan döljs där det
     // stod och blir ett eget träd med samma höjd, krona och art där det släpptes
     else if (typ === 'flytta' && t) {
-      const e = { hojd: t.hojd, krona: t.krona, art: t.art };
+      // det egna trädet minns vilket träd ur laserdatan det kommer från, så att det går att ta tillbaka (0.16.8, FA)
+      const e = { hojd: t.hojd, krona: t.krona, art: t.art, fran: t.ny ? t.fran : Objektval.tradNyckel(t) };
       if (t.ny) Objektval.sattTrad(val, t, {}, { taBort: true });
       else Objektval.sattTrad(val, t, Object.assign(Objektval.valFor(t, val), { dolt: true }));
       Objektval.nyttTrad(val, Math.round(x * 10) / 10, Math.round(y * 10) / 10, e);
     }
+    // tillbaka till laserdatans läge, form och art (0.16.8, FA)
+    else if (typ === 'aterstall' && t) Objektval.aterstall(val, t);
     lager.spara('localStorage', TRADVAL, val);
+    tradListaOm();
+    return tradForPlan();
+  }
+  /** Efter en ändring som lägger till eller tar bort träd: kartan, projektet och hela listan i 3D-vyn. */
+  function tradListaOm() {
     const s = state.senaste;
     if (s && !s.tradAlla) s.tradAlla = [];
     objektAndrat(); planeraSpara();
@@ -5067,7 +5106,6 @@
       $('vy3d-lasso').hidden = !(trad3d.length && vy3d.tradPaSkarm);
       uppdateraDoldaKnapp();
     }
-    return tradForPlan();
   }
   /** Ett hus dolt eller visat i planvyn (0.16.6, BP), som Dölj huset i 3D-vyn. */
   function husIPlan({ typ, id }) {
@@ -5131,8 +5169,13 @@
   }
   function tradInfo(t) {
     const ra = t.ra || t, typ = Trad3D.typ(t);
+    // egna träd är inte ur laserdatan (0.16.8, FA); ett flyttat träd går att ta tillbaka
+    $('vy3d-trad').querySelector('strong').textContent = t.ny ? 'Eget träd' : 'Träd ur laserdatan';
     $('trad-info').textContent = `${ARTNAMN[typ === 'bjork' ? 'bjork' : Trad3D.art(t)]}, ${decimal(t.hojd, 1)} m högt, krona ${decimal(t.krona, 1)} m.`
-      + (t.andrat ? ` Ur laserdatan: ${decimal(ra.hojd, 1)} m, krona ${decimal(ra.krona, 1)} m.` : ' Allt ur laserdatan; arten är gissad ur formen.');
+      + (t.ny ? (t.fran ? ' Flyttat från ett träd ur laserdatan.' : ' Tillagt för hand.')
+        : t.andrat ? ` Ur laserdatan: ${decimal(ra.hojd, 1)} m, krona ${decimal(ra.krona, 1)} m.` : ' Allt ur laserdatan; arten är gissad ur formen.');
+    $('trad-aterstall').hidden = !!(t.ny && !t.fran);
+    $('trad-aterstall').title = t.ny ? 'Tar bort det egna trädet och visar trädet ur laserdatan där det stod' : 'Läge, höjd, krona och art som i laserdatan';
   }
   /** Sparar valet för det valda trädet och byter det i vyn. */
   function sparaTrad(e) {
@@ -5155,7 +5198,12 @@
     return e;
   };
   ['trad-art', 'trad-hojd', 'trad-krona'].forEach(id => $(id).addEventListener('change', () => sparaTrad(tradFalt())));
-  $('trad-aterstall').addEventListener('click', () => { ['trad-art', 'trad-hojd', 'trad-krona'].forEach(id => { $(id).value = ''; }); sparaTrad({}); });
+  $('trad-aterstall').addEventListener('click', () => {
+    const t = tradVal != null && trad3d[tradVal];
+    // ett flyttat träd tillbaka till laserdatans läge (0.16.8, FA)
+    if (t && t.ny && t.fran) { const val = tradval(); Objektval.aterstall(val, t); lager.spara('localStorage', TRADVAL, val); stangTradpanel(); tradListaOm(); visaStatus('Trädet står där laserdatan har det. Välj Skapa igen för att få det i filerna och skuggorna.'); return; }
+    ['trad-art', 'trad-hojd', 'trad-krona'].forEach(id => { $(id).value = ''; }); sparaTrad({});
+  });
   $('trad-dolj').addEventListener('click', () => {
     const t = tradVal != null && trad3d[tradVal];
     if (t && t.dolt) { const i = tradVal; visaTradIgen([i]); stangTradpanel(); return; }

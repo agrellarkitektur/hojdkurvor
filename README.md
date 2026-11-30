@@ -207,7 +207,7 @@ Vanlig JavaScript utan byggsteg. Varje fil lägger ett globalt objekt på `windo
 - `js/bestall.js` – beställningsformuläret
 - `js/synpunkter.js` – BETA-knappen och formuläret Skicka synpunkter, på alla sidor
 - `js/stod.js` – knappen STÖD och texten Stöd utvecklingen (dialogen och avsnittet på Om-sidan), på alla sidor
-- `js/hamtminne.js` (`Hamtminne`, 0.14.3) – det som hämtats under Skapa sparas i minnet per område, så att nästa Skapa för samma område inte hämtar igen (lägger sig framför `fetch` under körningen)
+- `js/hamtminne.js` (`Hamtminne`, 0.14.3) – det som hämtats under Skapa sparas i minnet per område, så att nästa Skapa för samma område inte hämtar igen (lägger sig framför `fetch` under körningen); sedan 0.16.8 sparas svaren från OpenStreetMap och myndigheternas karttjänster också i IndexedDB i 30 dagar, och `borja(…, { signal })` gör att *Avbryt* stoppar hämtningarna
 - `js/resultat.js` (`Resultat`, 0.13.6) – det senaste resultatet sparat i IndexedDB per projekt: omvandlingen av `state.senaste` (typade arrayer, canvas som bild, husens tak) och lagringen med tak för storleken
 - `bilder/swish-kort.png` – Swish-kortet i Stöd utvecklingen (0.14.2): QR-koden, numret och höjdkurvor.se ur Swish egen fil; mottagare Agrell Arkitektur AB
 - `js/app.js` – karta, panel, lager, ritning, mobilflöde, projektlänk, projektet, felrapport
@@ -270,6 +270,7 @@ webbkarta Nedladdning, raster. Platsanalysens kapitel Skydd kräver ingen inlogg
 ## Data som sparas i webbläsaren
 
 - IndexedDB (databasen `terrangunderlag`, version 3): marktäcke, byggnader och fastighetsindelning, en fil per kommun och produkt
+- IndexedDB (databasen `hojdkurvor-hamtat`, 0.16.8): svaren från Overpass och myndigheternas karttjänster per anrop, i 30 dagar (`js/hamtminne.js`)
   (objektlagringen `filer`). Appen frågar Lantmäteriet om
   filen ändrats innan den används igen. Projekten (objektlagringen `projekt`, 0.13.0): utsnitt, val och
   inmatning, sparade en halv sekund efter varje ändring. Det senaste resultatet per projekt

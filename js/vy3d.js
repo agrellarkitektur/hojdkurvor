@@ -539,14 +539,15 @@
           if (!nr) continue;
           const sp = new THREE.Sprite(nummerMaterial(nr));
           sp.position.set(o.x / o.a + o.nx * 1.0 - cx, o.z / o.a - zmin, -(o.y / o.a + o.ny * 1.0 - cy));
-          sp.scale.set(0.03, 0.03, 1);
+          // fast storlek mot byggnaderna (0.16.8): 1,6 m, så att numren inte växer över allt när man zoomar ut
+          sp.scale.set(1.6, 1.6, 1);
           sp.renderOrder = 5;
           fasadLager.add(sp);
         }
       }
     };
     const nummerCache = new Map();
-    /** En rund orange bricka med fasadens nummer, som på bladet (0.16.1). Samma storlek på skärmen oavsett avstånd. */
+    /** En rund orange bricka med fasadens nummer, som på bladet (0.16.1). Sedan 0.16.8 lika stor som 1,6 m i modellen. */
     function nummerMaterial(nr) {
       if (nummerCache.has(nr)) return nummerCache.get(nr);
       const c = document.createElement('canvas'); c.width = c.height = 64;
@@ -555,7 +556,7 @@
       g.lineWidth = 4; g.strokeStyle = '#ffffff'; g.stroke();
       g.fillStyle = '#ffffff'; g.font = 'bold 30px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(nr), 32, 34);
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-      const m = new THREE.SpriteMaterial({ map: t, sizeAttenuation: false, depthTest: true, transparent: true });
+      const m = new THREE.SpriteMaterial({ map: t, sizeAttenuation: true, depthTest: true, transparent: true });
       nummerCache.set(nr, m);
       return m;
     }
@@ -1674,5 +1675,5 @@
     };
   }
   /** version: ska vara samma som i version.js (test/version.test.js kontrollerar). */
-  window.Vy3D = { visa, version: '0.16.7' };
+  window.Vy3D = { visa, version: '0.16.8' };
 }());

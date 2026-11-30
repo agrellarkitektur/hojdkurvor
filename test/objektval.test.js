@@ -77,4 +77,23 @@ assert.strictEqual(O.skarBort(y, dsm, {}), dsm);
   r = O.tillampaTrad(alla, O.nyttTrad({}, 10.3, 10, { hojd: 20 }));
   assert.deepStrictEqual([r.trad.length, r.trad[0].hojd], [1, 20]);
 }
+// 0.16.8 (FA): ett träd ur laserdatan flyttat i planvyn går att ta tillbaka; ett ändrat går tillbaka till laserdatan
+{
+  const alla = [{ x: 10, y: 10, hojd: 12, krona: 6 }, { x: 30, y: 10, hojd: 9, krona: 4 }];
+  const v = {};
+  O.sattTrad(v, alla[0], { dolt: true });
+  O.nyttTrad(v, 15, 12, { hojd: 12, krona: 6, art: 'gran', fran: O.tradNyckel(alla[0]) });
+  let r = O.tillampaTrad(alla, v, { medDolda: true });
+  const eget = r.trad.find(t => t.ny);
+  assert.strictEqual(eget.fran, '10,10'); assert(r.trad.find(t => t.x === 10).dolt);
+  assert.strictEqual(O.aterstall(v, eget), true);
+  r = O.tillampaTrad(alla, v, { medDolda: true });
+  assert.strictEqual(r.trad.length, 2); assert(!r.trad.some(t => t.ny || t.dolt));
+  O.sattTrad(v, alla[1], { art: 'tall', hojd: 5 });
+  O.aterstall(v, O.tillampaTrad(alla, v).trad[1]);
+  assert.deepStrictEqual(v, {});
+  // ett eget träd utan ursprung ändras inte
+  O.nyttTrad(v, 50, 50);
+  assert.strictEqual(O.aterstall(v, O.tillampaTrad(alla, v).trad[2]), false);
+}
 console.log('objektval: ok');

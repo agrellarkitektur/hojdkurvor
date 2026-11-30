@@ -11,7 +11,10 @@
  *   huvudbyggnad  true ritar krysset över kroppen, som på en situationsplan
  *   kalla         Lantmäteriets objektidentitet när kroppen är tagen ur en befintlig byggnad; huset
  *                 ersätts då av kroppen i 3D-vyn och analyserna
- *   entre         { sida, t, namn }: entrépilen på fotavtryckets sida (index) och läget längs den (0–1); namn
+ *   entre         [{ sida, t, namn, l, b, d }] eller null (0.16.8: flera entréer; förut ett objekt, som läses som
+ *                 en lista med en): entrépilen på fotavtryckets sida (index) och läget längs den (0–1); namn;
+ *                 l, b, d = pilens längd, bredd och avstånd från fasaden i mm på papperet (bara när de inte är
+ *                 standard, ENTRE_PIL)
  *                 (0.16.7, valfritt) skrivs vid pilen
  * golv är färdigt golv (FG) i RH 2000. Taksprång ritas inte: situationsplanen visar fasadlivet.
  *
@@ -95,10 +98,9 @@
     v.huvudbyggnad = !!v.huvudbyggnad;
     if (Array.isArray(v.fotavtryck) && area(v.fotavtryck) < 0) v.fotavtryck = v.fotavtryck.slice().reverse();
     if (v.kalla == null || v.kalla === '') v.kalla = null; else v.kalla = String(v.kalla);
-    const e = v.entre;
-    v.entre = e && Number.isInteger(e.sida) && e.sida >= 0 && e.sida < (v.fotavtryck || []).length && e.t >= 0 && e.t <= 1 ? { sida: e.sida, t: e.t } : null;
-    // entréns namn (0.16.7), till exempel Huvudentré eller Varumottag
-    if (v.entre && e.namn && typeof e.namn === 'string' && e.namn.trim()) v.entre.namn = e.namn.trim().slice(0, 40);
+    // entréerna (0.16.8: flera; ett objekt från en äldre version blir en lista med en)
+    const ee = entreer(v).map(e => normEntre(e, (v.fotavtryck || []).length)).filter(Boolean);
+    v.entre = ee.length ? ee : null;
     // takanslutningen (0.16.1): [bak, fram] i meter, bara när något är utdraget
     const d = v.takutdrag;
     if (Array.isArray(d) && d.length === 2 && d.every(x => typeof x === 'number' && x >= 0 && x <= 100) && (d[0] > 0 || d[1] > 0)) v.takutdrag = d.map(x => avrunda(x, 3));
@@ -276,25 +278,52 @@
   /** Lantmäteriets id för husen som ersatts av en kropp. */
   const ersatta = volymer => new Set((volymer || []).filter(v => v.kalla != null && v.kalla !== '').map(v => String(v.kalla)));
 
-  /** Entrépilens läge och riktning ut från fasaden: { p, n } eller null. */
-  function entrePunkt(v) {
-    const e = v.entre, f = v.fotavtryck;
+  /** Entrépilens standardmått i mm på papperet (0.16.8): längd, bredd och avstånd från fasaden. */
+  const ENTRE_PIL = { l: 3.9, b: 3.6, d: 0.6 };
+  /** Entréerna som lista, också från en äldre version där entre var ett objekt (0.16.8). */
+  const entreer = v => (!v || !v.entre ? [] : Array.isArray(v.entre) ? v.entre : [v.entre]);
+  /** En entré med rimliga värden, eller null. n = antalet sidor. */
+  function normEntre(e, n) {
+    if (!e || !Number.isInteger(e.sida) || e.sida < 0 || e.sida >= n || !(e.t >= 0 && e.t <= 1)) return null;
+    const ut = { sida: e.sida, t: e.t };
+    // entréns namn (0.16.7), till exempel Huvudentré eller Varumottag
+    if (typeof e.namn === 'string' && e.namn.trim()) ut.namn = e.namn.trim().slice(0, 40);
+    // pilens form och avstånd från fasaden (0.16.8, FE)
+    if (e.l >= 0.5 && e.l <= 30 && Math.abs(e.l - ENTRE_PIL.l) > 1e-6) ut.l = avrunda(e.l, 2);
+    if (e.b >= 0.5 && e.b <= 30 && Math.abs(e.b - ENTRE_PIL.b) > 1e-6) ut.b = avrunda(e.b, 2);
+    if (e.d >= 0 && e.d <= 30 && Math.abs(e.d - ENTRE_PIL.d) > 1e-6) ut.d = avrunda(e.d, 2);
+    return ut;
+  }
+  /** Pilens mått i mm för entrén e: { l, b, d }. */
+  const entrePil = e => ({ l: (e && e.l) || ENTRE_PIL.l, b: (e && e.b) || ENTRE_PIL.b, d: e && e.d != null ? e.d : ENTRE_PIL.d });
+  /** Entrépilens läge och riktning ut från fasaden för entré nummer i: { p, n, e, i } eller null. */
+  function entrePunkt(v, i = 0) {
+    const e = entreer(v)[i], f = v.fotavtryck;
     if (!e || !f || e.sida >= f.length) return null;
     const a = f[e.sida], b = f[(e.sida + 1) % f.length], u = norm(sub(b, a));
     const n = area(f) >= 0 ? [u[1], -u[0]] : [-u[1], u[0]];
-    return { p: add(a, mul(sub(b, a), e.t)), n };
+    return { p: add(a, mul(sub(b, a), e.t)), n, e, i };
   }
-  /** Lägger entrén på den sida i det nya fotavtrycket som ligger närmast den gamla punkten. */
-  function flyttaEntre(v, gammal) {
-    if (!gammal) { v.entre = null; return v; }
-    const f = v.fotavtryck, namn = v.entre && v.entre.namn;
-    let bast = null;
-    for (let i = 0; i < f.length; i++) {
-      const a = f[i], b = f[(i + 1) % f.length], r = fot(gammal.p, a, b), t = Math.max(0, Math.min(1, r.t));
-      const q = add(a, mul(sub(b, a), t)), d = len(sub(q, gammal.p));
-      if (!bast || d < bast.d - 1e-6) bast = { d, sida: i, t: avrunda(t, 4) };
+  /** Alla entréers punkter (entrePunkt för var och en). */
+  const entrePunkter = v => entreer(v).map((_, i) => entrePunkt(v, i)).filter(Boolean);
+  /**
+   * Lägger entréerna på den sida i det nya fotavtrycket som ligger närmast de gamla punkterna. gamla = en
+   * lista från entrePunkter (eller en enda punkt, som förut); namn, form och avstånd följer med.
+   */
+  function flyttaEntre(v, gamla) {
+    const lista = !gamla ? [] : Array.isArray(gamla) ? gamla : [gamla];
+    const f = v.fotavtryck, ut = [];
+    for (const g of lista) {
+      if (!g) continue;
+      let bast = null;
+      for (let i = 0; i < f.length; i++) {
+        const a = f[i], b = f[(i + 1) % f.length], r = fot(g.p, a, b), t = Math.max(0, Math.min(1, r.t));
+        const q = add(a, mul(sub(b, a), t)), d = len(sub(q, g.p));
+        if (!bast || d < bast.d - 1e-6) bast = { d, sida: i, t: avrunda(t, 4) };
+      }
+      if (bast) ut.push(Object.assign({}, g.e || {}, { sida: bast.sida, t: bast.t }));
     }
-    v.entre = bast ? Object.assign({ sida: bast.sida, t: bast.t }, namn ? { namn } : {}) : null;
+    v.entre = ut.length ? ut : null;
     return v;
   }
   /**
@@ -303,10 +332,10 @@
    * närmast där den var.
    */
   function andra(v, fn, sok = false) {
-    const e = sok ? entrePunkt(v) : null;
+    const e = sok ? entrePunkter(v) : null;
     fn(v);
-    if (e) flyttaEntre(v, e);
-    else if (v.entre && v.entre.sida >= v.fotavtryck.length) v.entre = null;
+    if (e && e.length) flyttaEntre(v, e);
+    else if (v.entre) { const ee = entreer(v).filter(x => x.sida < v.fotavtryck.length); v.entre = ee.length ? ee : null; }
     return v;
   }
 
@@ -345,7 +374,7 @@
   /** Nytt fotavtryck (hörnlistan, ett draget hörn): kroppen blir en polygon. */
   function satFotavtryck(v, pts) {
     if (V3.nyForm(v)) return v;
-    const e = entrePunkt(v), lankar = v.primitiv ? (v.primitiv.lankar || []).slice() : [];
+    const e = entrePunkter(v), lankar = v.primitiv ? (v.primitiv.lankar || []).slice() : [];
     const nock = v.nockriktning;
     v.fotavtryck = moturs(rensa(pts)).map(p => [avrunda(p[0]), avrunda(p[1])]);
     v.primitiv = null;
@@ -429,13 +458,29 @@
     }, true);
   }
   /** Flyttar kroppen (dx, dy). Länkade kroppar (kedjan i 3D-vyn) följer med. */
+  /**
+   * Gruppen och tillbyggnaderna som är dockade mot den (0.16.8): en tillbyggnad som ligger an mot en kropp i
+   * gruppen följer med när den flyttas eller vrids, också tillbyggnader på tillbyggnader. Låsta följer inte med.
+   */
+  function medDockade(volymer, grupp) {
+    const ut = new Set(grupp);
+    for (let andring = true; andring;) {
+      andring = false;
+      const i = (volymer || []).filter(v => ut.has(v.id));
+      for (const v of volymer || []) {
+        if (ut.has(v.id) || status(v) !== 'tillbyggnad' || v.last || !v.fotavtryck) continue;
+        if (fogsidor(v, i).size) { for (const x of V3.komponent(volymer, v.id)) ut.add(x); andring = true; }
+      }
+    }
+    return ut;
+  }
   function flytta(volymer, id, dx, dy) {
-    const grupp = V3.komponent(volymer, id);
+    const grupp = medDockade(volymer, V3.komponent(volymer, id));
     volymer.filter(v => grupp.has(v.id)).forEach(v => andra(v, () => V3.flytta(v, dx, dy)));
   }
   /** Vrider kroppen (och länkade) grader moturs kring punkten c. */
   function vrid(volymer, id, grader, c) {
-    const grupp = V3.komponent(volymer, id);
+    const grupp = medDockade(volymer, V3.komponent(volymer, id));
     volymer.filter(v => grupp.has(v.id)).forEach(v => andra(v, () => V3.vrid(v, grader, c[0], c[1])));
   }
 
@@ -887,7 +932,7 @@
 
   return {
     STATUS, SLAG, slag, satSlag, planmarke, for3d, gavlar, anslutTak, status, normalisera, forAnalys, ersatta, area, moturs, rensa, sidor, arRektangel, vinkel,
-    entrePunkt, flyttaEntre, andra, nyRektangel, nyPolygon, franHus, satFotavtryck, satHorn, korsarSig, byaMedHus, satTakform, nockVal, satNock, flytta, vrid,
+    medDockade, entrePunkt, entrePunkter, entreer, entrePil, ENTRE_PIL, flyttaEntre, andra, nyRektangel, nyPolygon, franHus, satFotavtryck, satHorn, korsarSig, byaMedHus, satTakform, nockVal, satNock, flytta, vrid,
     tal, tolka, strackor, gransmatt, relativaMatt, fogsidor, anliggande, yttermattSidor, hojdText, fgText, bya,
     inuti, union, unionArea, horIhop, skal,
     klippLinje, rivsKryss, dockning, mattMot, beskrivning,

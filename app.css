@@ -363,6 +363,7 @@ h3.grupp { margin: 22px 0 6px; padding-top: 14px; border-top: 1px solid var(--ru
 .status p.status-kopiera { margin-top: 6px; }
 .status-kopiera .lank-knapp { font-size: 12px; padding: 2px 0; }
 .skapa-hjalp { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
+.skapa-avbryt { width: 100%; margin-top: 6px; }
 .matare { height: 3px; background: var(--rule); margin-top: 14px; overflow: hidden; }
 #matare-fyll { height: 100%; width: 0; background: var(--brand); transition: width .3s; }
 .sammanfattning { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 16px 0; font-size: 13px; }
@@ -695,10 +696,10 @@ body.vy3d-oppen { overflow: hidden; }
 .pv-u-egen { stroke-width: 1.8; }
 .pv-u-dolt { fill: none; stroke-dasharray: 3 3; opacity: .6; }
 .pv-textbak { fill: var(--pv-papper); stroke: none; opacity: .92; pointer-events: none; }
-.pv-koordnr { fill: var(--pv-vald); font-weight: 700; pointer-events: none; paint-order: stroke; stroke: var(--pv-papper); stroke-width: 3px; stroke-linejoin: round; }
+.pv-koordnr { fill: var(--pv-vald); font-weight: 700; pointer-events: none; }
 .pv-ledare { stroke: var(--pv-ink); stroke-width: 1; }
 .pv-ledarpil { fill: var(--pv-ink); cursor: move; }
-.pv-ledartext { fill: var(--pv-ink); cursor: pointer; paint-order: stroke; stroke: var(--pv-papper); stroke-width: 3px; stroke-linejoin: round; }
+.pv-ledartext { fill: var(--pv-ink); cursor: pointer; }
 .pv-ledartext:hover { fill: var(--pv-hjalp); }
 .pv-anslut { margin: 4px 0 0; padding: 6px 8px 8px; border: 1px solid var(--rule); display: flex; flex-direction: column; gap: 6px; }
 .pv-anslut legend { padding: 0 4px; font-family: var(--mono); font-size: 11px; color: var(--panel-muted); }
@@ -735,13 +736,12 @@ body.vy3d-oppen { overflow: hidden; }
 .pv-skraff-bg { fill: var(--pv-papper); }
 .pv-skraff-linje { stroke: var(--pv-ink); stroke-width: 1; }
 .pv-huvudkryss { stroke: var(--pv-ink); stroke-width: 1; }
-.pv-etikett { fill: var(--pv-ink); pointer-events: none; paint-order: stroke; stroke: var(--pv-papper); stroke-width: .22em; stroke-linejoin: round; }
-.pv-mattext, .pv-gmattext, .pv-koord { paint-order: stroke; stroke: var(--pv-papper); stroke-width: .22em; stroke-linejoin: round; }
+.pv-etikett { fill: var(--pv-ink); pointer-events: none; }
 .pv-fet { font-weight: 600; }
 .pv-entre, .pv-etikettpil { fill: var(--pv-ink); }
 .pv-entre-vald { fill: var(--pv-hjalp); }
 .pv-entregrepp { fill: transparent; stroke: none; cursor: move; }
-.pv-entrenamn { fill: var(--pv-ink); font-weight: 600; pointer-events: none; paint-order: stroke; stroke: var(--pv-papper); stroke-width: .22em; stroke-linejoin: round; }
+.pv-entrenamn { fill: var(--pv-ink); font-weight: 600; pointer-events: none; }
 .pv-tillf .pv-matt { stroke: var(--pv-hjalp); }
 .pv-tillf .pv-mattext { fill: var(--pv-hjalp); pointer-events: none; }
 .pv-koord { fill: var(--pv-ink); pointer-events: none; }
@@ -771,7 +771,7 @@ body.vy3d-oppen { overflow: hidden; }
 .pv-sm-knappar .knapp[aria-pressed="true"] { border-color: var(--pv-vald); color: var(--pv-vald); font-weight: 600; }
 .pv-sm-falt { display: flex; gap: 8px; margin-bottom: 6px; }
 .pv-sm-falt label { display: flex; flex-direction: column; gap: 2px; font: 11px var(--mono); color: var(--panel-muted); }
-.pv-sm-falt input { width: 80px; height: 26px; padding: 0 6px; border: 1px solid var(--rule); border-radius: 3px; background: var(--bg); color: var(--ink); font: 13px var(--mono); }
+.pv-sm-falt input, .pv-sm-falt select { width: 80px; height: 26px; padding: 0 6px; border: 1px solid var(--rule); border-radius: 3px; background: var(--bg); color: var(--ink); font: 13px var(--mono); }
 .pv-sm-not { margin: 6px 0 0; font-size: 11px; line-height: 1.4; color: var(--panel-muted); }
 .pv-spoke { fill: color-mix(in srgb, var(--pv-hjalp) 10%, transparent); stroke: var(--pv-hjalp); stroke-width: 1.4; stroke-dasharray: 5 3; pointer-events: none; }
 .pv-opband { stroke: var(--pv-hjalp); stroke-width: 1.2; stroke-dasharray: 4 3; pointer-events: none; }

@@ -40,6 +40,8 @@
     if (e.hojd > 0.5 && e.hojd < 80) ut.hojd = Math.round(e.hojd * 10) / 10;
     if (e.krona > 0.3 && e.krona < 40) ut.krona = Math.round(e.krona * 10) / 10;
     if (ARTER.includes(e.art)) ut.art = e.art;
+    // ett eget träd som är flyttat från ett träd ur laserdatan minns var det stod (0.16.8, FA)
+    if (ut.ny && typeof e.fran === 'string' && /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(e.fran)) ut.fran = e.fran;
     return ut;
   }
 
@@ -68,6 +70,7 @@
       const e = rensaTrad(q.v);
       if (!e.ny) continue;
       const n = { x: q.x, y: q.y, hojd: e.hojd || NY.hojd, krona: e.krona || NY.krona, art: e.art || NY.art, ny: true, andrat: true };
+      if (e.fran) n.fran = e.fran;
       n.ra = { hojd: n.hojd, krona: n.krona };
       if (e.dolt) { n.dolt = true; dolda.push(n); if (medDolda) trad.push(n); } else trad.push(n);
     }
@@ -88,6 +91,23 @@
     return val;
   }
 
+  /**
+   * Tillbaka till laserdatan (0.16.8, FA): ett träd ur laserdatan blir som det var (läge, form och art), och ett
+   * eget träd som är flyttat från ett träd ur laserdatan tas bort och originalet visas igen. Ett eget träd som
+   * inte kommer från laserdatan ändras inte (falskt). Ändrar val; ger sant om något ändrades.
+   */
+  function aterstall(val, t) {
+    if (!t) return false;
+    if (t.ny) {
+      if (!t.fran) return false;
+      sattTrad(val, t, {}, { taBort: true });
+      const [x, y] = t.fran.split(',').map(Number);
+      sattTrad(val, { x, y }, {}, { taBort: true });
+      return true;
+    }
+    sattTrad(val, t, {}, { taBort: true });
+    return true;
+  }
   /** Lägger till ett eget träd i (x, y) (0.16.1). Ändrar val och returnerar det. */
   function nyttTrad(val, x, y, e = {}) {
     val[tradNyckel({ x, y })] = rensaTrad(Object.assign({}, NY, e, { ny: true }));
@@ -143,5 +163,5 @@
     return ut;
   }
 
-  return { tradNyckel, tillampaTrad, valFor, sattTrad, nyttTrad, NY, rensaTrad, tillampaHus, skarBort, ARTER, NARA };
+  return { tradNyckel, aterstall, tillampaTrad, valFor, sattTrad, nyttTrad, NY, rensaTrad, tillampaHus, skarBort, ARTER, NARA };
 }));

@@ -345,6 +345,54 @@
   }
 
   // ------------------------------------------------------------------
+  // Träden (0.16.8): kronor som släpper igenom en del av solen
+  // ------------------------------------------------------------------
+  /**
+   * Antagandena för träden, per art: kronans underkant som andel av höjden, och hur mycket sol som går rakt
+   * igenom kronans mitt (genomsläpp, 0–1) med och utan löv. Lövträd och björk är utan löv november–april.
+   * Kronan är en ellipsoid med trädets kronbredd och höjd från underkanten till toppen; genom en del av kronan
+   * går solen enligt Beer–Lambert, exp(−k · sträckan), med k så att sträckan genom mitten (kronbredden) ger
+   * genomsläppet.
+   */
+  const TRADANTAGANDEN = {
+    lov: { namn: 'lövträd', under: 0.35, med: 0.2, utan: 0.6 },
+    bjork: { namn: 'björk', under: 0.4, med: 0.3, utan: 0.7 },
+    gran: { namn: 'gran', under: 0.1, med: 0.1, utan: 0.1 },
+    tall: { namn: 'tall', under: 0.55, med: 0.25, utan: 0.25 },
+  };
+  const LOVLOSA = new Set([11, 12, 1, 2, 3, 4]);
+  /** Antagandena som text, för bladet och info-filen. */
+  function tradText() {
+    const pr = v => Math.round(v * 100) + ' %';
+    return 'Träden är kronor (ellipsoider) med trädets kronbredd, från ' + Object.values(TRADANTAGANDEN).map(a => `${pr(a.under)} av höjden (${a.namn})`).join(', ')
+      + ' upp till toppen. Rakt genom kronans mitt går ' + Object.values(TRADANTAGANDEN).map(a => a.med === a.utan ? `${pr(a.med)} (${a.namn})` : `${pr(a.med)} med löv och ${pr(a.utan)} utan (${a.namn}, utan löv november–april)`).join(', ')
+      + ' av solen; genom kanten mer. Höjd, kronbredd och art är de som står i 3D-vyn och planvyn för varje träd.';
+  }
+  /** Träd { x, y, zMark, hojd, krona, art } som kronor för berakna (o.trad). */
+  function tradKronor(trad) {
+    const ut = [];
+    for (const t of trad || []) {
+      if (!(t.hojd > 1) || !(t.krona > 0.3) || !(t.zMark === t.zMark)) continue;
+      const a = TRADANTAGANDEN[t.art] || TRADANTAGANDEN.lov, zb = t.zMark + t.hojd * a.under, zt = t.zMark + t.hojd, r = t.krona / 2;
+      ut.push({ x: t.x, y: t.y, zc: (zb + zt) / 2, r, hz: Math.max(0.3, (zt - zb) / 2), kMed: -Math.log(a.med) / t.krona, kUtan: -Math.log(a.utan) / t.krona, art: t.art || 'lov' });
+    }
+    return ut;
+  }
+  /** Sträckan (m) som strålen från p i riktningen u (enhetsvektor) går genom kronan c, eller 0. */
+  function stracka(p, u, c) {
+    // skalar höjden så att ellipsoiden blir ett klot med radien r
+    const sk = c.r / c.hz, ox = p.x - c.x, oy = p.y - c.y, oz = (p.z - c.zc) * sk, ux = u[0], uy = u[1], uz = u[2] * sk;
+    const A = ux * ux + uy * uy + uz * uz, B = 2 * (ox * ux + oy * uy + oz * uz), C = ox * ox + oy * oy + oz * oz - c.r * c.r;
+    const D = B * B - 4 * A * C;
+    if (D <= 0) return 0;
+    const q = Math.sqrt(D), t1 = (-B - q) / (2 * A), t2 = (-B + q) / (2 * A);
+    if (t2 <= 0) return 0;
+    const dt = t2 - Math.max(0, t1);
+    // tillbaka till verklig längd: parametern t går längs u, som har längden 1 i verkliga koordinater
+    return dt > 0 ? dt : 0;
+  }
+
+  // ------------------------------------------------------------------
   // Beräkningen
   // ------------------------------------------------------------------
   /**
@@ -385,6 +433,12 @@
     const matris = grupper.map(() => new Float32Array(dl.length * 24));
     const fMom = new Float64Array(nf), gMom = new Float64Array(ng);
     const fArea = fasader.map(f => f.area), gArea = grupper.map(g => g.area);
+    // med träden (0.16.8): samma beräkning där kronorna släpper igenom en del av den direkta solen
+    const kronor = o.trad && o.trad.length ? o.trad : null;
+    const summaM = kronor ? new Float32Array(n) : null, toppM = kronor ? new Float32Array(n) : null;
+    const dirT = new Float64Array(nf), fSumM = new Float64Array(nf), gMomM = new Float64Array(ng), gToppM = new Float64Array(ng);
+    // kronorna framför varje punkt inom 100 m
+    const nara = kronor ? pts.map(p => kronor.filter(c => { const dx = c.x - p.x, dy = c.y - p.y; return dx * dx + dy * dy < 1e4 && dx * p.nx + dy * p.ny > -c.r; })) : null;
     dl.forEach((d, di) => {
       for (let hh = 0; hh < 24; hh++) {
         const ms = Sol.lokalTillMs(o.ar, d.man, d.dag, hh, 30);
@@ -393,7 +447,8 @@
         const kh = klarHimmel(pos.h, d.nr, { linke });
         const fj = fjarrVid(o.fjarr, pos.az), azRut = pos.az - konv;
         const raknas = iTid[hh];
-        fMom.fill(0); gMom.fill(0);
+        fMom.fill(0); gMom.fill(0); if (kronor) gMomM.fill(0);
+        const lovlos = LOVLOSA.has(d.man), sa = azRut * RAD, ch = Math.cos(pos.h * RAD), u = [Math.sin(sa) * ch, Math.cos(sa) * ch, Math.sin(pos.h * RAD)];
         for (let k = 0; k < n; k++) {
           const p = pts[k], phi = vinkel(azRut - p.azRut);
           let belystA = false, belystV = false, belystE = false;
@@ -406,15 +461,23 @@
           const s = { h: pos.h, phi, dni: kh.dni, dhi: kh.dhi, e0: kh.e0 };
           const I = motFasad(s, p.sedd, belystA, albedo);
           fMom[p.f] += I.summa * p.a;
+          // genom kronorna: andelen av solen som når punkten
+          let tau = 1, Im = I.summa;
+          if (kronor) {
+            if (belystA) for (const c of nara[k]) { const L = stracka(p, u, c); if (L > 0) tau *= Math.exp(-(lovlos && (c.art === 'lov' || c.art === 'bjork') ? c.kUtan : c.kMed) * L); }
+            if (tau < 1) { const Iu = motFasad(s, p.sedd, false, albedo).summa; Im = Iu + (I.summa - Iu) * tau; }
+            gMomM[fGrupp[p.f]] += Im * p.a;
+          }
           if (raknas) {
             summa[k] += I.summa / 1000;
             if (I.summa > topp[k]) topp[k] = I.summa;
+            if (kronor) { summaM[k] += Im / 1000; if (Im > toppM[k]) toppM[k] = Im; fSumM[p.f] += Im * p.a / fArea[p.f] / 1000; }
             const cosT = Math.cos(pos.h * RAD) * Math.cos(phi * RAD);
             if (cosT > 0) {
               const dir = kh.dni * cosT * p.a / 1000;
               if (belystE) dirE[p.f] += dir;
               if (belystV) dirV[p.f] += dir;
-              if (belystA) dirA[p.f] += dir;
+              if (belystA) { dirA[p.f] += dir; dirT[p.f] += dir * tau; }
             }
           }
         }
@@ -424,6 +487,7 @@
           const m = gMom[g] / gArea[g];
           matris[g][t] = m;
           if (raknas && m > gTopp[g]) { gTopp[g] = m; gNar[g] = t; }
+          if (kronor && raknas) { const mm = gMomM[g] / gArea[g]; if (mm > gToppM[g]) gToppM[g] = mm; }
         }
         if (raknas) for (let f = 0; f < nf; f++) {
           const m = fMom[f] / fArea[f];
@@ -440,20 +504,22 @@
       if (topp[k] > fLokal[f]) fLokal[f] = topp[k];
       if (topp[k] > gLokal[fGrupp[f]]) gLokal[fGrupp[f]] = topp[k];
     }
-    const fasadUt = fasader.map((f, i) => Object.assign({}, f, { summa: fSum[i], lokal: fLokal[i], samtidig: fTopp[i], nar: nar(fNar[i]) }));
+    const fasadUt = fasader.map((f, i) => Object.assign({}, f, { summa: fSum[i], lokal: fLokal[i], samtidig: fTopp[i], nar: nar(fNar[i]), summaMed: kronor ? fSumM[i] : null }));
     const gruppUt = grupper.map((g, gi) => {
-      let sum = 0, e = 0, v = 0, a = 0;
-      fasader.forEach((f, i) => { if (fGrupp[i] === gi) { sum += fSum[i] * fArea[i]; e += dirE[i]; v += dirV[i]; a += dirA[i]; } });
+      let sum = 0, e = 0, v = 0, a = 0, sumM = 0, tr = 0;
+      fasader.forEach((f, i) => { if (fGrupp[i] === gi) { sum += fSum[i] * fArea[i]; e += dirE[i]; v += dirV[i]; a += dirA[i]; sumM += fSumM[i] * fArea[i]; tr += dirT[i]; } });
       const vd = gNar[gi] < 0 ? -1 : Math.floor(gNar[gi] / 24);
       return Object.assign(g, {
         summa: sum / g.area, lokal: gLokal[gi], samtidig: gTopp[gi], nar: nar(gNar[gi]), varstaDag: vd,
         dygn: vd < 0 ? new Float32Array(24) : matris[gi].slice(vd * 24, vd * 24 + 24), matris: matris[gi],
         direkt: { egen: e / g.area, vol: v / g.area, alla: a / g.area },
         skuggning: { volymer: e > 0 ? 1 - v / e : 0, omgivning: v > 0 ? 1 - a / v : 0 },
+        // med träden (0.16.8): summan och den samtidiga toppen, och hur mycket av den direkta solen träden tar
+        medTrad: kronor ? { summa: sumM / g.area, samtidig: gToppM[gi], skuggning: a > 0 ? 1 - tr / a : 0 } : null,
       });
     });
     gruppUt.sort((p, q) => p.volym - q.volym || STRECK.indexOf(p.streck) - STRECK.indexOf(q.streck));
-    return { dagar: dl, timmar: tim, period, tid, ar: o.ar, punkt: { summa, topp }, fasader: fasadUt, grupper: gruppUt };
+    return { dagar: dl, timmar: tim, period, tid, ar: o.ar, punkt: { summa, topp, summaMed: summaM, toppMed: toppM }, fasader: fasadUt, grupper: gruppUt, trad: kronor ? kronor.length : 0 };
   }
 
   /**
@@ -494,6 +560,6 @@
   return {
     PERIODER, TIDER, SKALA, skala, STRECK, STRECK_NAMN, ALBEDO, LINKE,
     vaderstreck, klarHimmel, motFasad, punkter, hinderraster, rensaUnderKroppar, horisonter, seddHimmel,
-    horVid, dagar, berakna, analys, tillPaket, farg,
+    horVid, dagar, berakna, analys, tillPaket, farg, inuti: (f, x, y) => V3.inuti(f, x, y), TRADANTAGANDEN, tradKronor, tradText, stracka,
   };
 }));

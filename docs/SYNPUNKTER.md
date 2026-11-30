@@ -7,7 +7,7 @@ går att hänvisa till. Nya punkter får nästa lediga nummer och läggs i
 den version där de ska byggas. En punkt som är klar stryks och nämns i
 CHANGELOG.md; numret används inte igen.
 
-Senast använda nummer: **FF**.
+Senast använda nummer: **FS**.
 
 ## Inkorg
 
@@ -21,21 +21,28 @@ planvyns verktyg, smartmenyn, låsen och situationsplanen. Det mesta annat är b
 tills tjänsten har använts mer; det står under *Bra att testa vid tillfälle*. En punkt kan flyttas mellan
 rubrikerna när det visar sig att den behövs (eller inte).
 
-### 0.16.7
+### 0.16.8
 
-Svar på testet 30 november av 0.16.6 (ES–EZ) och de äldre punkterna (EO, EG, DB, CÖ, CG). Synpunkterna står ordagrant under *Inarbetat ur inkorgen*.
+Svar på testet 30 november av 0.16.7 (EÄ, FA, FB, FE, FF) och ägarens övriga synpunkter samma dag. Synpunkterna står ordagrant under *Inarbetat ur inkorgen*.
 
-- **EÄ** Strandskyddet (efter ES): gör en platsanalys med Skydd vid Vättern med Marktäcke urkryssat, gärna där Huskvarnaån rinner ut. Ligger 100- och 300-metersgränserna bara på land, inte ute i sjön? Försvinner strandlinjen mitt i ån (OpenStreetMaps mittlinje), medan åns strandlinjer finns kvar? Prova också med utsnittets mitt ute i sjön. Står det i info-filen att en mittlinje inte räknas?
-- **EÖ** Måtten (efter EX och EY): ta tag i en måttlinje (inte siffran) och dra den längre ut. Hoppar den inte när du tar tag? Dra den mot ett annat mått åt samma håll: snäpper den till samma liv, så att måtten bildar en kedja? Ligger det kvar efter omladdning och på PDF:en?
-- **FA** Träden (efter EZ): med Välj, dra ett träd till ett nytt läge. Står det kvar där, och är det gamla (ur laserdatan) dolt? Lägg till ett träd med Träd (G) och öppna 3D-vyn: syns båda träden där? Välj Skapa: kommer de med i skuggorna och i `trad/`-filerna med rätt markhöjd?
-- **FB** Sol på fasaderna i platsanalysen (efter CG): rita ett hus och en lägre tillbyggnad mot det, kryssa i platsanalysbladet med SOL och Sol på fasaderna, och skapa. Har platsanalysen ett blad *Sol på fasaderna* med 3D, nyckelplan och tabell, och en rad i sammanställningen? Är husets vägg bakom tillbyggnaden utan färg i nyckelplanen, och har tillbyggnadens vägg mot huset inget nummer? Räknas väggen ovanför tillbyggnadens tak (den syns i 3D)?
-- **FE** Entrépilen: lägg en entré, markera pilen och dra den längs fasaden. Följer den fasaden, snäpper den till mitten, och syns måtten till fasadens ändar medan den är markerad? Klicka på pilen och skriv *Huvudentré*: står namnet vid pilen i planen, på PDF:en och i DXF:en? Flytta byggnaden eller vrid den: följer entrén och namnet med?
-- **FF** Koordinatkryss (DR): gör situationsplanen som PDF och DXF i 1:400 och 1:500. Är kryssen lagom täta och värdena längs ramen läsbara? Ligger kryssen på jämna värden i rätt koordinatsystem i DXF:en (lagret `SITPLAN_KOORDINATKRYSS`)? Finns `koordinater/…_koordinatkryss_sweref.dxf` och `_lokal.dxf` i zip-filen, och hamnar den lokala rätt i Archicad med egen nollpunkt och vridning?
+- **FG** Strandskyddet och de sparade svaren (efter EÄ): gör en platsanalys med Skydd vid Vättern, ladda om sidan och välj Uppdatera. Kommer strandskyddet direkt, och står det i loggen (Kopiera status och logg) att svar från OpenStreetMap och myndigheterna fanns sparade? Går det att skapa också när Overpass är nere, så länge samma utsnitt är sparat?
+- **FH** Entréerna (efter FE): lägg två entréer på samma byggnad, på olika fasader. Klicka på den ena och ändra längd, bredd och avstånd från fasaden. Står namnen längs fasaden med toppen mot fasaden, i planen, på PDF:en och i DXF:en? Följer båda med när byggnaden flyttas och vrids? Se också frågan om upp och ned-text under *Version inte bestämd* (FS).
+- **FI** Koordinatkryssen (efter FF): gör situationsplanen som PDF. Ligger kryssen överst, över skyddad natur, byggnader och vägar? Är alla streck längs ramen svarta, och värdena utan vit kontur? 50 m mellan kryssen, och fungerar ett eget avstånd under Visa?
+- **FJ** Sol på fasaderna med träd: plantera några träd framför en fasad och skapa med Sol på fasaderna och platsanalysbladet. Har platsanalysen en kolumn *Med träd* med lägre summa för den fasaden, och fasadkorten en rad Med träd? Är antagandena (kronans form, höjd och genomsläpp) begripliga och rimliga? Syns båda 3D-vyerna, är taken tydliga mot bakgrunden, och skär tillbyggnaden inte längre in i taket (FB)?
+- **FK** Träden (efter FA): välj art på ett träd i planvyn. Dra ett träd ur laserdatan till ett nytt läge, klicka på det och välj *Ur laserdatan*: står trädet där det stod, med laserdatans höjd, krona och art? Står ett eget träd som *Eget träd* i 3D-vyn?
+- **FL** Dockad tillbyggnad: dra huset, eller flytta och vrid det med Flytta och Rotera. Följer tillbyggnaden med? Dra tillbyggnaden: står huset kvar?
 
 ## Bra att testa vid tillfälle
 
 Bekvämlighet, utseende, mobilen och sådant som inte ger fel underlag. Grupperat efter den version där
 testbehovet uppstod.
+
+### 0.16.8
+
+- **FM** Avbryt: välj Skapa och sedan Avbryt medan det hämtas. Stannar körningen inom några sekunder, och finns det förra underlaget kvar?
+- **FN** Uppdatera: ladda om sidan utan att ändra utsnittet. Säger knappen Uppdatera, med raden om vad som finns sparat?
+- **FO** Texterna utan vit kontur: är något svårläst på situationsplanen, i planvyn eller i Skriv ut i skala? Höjdkurvornas siffror och texter över en bakgrundskarta har en vit ruta i stället.
+- **FP** Fasadernas nummer i 3D-vyn: zooma ut och in. Är numren lagom stora mot byggnaderna?
 
 ### 0.16.7
 
@@ -97,6 +104,9 @@ Rättelser efter testet 20 november av AJ–AÅ.
 - **BY** Ramen (efter AT): skapa några utsnitt efter varandra i samma fönster, med Punktmoln ikryssat. Går det fortfarande att dra i ramen? (Lassot ändrades igen i 0.14.4, se CB.)
 - **BZ** Lås och hämta inte igen (AY): välj *Lås området*. Försvinner handtagen och krysset, och flyttas området inte när du drar i kartan? Skapa, skissa en byggnad under 04 Skiss och välj *Uppdatera analyserna*: går det fort, och säger sammanfattningen att allt fanns? Ladda om sidan: är området fortfarande låst (underlaget i minnet är borta efter omladdning, så nästa Skapa hämtar igen)? Lås upp med samma knapp. Räcker det här, eller ska Skapa delas i Hämta underlag och Skapa analys på var sin flik som i AY?
 
+Klart vid testet 30 november av 0.16.7 (strukna, se CHANGELOG.md under 0.16.8): EÖ godkänd. EÄ, FA, FB, FE och FF
+ledde till ändringar (FG–FL).
+
 Klart vid testet 30 november (strukna, se CHANGELOG.md under 0.16.7): ET, EU, EV, EW, EO, EG, DB och CÖ godkända.
 ES, EX, EY och EZ ledde till ändringar (EÄ, EÖ, FA); CG till sammanfattningen i platsanalysen och de inbyggda
 väggarna (FB). DR ur inkorgen är byggd (FF).
@@ -130,6 +140,23 @@ bara det enklare flödet (markera, skicka till datorn, beställ), inte 3D-vyn.
 ## Inarbetat ur inkorgen
 
 Det som lämnades i inkorgen och byggdes direkt, så som det lämnades. Testas under *Att testa*.
+
+### 30 november 2026 → 0.16.8 (testet av 0.16.7)
+
+- **EÄ** ok första gången. Andra gången lyckades den dock inte hämta strandskydd alls (inte ens med reserv). Hur kommer det sig att den tjänsten är så instabil? Vägar osv kommer ju med och det är ju också OSM. Se bifogat. Tredje gången jag testade så funkade det igen. *Vattenfrågan är mycket tyngre än vägfrågan (en stor sjö som Vättern är en relation med hundratals vägar), och det är den som faller när Overpass är hårt belastad. Svaren från OpenStreetMap och myndigheternas tjänster sparas nu i webbläsaren i 30 dagar, så samma utsnitt behöver inte fråga igen (FG).*
+- **EÖ** ok. *Struken.*
+- **FA** Kunna välja art på trädet även i plan. i 3D-vyn står även egenskapade träd som "ur laserdatan" i egenskapspanelen. Kunna återställa träd till laserdatans version (placering, form, art) *Arten i planvyns smartmeny, Eget träd i 3D-vyn, och Ur laserdatan tar tillbaka ett flyttat träd (FK).*
+- **FB** I den sammanfattade platsanalysen vore det bra att se båda volymbilderna (från sydväst/nordost). Annars ser det rätt ok ut förutom att kontrasten mellan bakgrunden och takytorna är alldeles för låg. Det blev också nån slags grafikbugg i "från sydväst"-bilden så att det ser ut som att tillbyggnaden skär in i taket på huvudbyggnaden, se bifogat. *Båda vyerna, mörkare tak, väggarna i remsor och inbyggda väggar och bortvända takytor ritas inte (FJ).*
+- **FE** ok! Men bör vara möjligt att lägga till flera entreer. Namnet bör stå med samma vridning som pilen, parallellt med fasaden (så att toppen på pilen och toppen på texten har samma riktning). Vore bra om man kunde ändra form (höjd/bredd) och avstånd från fasad för respektive entrépil. *Flera entréer, namnet längs fasaden och längd, bredd och avstånd per pil (FH).*
+- **FF** Koordinatkryssen döljs av "skyddad natur"-lagret och hamnar bakom både byggnader och vägar. De ska ligga överst på ritningen. Alla strecken längs ritningsramen utom 1 blev vita (se bifogat). Ta bort vit outline från koordinattexten. 20 meter är för tätt. Ha 50 meter som standard men med möjlighet att välja eget avstånd. *Överst, svarta streck, ingen kontur, 50 m eller eget avstånd (FI).*
+- vore bra om det gick att avbryta en skapa underlag och platsanalys *Avbryt under Skapa (FM).*
+- står kvar en referens till cad-apa under skapa-knappen när man ändrat i underlaget, se bifogat *Borttagen, också ur hjälptexterna.*
+- Nu när jag skapade underlag/analyser igen (från analysfliken) med egna byggnader (en uppdatering egentligen) så fick jag vänta i 1,5 minut på strandskdydet. Strandskydd, vägar etc förändras ju inte om man inte flyttar utsnittet. Funktionen i alla flikar bör vara sådan att den bara uppdaterar om man inte har justerat utsnittet, inte bara på skiss-fliken. Fast nu tredje gången står det "uppdatera" på alla flikar och det gick mycket snabbare. Hade dock inte ändrat utsnitt eller liknande andra gången så det borde också varit "uppdatera" och inte skapa. *Hämtminnet fanns bara i fliken; efter en omladdning sa knappen Skapa och allt hämtades igen. Nu säger knappen Uppdatera när utsnittet är detsamma som det sparade resultatet, och vägar, vatten och skydd ligger sparade i webbläsaren (FG, FN).*
+- I 3D-fönstret blir siffrorna som markerar fasaderna för sol på fasad jättestora när man zoomar ut. Det vore kanske bättre om storleken på dem skalade med zoomen så att de har konstant storlek jämfört med geometrin. Se bifogat *1,6 m i modellen (FP).*
+- Jag planterade fyra bra skuggande träd framför söderfasaden men det gör ingen skillnad i fasadsolanalysen. Vore bra om det på något sätt gick att tillgodoräkna sig sådana smarta åtgärder i analysen. Kanske en version utan träd/vegetation/solskydd etc och en med sådana åtgärder. Det måste vara tydligt vilka antaganden som görs avseende exempelvis hur stor kronan är och på vilken höjd den sitter och hur tät den är. Det bör vara parametrar som man kan ställa in per träd så småningom. *Utan och med träd, med antagandena utskrivna (FJ). Parametrar per träd och solskydd: FQ och FR.*
+- En dockad tillbyggnad bör följa med om man flyttar byggnaden den är dockad mot *(FL)*
+- Generellt gillar jag inte den vita outlinen runt texten. Testa att ta bort den. Om det är nån text som har _grava_ kontrastproblem är det bättre att ha en vit ruta bakom hela texten istället. *Borttagen; vit ruta för höjdkurvornas siffror och texter över bakgrundskarta (FO). Kartan i appen har kvar sin kontur, eftersom den ligger över kartbilder.*
+- Jag har laddat upp HMK - Kartografi 2025, en handbok från lantmäteriet om hur kartor ska se ut, till projektets kontext. Kolla gärna igenom den och ge förslag på om det är nått i vår redovisning som bör ändras för att stämma bättre med deras standard. *Förslag i `forslag-hmk-kartografi.md` i claude.ai-projektet (FS).*
 
 ### 30 november 2026 → 0.16.7 (testet av 0.16.6)
 
@@ -355,6 +382,10 @@ AO (punkt och radie sparas i projektet) är klar och struken. Kvar, i planens or
 - **DS** Baskarteutdrag: många kommuner erbjuder gratis baskarteutdrag som PDF. Det vore fint om man kunde ladda upp en sådan PDF i sitt projekt, klicka i hur till exempel en kantstenslinje, ett staket eller en stödmur ser ut (tjocklek och färg), och få det som ett DXF-lager med rätt skala och placering. *Bygger på AM (inpassningen). Om PDF:en har vektorer kan linjerna med vald tjocklek och färg plockas ut direkt (pdf.js); en skannad PDF ger bara en bild att rita efter (AN).*
 
 ### Version inte bestämd
+
+- **FQ** Sol på fasaderna: parametrar per träd (kronans underkant, form och täthet) i 3D-vyn och planvyn, i stället för antagandena per art (ägarens önskan 30 november, *så småningom*).
+- **FR** Sol på fasaderna: solskydd och andra åtgärder (markiser, utkragningar, skärmtak framför fönster) i versionen med åtgärder, som träden i 0.16.8. Hänger ihop med pagodan (CW).
+- **FS** HMK – Kartografi 2025: förslag till ändringar i redovisningen (linjebredder, höjdkurvornas siffror mot uppförslutet, strandskyddets färger, kartdeklaration med datum och lägesosäkerhet, upp och ned-text för entréns namn på en norrfasad). Se `forslag-hmk-kartografi.md` i claude.ai-projektet. Ägaren väljer vad som ska göras.
 
 - **CZ** Användarskapad omgivning, etapp 2: fler byggformer (staplade kroppar, cylinder och månghörningar, kupol och klot, kon, pyramid och torn). Ska finnas innan biblioteket öppnas.
 - **CÅ** Användarskapad omgivning, etapp 3: biblioteket går att läsa (litet API på VPS:en, SQLite), ägaren lägger in de första landmärkena och valet i appen visar biblioteksmodeller. *Matchningen (beslut 27 november):* biblioteket sparar inget ur Lantmäteriets Byggnad, inte heller objektidentiteten. Modellen får en kontrollsumma av fotavtrycket på huset som pekades ut med *Ersätt* (hörnen i SWEREF 99 TM, avrundade, i fast ordning). Stämmer summan ersätts huset; annars matchning på överlapp (minst halva modellens och halva husets fotavtryck, flera hus under en modell går), och utan träff visas modellen ändå och markeras för översyn. Se `utredning-anvandarskapad-omgivning.md` i claude.ai-projektet.

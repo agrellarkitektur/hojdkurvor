@@ -293,12 +293,14 @@ prov('0.16.7: entréns namn vid pilen, i PDF-ritningen och DXF:en', () => {
   assert(/Huvudentré/.test(d) || /Huvudentr/.test(d), 'texten i DXF:en');
   // namnet följer med när kroppen normaliseras och när hörnen får ny ordning
   const k = K.normalisera(JSON.parse(JSON.stringify(v[0])));
-  assert.strictEqual(k.entre.namn, 'Huvudentré');
+  assert.strictEqual(k.entre[0].namn, 'Huvudentré');
 });
 
 prov('0.16.7 (DR): koordinatkryss med jämna intervall i DXF:en, och steget efter skalan', () => {
-  assert.strictEqual(S.kryssSteg(1000 / 400), 20, '1:400: var 20:e meter (50 mm)');
-  assert.strictEqual(S.kryssSteg(1000 / 1000), 50);
+  // 0.16.8 (FF): 50 m som standard, eller eget avstånd
+  assert.strictEqual(S.kryssSteg(1000 / 400), 50, '1:400: var 50:e meter');
+  assert.strictEqual(S.kryssSteg(1000 / 400, 25), 25, 'eget avstånd');
+  assert.strictEqual(S.kryssSteg(1000 / 400, 0), 50, 'orimligt: standard');
   const d = S.dxf({ volymer: L(), granser: TOMT, skala: 400, format: 'a3', liggande: true, centrum: [20, 15] });
   assert(/\r\n8\r\nSITPLAN_KOORDINATKRYSS\r\n/.test(d), 'lagret finns');
   const utan = S.dxf({ volymer: L(), granser: TOMT, skala: 400, format: 'a3', liggande: true, centrum: [20, 15], visa: { kryss: false } });
@@ -321,6 +323,42 @@ prov('0.16.7: skyddad natur avskuren rakt, ytan fylld men inte sluten i DXF:en',
   assert.strictEqual(R2.linjer.find(l => l.lager === 'NATUR').pts.length, 5);
   const b = Buffer.from(S.pdf({ format: 'a3', liggande: true, skala: 400, volymer: L(), granser: TOMT, underlag, visa: { skydd: true }, uppgifter: {} }));
   require('fs').writeFileSync(require('os').tmpdir() + '/sitplan_natur.pdf', b);
+});
+
+prov('0.16.8 (FE): flera entréer med egen form, namnet parallellt med fasaden och toppen mot fasaden', () => {
+  const v = [rekt('hus', 6, 8, 12, 8, { huvudbyggnad: true, entre: [{ sida: 0, t: 0.3, namn: 'Huvudentré' }, { sida: 2, t: 0.5, namn: 'Varumottag', l: 6, b: 5, d: 2 }] })];
+  K.normalisera(v[0]);
+  assert.strictEqual(v[0].entre.length, 2);
+  assert.deepStrictEqual(K.entrePil(v[0].entre[1]), { l: 6, b: 5, d: 2 });
+  const R = S.ritning({ volymer: v, granser: TOMT });
+  const pilar = R.pilar.filter(p => p.lager === 'ENTRE'), texter = R.texter.filter(t => t.lager === 'ENTRETEXT');
+  assert.strictEqual(pilar.length, 2); assert.strictEqual(texter.length, 2);
+  // söderfasaden (sida 0): texten rättvänd; norrfasaden (sida 2): upp och ned, som pilen
+  const syd = texter.find(t => t.text === 'Huvudentré'), nord = texter.find(t => t.text === 'Varumottag');
+  assert(Math.abs(syd.vinkel) < 1e-6, 'söder: vinkel 0');
+  assert(Math.abs(Math.abs(nord.vinkel) - Math.PI) < 1e-6, 'norr: 180°');
+  // pilen med egen form: 6 mm lång, 2 mm från fasaden (1:400 → 0,4 m per mm)
+  const p2 = pilar[1].pts, mm = 0.4;
+  const spets = p2[0], bas = [(p2[1][0] + p2[2][0]) / 2, (p2[1][1] + p2[2][1]) / 2];
+  assert(Math.abs(Math.hypot(bas[0] - spets[0], bas[1] - spets[1]) - 6 * mm) < 1e-6, 'längden');
+  assert(Math.abs(Math.hypot(p2[1][0] - p2[2][0], p2[1][1] - p2[2][1]) - 5 * mm) < 1e-6, 'bredden');
+  // ett äldre objekt läses som en lista med en entré
+  const g = K.normalisera({ fotavtryck: [[0, 0], [4, 0], [4, 4], [0, 4]], entre: { sida: 1, t: 0.5 } });
+  assert(Array.isArray(g.entre) && g.entre.length === 1);
+  // entréerna följer med när kroppen får ny ordning på hörnen
+  const k = K.normalisera(JSON.parse(JSON.stringify(v[0])));
+  K.satFotavtryck(k, k.fotavtryck.slice(1).concat([k.fotavtryck[0]]));
+  assert.strictEqual(k.entre.length, 2); assert(k.entre.some(e => e.namn === 'Varumottag' && e.l === 6));
+});
+
+prov('0.16.8: en dockad tillbyggnad följer med när huset flyttas, men inte tvärtom', () => {
+  const hus = rekt('hus', 6, 8, 12, 8, { status: 'befintlig' }), till = rekt('till', 18, 9, 4, 4, { status: 'tillbyggnad' });
+  const vol = [hus, till];
+  assert(K.medDockade(vol, new Set(['hus'])).has('till'));
+  K.flytta(vol, 'hus', 1, 2);
+  assert.deepStrictEqual(till.fotavtryck[0], [19, 11]);
+  K.flytta(vol, 'till', 1, 0);
+  assert.deepStrictEqual(hus.fotavtryck[0], [7, 10], 'huset står kvar');
 });
 
 console.log(`${antal} prov gick igenom`);

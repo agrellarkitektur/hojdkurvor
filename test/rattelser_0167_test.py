@@ -130,13 +130,13 @@ with sync_playwright() as p:
     k = [x for x in kroppar() if x.get('status') == 'tillbyggnad'][0]
     pg.click('[data-verktyg=entre]'); klick(539797.5, 6427702); pg.keyboard.press('Escape'); pg.wait_for_timeout(100)
     avmarkera()
-    e0 = [x for x in kroppar() if x.get('status') == 'tillbyggnad'][0]['entre']
+    e0 = [x for x in kroppar() if x.get('status') == 'tillbyggnad'][0]['entre'][0]   # en lista sedan 0.16.8
     print('3) entrén:', e0)
     assert e0
     pil = pg.evaluate("(() => { const r = document.querySelector('.pv-entregrepp').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()")
     sx, sy = skarm(539800.5, 6427703)
     dra_skarm(pil[0], pil[1], sx, sy)
-    e1 = [x for x in kroppar() if x.get('status') == 'tillbyggnad'][0]['entre']
+    e1 = [x for x in kroppar() if x.get('status') == 'tillbyggnad'][0]['entre'][0]
     print('   dragen:', e1, 'tillfälliga mått:', pg.locator('.pv-tillf .pv-mattext').all_text_contents())
     assert e1['sida'] == e0['sida'] and abs(e1['t'] - e0['t']) > 0.1, 'flyttad längs samma fasad'
     assert pg.locator('.pv-tillf .pv-mattext').count() == 2, 'mått till fasadens ändar'
@@ -146,7 +146,7 @@ with sync_playwright() as p:
     pg.mouse.click(pil[0], pil[1]); pg.wait_for_timeout(200)
     assert pg.is_visible('.planvy-smart input[data-en=namn]')
     pg.fill('.planvy-smart input[data-en=namn]', 'Huvudentré'); pg.press('.planvy-smart input[data-en=namn]', 'Enter'); pg.wait_for_timeout(200)
-    e2 = [x for x in kroppar() if x.get('status') == 'tillbyggnad'][0]['entre']
+    e2 = [x for x in kroppar() if x.get('status') == 'tillbyggnad'][0]['entre'][0]
     print('   namn:', e2, pg.locator('.pv-entrenamn').all_text_contents())
     assert e2.get('namn') == 'Huvudentré' and 'Huvudentré' in pg.locator('.pv-entrenamn').all_text_contents()
     avmarkera()
