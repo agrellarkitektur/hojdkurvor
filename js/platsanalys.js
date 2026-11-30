@@ -566,12 +566,25 @@
    * { avstand, objekt }, närmaste vatten utan skydd inom 100 m (ovrigt) och, med zoner: true,
    * linjerna 100 och 300 m från det skyddade vattnet ({ m100, m300 }, polylinjer i zonen).
    */
-  function strandskydd(r, vatten, { zoner = false } = {}) {
-    const klassade = vatten.map(v => Object.assign({}, v, strandKlass(v)));
-    const skyddade = klassade.filter(v => v.skydd);
-    const n = narmasteVatten(r, skyddade), o = narmasteVatten(r, klassade.filter(v => !v.skydd));
+  function strandskydd(r, vatten, { zoner = false, dem = null } = {}) {
+    const klassade = vatten.map(v => Object.assign({}, v, strandKlass(v), { kallObjekt: v }));
+    let skyddade = klassade.filter(v => v.skydd);
+    let n = narmasteVatten(r, skyddade);
+    const o = narmasteVatten(r, klassade.filter(v => !v.skydd));
     const ut = { avstand: n.avstand, objekt: n.objekt, ovrigt: o.objekt && o.avstand <= 100 ? { avstand: o.avstand, objekt: o.objekt } : null };
-    if (zoner && skyddade.length && n.avstand <= 300) ut.zoner = strandZoner(r, skyddade);
+    ut.iVatten = new Set();
+    if (zoner && skyddade.length && n.avstand <= 300) {
+      ut.zoner = strandZoner(r, skyddade, { dem });
+      // mittlinjer i ett vatten som är fyllt räknas inte, inte heller till närmaste vatten (0.16.7, ES)
+      if (ut.zoner.iVatten.length) {
+        for (const v of ut.zoner.iVatten) ut.iVatten.add(v.kallObjekt);
+        const kvar = skyddade.filter(v => !ut.iVatten.has(v.kallObjekt));
+        if (kvar.length) { n = narmasteVatten(r, kvar); ut.avstand = n.avstand; ut.objekt = n.objekt; }
+      }
+      delete ut.zoner.iVatten;
+    }
+    if (ut.objekt) { ut.objekt = Object.assign({}, ut.objekt); delete ut.objekt.kallObjekt; }
+    if (ut.ovrigt && ut.ovrigt.objekt) { ut.ovrigt.objekt = Object.assign({}, ut.ovrigt.objekt); delete ut.ovrigt.objekt.kallObjekt; }
     return ut;
   }
   /** Exakt euklidiskt avstånd i en dimension (Felzenszwalb & Huttenlocher), f = kvadrerat avstånd. */
@@ -593,8 +606,9 @@
    * som inte delar rutnätet i två) fylls inget, och stranden räknas som en linje som förut.
    * Sedan 0.16.6 färgas ett vatten i taget (bitarna har samma id), med vattnets hela ringar (öar) som väggar.
    */
-  function fyllKlipptVatten(f, g, bitar, mitt, ringar = []) {
+  function fyllKlipptVatten(f, g, bitar, mitt, ringar = [], dem = null) {
     const { W, H, s, x0, y1 } = g, N = W * H;
+    bitar = fogaBitar(bitar, s);
     const vagg = new Uint8Array(N);
     const sattV = (x, y) => { const i = Math.round((x - x0) / s), j = Math.round((y1 - y) / s); if (i >= 0 && i < W && j >= 0 && j < H) vagg[j * W + i] = 1; };
     const langd = (W + H) * s * 2;
@@ -653,27 +667,91 @@
         else if (farg[b] === farg[a]) return false;
       }
     }
-    for (let k = 0; k < N; k++) if (etikett[k] >= 0 && farg[etikett[k]] === 1) f[k] = 0;
+    // Höjdmodellen avgör vilken färg som är vatten när den säger något tydligt (0.16.7, ES): en sjö är plan i
+    // Lantmäteriets markmodell, land är det inte. Annars gäller utsnittets mitt (den kan ligga i sjön).
+    const vattenFarg = dem ? planastFarg(dem, g, etikett, farg) : -1;
+    const vf = vattenFarg >= 0 ? vattenFarg : 1;
+    for (let k = 0; k < N; k++) if (etikett[k] >= 0 && farg[etikett[k]] === vf) f[k] = 0;
     return true;
   }
-  /** Linjerna 100 och 300 m från vattnet, ur ett avståndsfält över utsnittet + 300 m. */
-  function strandZoner(r, vatten) {
+  /** Bitar av samma vatten som möts i ändarna fogas (inom en ruta), så att ingen ände förlängs mitt i stranden. */
+  function fogaBitar(bitar, s) {
+    const kvar = bitar.filter(p => p && p.length >= 2).map(p => p.slice());
+    const nara = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) <= s;
+    const ut = [];
+    while (kvar.length) {
+      let l = kvar.shift(), vaxte = true;
+      while (vaxte) {
+        vaxte = false;
+        for (let i = 0; i < kvar.length; i++) {
+          const m = kvar[i], A = l[0], B = l[l.length - 1];
+          if (nara(m[0], B)) l = l.concat(m.slice(1));
+          else if (nara(m[m.length - 1], B)) l = l.concat(m.slice(0, -1).reverse());
+          else if (nara(m[m.length - 1], A)) l = m.slice(0, -1).concat(l);
+          else if (nara(m[0], A)) l = m.slice(1).reverse().concat(l);
+          else continue;
+          kvar.splice(i, 1); vaxte = true; break;
+        }
+      }
+      ut.push(l);
+    }
+    return ut;
+  }
+  /**
+   * Den färg (0 eller 1) vars rutor i höjdmodellen är plana: minst 60 % inom 0,15 m från färgens vanligaste
+   * höjd, och minst 25 procentenheter mer än den andra färgen. Annars −1 (vet inte).
+   */
+  function planastFarg(dem, g, etikett, farg) {
+    const hojder = [[], []];
+    const { W, H, s, x0, y1 } = g;
+    const steg = Math.max(1, Math.round(s / dem.s));
+    for (let j = 0; j < dem.H; j += steg) for (let i = 0; i < dem.W; i += steg) {
+      const z = dem.z[j * dem.W + i];
+      if (!Number.isFinite(z) || z < -1000) continue;
+      const x = dem.x0 + i * dem.s, y = dem.y1 - j * dem.s;
+      const gi = Math.round((x - x0) / s), gj = Math.round((y1 - y) / s);
+      if (gi < 0 || gi >= W || gj < 0 || gj >= H) continue;
+      const e = etikett[gj * W + gi];
+      if (e < 0 || farg[e] < 0) continue;
+      hojder[farg[e]].push(z);
+    }
+    const andel = hs => {
+      if (hs.length < 50) return null;
+      const n = new Map();
+      for (const z of hs) { const k = Math.round(z * 10); n.set(k, (n.get(k) || 0) + 1); }
+      let bast = 0, bk = 0;
+      for (const [k, c] of n) { const t = c + (n.get(k - 1) || 0) + (n.get(k + 1) || 0); if (t > bast) { bast = t; bk = k; } }
+      return bast / hs.length;
+    };
+    const a0 = andel(hojder[0]), a1 = andel(hojder[1]);
+    if (a0 == null || a1 == null) {
+      if (a0 != null && a0 >= 0.8) return 0;   // bara den ena färgen ligger i höjdmodellen
+      if (a1 != null && a1 >= 0.8) return 1;
+      return -1;
+    }
+    if (a0 >= 0.6 && a0 - a1 >= 0.25) return 0;
+    if (a1 >= 0.6 && a1 - a0 >= 0.25) return 1;
+    return -1;
+  }
+  /** Vattendrag som är ritade som linje (OSM waterway): en mittlinje, inte en strand. */
+  const arMittlinje = v => !v.yta && /^(vattendrag|kanal|bäck)$/.test(v.typ || '');
+  /**
+   * Linjerna 100 och 300 m från vattnet, ur ett avståndsfält över utsnittet + 300 m.
+   * opt.dem: höjdmodellen över utsnittet ({ W, H, s, x0, y1, z }), som avgör vilken sida av en klippt
+   * strand som är vatten. Ger också iVatten: de vatten (ur listan) som är en mittlinje i ett vatten som
+   * redan är fyllt (en å med både strandlinjer och mittlinje i OpenStreetMap, 0.16.7, ES); de räknas inte.
+   */
+  function strandZoner(r, vatten, opt = {}) {
     const M = 300, ex = { xmin: r.xmin - M, ymin: r.ymin - M, xmax: r.xmax + M, ymax: r.ymax + M };
     const bx = ex.xmax - ex.xmin, by = ex.ymax - ex.ymin;
     const s = Math.max(2, Math.ceil(Math.sqrt(bx * by / 1e6)));
     const W = Math.ceil(bx / s) + 1, H = Math.ceil(by / s) + 1, x0 = ex.xmin, y1 = ex.ymax;
     const f = new Float64Array(W * H).fill(1e20);   // 1e20 = inget vatten (Infinity ger NaN i edt1)
+    const yta = new Float64Array(W * H).fill(1e20); // vattnets ytor (fyllda), för att känna igen mittlinjer
     const satt = (x, y) => { const i = Math.round((x - x0) / s), j = Math.round((y1 - y) / s); if (i >= 0 && i < W && j >= 0 && j < H) f[j * W + i] = 0; };
     const klippta = new Map(), ytor = new Map();
     vatten.forEach((v, nr) => {
       const p = v.pts;
-      // en del som inte är sluten (en strand som är klippt mot rutan, en bit av en relation) är en linje:
-      // sträckan tillbaka till första punkten är ingen strand (0.16.3, B6)
-      const kanter = v.yta && v.sluten !== false && p.length > 2 ? p.length : p.length - 1;
-      for (let a = 0; a < kanter; a++) {
-        const A = p[a], B = p[(a + 1) % p.length], l = Math.hypot(B[0] - A[0], B[1] - A[1]), n = Math.max(1, Math.ceil(l / (s / 2)));
-        for (let t = 0; t <= n; t++) satt(A[0] + (B[0] - A[0]) * t / n, A[1] + (B[1] - A[1]) * t / n);
-      }
       // per vatten (0.16.6, BG): ett vatten i taget, så att två vatten som möts inte gör färgningen omöjlig
       const id = v.id != null ? String(v.id) : (v.yta && v.sluten === false ? '#' : '#' + nr);   // utan id: bitarna tillsammans, som förut
       if (v.yta && v.sluten === false) { if (!klippta.has(id)) klippta.set(id, []); klippta.get(id).push(p); }
@@ -683,7 +761,7 @@
     let fel = 0;
     // ett klippt vatten färgas med sina hela ringar (öar) som väggar; går det inte fylls ringarna som förut
     for (const [id, bitar] of klippta) {
-      if (fyllKlipptVatten(f, { W, H, s, x0, y1 }, bitar, mitt, ytor.get(id) || [])) ytor.delete(id); else fel++;
+      if (fyllKlipptVatten(yta, { W, H, s, x0, y1 }, bitar, mitt, ytor.get(id) || [], opt.dem)) ytor.delete(id); else fel++;
     }
     // fyll ytorna rad för rad, jämnt–udda över vattnets alla ringar, så att öarna blir land (0.16.6)
     for (const ringar of ytor.values()) {
@@ -696,10 +774,32 @@
         xs.sort((a, b) => a - b);
         for (let k = 0; k + 1 < xs.length; k += 2) {
           const i0 = Math.max(0, Math.ceil((xs[k] - x0) / s)), i1 = Math.min(W - 1, Math.floor((xs[k + 1] - x0) / s));
-          for (let i = i0; i <= i1; i++) f[j * W + i] = 0;
+          for (let i = i0; i <= i1; i++) yta[j * W + i] = 0;
         }
       }
     }
+    // en mittlinje som till största delen ligger i ett fyllt vatten är ingen strand (ES)
+    const iYta = (x, y) => { const i = Math.round((x - x0) / s), j = Math.round((y1 - y) / s); return i >= 0 && i < W && j >= 0 && j < H && yta[j * W + i] === 0; };
+    const iVatten = [];
+    vatten.forEach(v => {
+      const p = v.pts;
+      if (arMittlinje(v) && p.length >= 2) {
+        let inne = 0, alla = 0;
+        for (let a = 0; a + 1 < p.length; a++) {
+          const A = p[a], B = p[a + 1], n = Math.max(1, Math.ceil(Math.hypot(B[0] - A[0], B[1] - A[1]) / s));
+          for (let t = 0; t < n; t++) { const x = A[0] + (B[0] - A[0]) * t / n, y = A[1] + (B[1] - A[1]) * t / n; if (x < ex.xmin || x > ex.xmax || y < ex.ymin || y > ex.ymax) continue; alla++; if (iYta(x, y)) inne++; }
+        }
+        if (alla && inne / alla >= 0.6) { iVatten.push(v); return; }
+      }
+      // en del som inte är sluten (en strand som är klippt mot rutan, en bit av en relation) är en linje:
+      // sträckan tillbaka till första punkten är ingen strand (0.16.3, B6)
+      const kanter = v.yta && v.sluten !== false && p.length > 2 ? p.length : p.length - 1;
+      for (let a = 0; a < kanter; a++) {
+        const A = p[a], B = p[(a + 1) % p.length], l = Math.hypot(B[0] - A[0], B[1] - A[1]), n = Math.max(1, Math.ceil(l / (s / 2)));
+        for (let t = 0; t <= n; t++) satt(A[0] + (B[0] - A[0]) * t / n, A[1] + (B[1] - A[1]) * t / n);
+      }
+    });
+    for (let k = 0; k < W * H; k++) if (yta[k] === 0) f[k] = 0;
 
     // avståndsfältet: först kolumnerna, sedan raderna
     const n = Math.max(W, H), fi = new Float64Array(n), d = new Float64Array(n), vv = new Int32Array(n), zz = new Float64Array(n + 1);
@@ -716,7 +816,7 @@
     }
     const g = { W, H, s, x0, y1, z };
     const linjer = niva => T().kurvorForNiva(g, niva).map(l => T().forenkla(l.pts, s / 2)).filter(p => p.length >= 2);
-    return { m100: linjer(100), m300: linjer(300), ofyllda: fel };
+    return { m100: linjer(100), m300: linjer(300), ofyllda: fel, iVatten };
   }
   /** DXF med strandskyddets linjer och vattnet som räknas. */
   function dxfStrandskydd(s, vatten, r, dx, dy) {

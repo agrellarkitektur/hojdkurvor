@@ -150,6 +150,38 @@ assert.strictEqual(P.strandKlass({ typ: 'anlagt', yta: true, pts: [[0, 0], [500,
     assert(xs.length && xs.every(x => Math.abs(x + 100) < 6), 'stranden: ' + [...new Set(xs)].join(', '));
     assert.strictEqual(P.strandKlass(o).skydd, true);
   }
+  // 0.16.7 (ES): en sjö i två bitar som möts i en punkt mitt på stranden (Vättern). Ändarna förlängdes förut
+  // ut genom sjön och landet, och färgningen gick inte ihop. Med höjdmodellen räknas sjön som vatten även när
+  // utsnittets mitt ligger i sjön. En mittlinje (waterway=river) i en å med strandlinjer räknas inte.
+  {
+    const tat = ls => ls.flatMap(l => l.flatMap((q, i) => i ? Array.from({ length: 20 }, (_, k) => [l[i - 1][0] + (q[0] - l[i - 1][0]) * k / 20, l[i - 1][1] + (q[1] - l[i - 1][1]) * k / 20]) : []));
+    const b1 = { id: 'relation/9', typ: 'sjö', namn: 'Vättern', yta: true, sluten: false, pts: [[-900, 100], [-300, 130], [0, 100]] };
+    const b2 = { id: 'relation/9', typ: 'sjö', namn: 'Vättern', yta: true, sluten: false, pts: [[0, 100], [400, 60], [900, 100]] };
+    const st = P.strandskydd({ xmin: -50, ymin: -60, xmax: 50, ymax: 40 }, [b2, b1], { zoner: true });
+    assert.strictEqual(st.zoner.ofyllda, 0, 'bitarna fogas');
+    const iSjon = tat(st.zoner.m100).filter(p => p[1] > 160 && Math.abs(p[0]) < 300);
+    assert.strictEqual(iSjon.length, 0, 'Vättern: 100 m ute i sjön: ' + iSjon.slice(0, 3).map(p => p.map(Math.round)).join(' '));
+    // utsnittets mitt ute i sjön (y = 150): höjdmodellen säger att norr om stranden är plant
+    const r = { xmin: -200, ymin: 50, xmax: 200, ymax: 250 };
+    const dem = { W: 401, H: 201, s: 1, x0: -200, y1: 250, z: new Float32Array(401 * 201) };
+    for (let j = 0; j < dem.H; j++) for (let i = 0; i < dem.W; i++) { const y = 250 - j; dem.z[j * dem.W + i] = y > 110 ? 88.5 : 89 + (110 - y) * 0.05 + Math.sin(i * 0.7) * 0.4; }
+    const st2 = P.strandskydd(r, [b1, b2], { zoner: true, dem });
+    const iSjon2 = tat(st2.zoner.m100).filter(p => p[1] > 160 && Math.abs(p[0]) < 300);
+    assert.strictEqual(iSjon2.length, 0, 'mitten i sjön: ' + iSjon2.slice(0, 3).map(p => p.map(Math.round)).join(' '));
+    assert(tat(st2.zoner.m100).some(p => Math.abs(p[1]) < 15 && Math.abs(p[0]) < 300), 'gränsen på land');
+    // en å med strandlinjer (en klippt yta) och en mittlinje: mittlinjen räknas inte
+    const strander = { id: 'relation/5', typ: 'vattendrag', namn: 'Ån', yta: true, sluten: false, pts: [[-20, -900], [-20, 900]] };
+    const strander2 = { id: 'relation/5', typ: 'vattendrag', namn: 'Ån', yta: true, sluten: false, pts: [[20, 900], [20, -900]] };
+    const mittlinje = { id: 'way/6', typ: 'vattendrag', namn: 'Ån', yta: false, pts: [[0, -900], [0, 900]] };
+    const st3 = P.strandskydd({ xmin: -250, ymin: -20, xmax: -150, ymax: 20 }, [strander, strander2, mittlinje], { zoner: true });
+    assert.strictEqual(st3.iVatten.size, 1, 'mittlinjen känns igen');
+    assert(st3.iVatten.has(mittlinje));
+    const xs = tat(st3.zoner.m100).filter(p => Math.abs(p[1]) < 200 && p[0] < 0).map(p => Math.round(p[0]));
+    assert(xs.length && xs.every(x => Math.abs(x + 120) < 6), 'ån: ' + [...new Set(xs)].join(', '));
+    // en ensam mittlinje (en å utan strandlinjer) räknas som förut
+    const st4 = P.strandskydd({ xmin: -250, ymin: -20, xmax: -150, ymax: 20 }, [mittlinje], { zoner: true });
+    assert.strictEqual(st4.iVatten.size, 0);
+  }
   const t0 = Date.now(); P.strandskydd({ xmin: 0, ymin: 0, xmax: 2000, ymax: 2000 }, [{ typ: 'kust', pts: [[-200, -100], [2200, 2300]] }], { zoner: true });
   assert(Date.now() - t0 < 3000, 'zonerna för 2 × 2 km tar under 3 s');
 }

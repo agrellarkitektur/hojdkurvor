@@ -295,12 +295,16 @@
     while (kvar.length) {
       let ring = kvar.shift();
       let vaxte = true;
+      // ringen växer åt båda hållen (0.16.7, ES): annars blev en bit som slutade där ringen började en egen
+      // del, och strandskyddet förlängde båda ändarna ut genom sjön
       while (!lika(ring[0], ring[ring.length - 1]) && vaxte) {
         vaxte = false;
         for (let i = 0; i < kvar.length; i++) {
-          const l = kvar[i], slut = ring[ring.length - 1];
+          const l = kvar[i], slut = ring[ring.length - 1], start = ring[0];
           if (lika(l[0], slut)) ring = ring.concat(l.slice(1));
           else if (lika(l[l.length - 1], slut)) ring = ring.concat(l.slice(0, -1).reverse());
+          else if (lika(l[l.length - 1], start)) ring = l.slice(0, -1).concat(ring);
+          else if (lika(l[0], start)) ring = l.slice(1).reverse().concat(ring);
           else continue;
           kvar.splice(i, 1); vaxte = true; break;
         }

@@ -2441,7 +2441,7 @@
       return;
     }
     const vatten = mt.concat(osm.v || []);
-    const st = Platsanalys.strandskydd(r, vatten, { zoner: true });
+    const st = Platsanalys.strandskydd(r, vatten, { zoner: true, dem: senaste.rutnat || null });
     // marktäckets ytor har inga namn: låna namnet från OpenStreetMap om samma slags vatten ligger lika nära
     if (st.objekt && !st.objekt.namn && osm.v) {
       const n = Platsanalys.narmasteVatten(r, osm.v.filter(v => v.typ === st.objekt.typ && v.namn));
@@ -2449,20 +2449,25 @@
     }
     st.kalla = mt.length && osm.v ? 'Lantmäteriets marktäcke och OpenStreetMap' : mt.length ? 'Lantmäteriets marktäcke' : 'OpenStreetMap';
     // strandlinjen som räknas, för kartan och planvyn (0.16.6, BG): vattnet med strandskydd, med källan
-    st.linjer = mt.map(v => [v, 'lm']).concat((osm.v || []).map(v => [v, 'osm'])).filter(([v]) => Platsanalys.strandKlass(v).skydd && v.pts && v.pts.length >= 2)
+    st.linjer = mt.map(v => [v, 'lm']).concat((osm.v || []).map(v => [v, 'osm'])).filter(([v]) => Platsanalys.strandKlass(v).skydd && v.pts && v.pts.length >= 2 && !st.iVatten.has(v))
       .map(([v, k]) => ({ pts: v.pts.map(p => [Math.round(p[0] * 100) / 100, Math.round(p[1] * 100) / 100]), sluten: !!(v.yta && v.sluten !== false && v.pts.length > 2), kalla: k, namn: v.namn || '' }));
     if (st.zoner && st.zoner.ofyllda) varningar.push(`Strandskydd: för ${st.zoner.ofyllda === 1 ? 'ett vatten' : st.zoner.ofyllda + ' vatten'} gick det inte att avgöra vilken sida av stranden som är vatten, så gränserna kan ligga på båda sidor där. Strandlinjen visas på kartan.`);
-    senaste.strand = st; senaste.vatten = vatten;
+    // mittlinjer i ett vatten med strandlinjer räknas inte (0.16.7, ES); mängden sparas inte i resultatet
+    const vattenSt = vatten.filter(v => !st.iVatten.has(v)), utanMitt = vatten.length - vattenSt.length;
+    delete st.iVatten;
+    if (utanMitt) st.mittlinjer = utanMitt;
+    senaste.strand = st; senaste.vatten = vattenSt;
     if (osm.fel) varningar.push(`Strandskydd: OpenStreetMap svarade inte (${osm.fel}). Bara marktäckets vatten är med; bäckar saknas.`);
     if (st.zoner || vatten.length) {
-      filer[`strandskydd/${namn}_strandskydd_lokal.dxf`] = Platsanalys.dxfStrandskydd(st, vatten, r, X0, Y0);
-      filer[`strandskydd/${namn}_strandskydd_sweref.dxf`] = Platsanalys.dxfStrandskydd(st, vatten, r, 0, 0);
+      filer[`strandskydd/${namn}_strandskydd_lokal.dxf`] = Platsanalys.dxfStrandskydd(st, vattenSt, r, X0, Y0);
+      filer[`strandskydd/${namn}_strandskydd_sweref.dxf`] = Platsanalys.dxfStrandskydd(st, vattenSt, r, 0, 0);
     }
     extraInfo.push('', 'STRANDSKYDD (INDIKATION)',
       '  ' + Platsanalysblad.strandText(st).lang,
       '  Reglerna från 1 juli 2025: inget generellt strandskydd vid insjöar under 1 ha, vattendrag högst 2 m breda och vatten anlagda efter juni 1975.',
       '  Bäckar ur OpenStreetMap räknas som högst 2 m breda. Upphävanden i detaljplaner, dispenser och utvidgat strandskydd finns inte i underlaget.',
       ...(st.zoner ? ['  strandskydd/: STRANDSKYDD_100 och STRANDSKYDD_300 = 100 och 300 m från vattnet (STRANDSKYDD_VATTEN), räknat i ett rutnät (± några meter).'] : []),
+      ...(st.mittlinjer ? [`  ${st.mittlinjer === 1 ? 'En mittlinje' : st.mittlinjer + ' mittlinjer'} för vattendrag i OpenStreetMap ligger i ett vatten som har sina strandlinjer och räknas inte.`] : []),
       '  Vatten: ' + st.kalla + '.' + (osm.v ? ' ' + Geodata.KALLOR.vatten.replace(/^Vatten: /, '') : ''));
     sammanExtra.push(['Strandskydd', Platsanalysblad.strandText(st).kort]);
     visaStrandskydd(st);
