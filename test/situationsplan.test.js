@@ -283,6 +283,19 @@ prov('0.16.6: måtten i rader, egna gränsmått och yttermått, texter och numme
   assert.deepStrictEqual(Object.values(nn[0].matt)[0], { mot: [0, 1] });
 });
 
+prov('0.16.7: entréns namn vid pilen, i PDF-ritningen och DXF:en', () => {
+  const v = [rekt('hus', 6, 8, 12, 8, { huvudbyggnad: true, entre: { sida: 0, t: 0.5, namn: 'Huvudentré' } })];
+  const R = S.ritning({ volymer: v, granser: TOMT });
+  const t = R.texter.find(x => x.lager === 'ENTRETEXT');
+  assert(t && t.text === 'Huvudentré', 'texten finns');
+  assert(t.p[1] < 8, 'utanför fasaden mot söder');
+  const d = S.dxf({ volymer: v, granser: TOMT, skala: 400 });
+  assert(/Huvudentré/.test(d) || /Huvudentr/.test(d), 'texten i DXF:en');
+  // namnet följer med när kroppen normaliseras och när hörnen får ny ordning
+  const k = K.normalisera(JSON.parse(JSON.stringify(v[0])));
+  assert.strictEqual(k.entre.namn, 'Huvudentré');
+});
+
 prov('0.16.7: skyddad natur avskuren rakt, ytan fylld men inte sluten i DXF:en', () => {
   const ring = [[-20, 10], [25, 10], [25, 50], [-20, 50]];   // går ut över rutan i väster och norr
   const natur = [{ typ: 'Naturreservat', ringar: [ring], kanter: [[[-20, 50], [-20, 10], [25, 10], [25, 50]]] }];

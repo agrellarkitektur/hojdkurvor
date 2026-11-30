@@ -453,6 +453,16 @@
     return ut;
   }
   /**
+   * Var entréns namn står (0.16.7): utanför pilen, i pilens riktning. ep = Kropp.entrePunkt, mm = meter per
+   * millimeter på papperet. Ger { p, ha } (ha: left, right eller center).
+   */
+  function entreText(ep, mm) {
+    const n = ep.n, p = add(ep.p, mul(n, 6.2 * mm));
+    const ha = n[0] > 0.45 ? 'left' : n[0] < -0.45 ? 'right' : 'center';
+    // uppåt eller nedåt: lite längre ut, så att texten inte når pilen
+    return { p: ha === 'center' ? add(p, mul(n, 1 * mm)) : p, ha };
+  }
+  /**
    * Planen som primitiver. data: { volymer, granser, hus, ytor (fastigheternas beteckningar { etikett, ankare }),
    * ledare: [{ id, pts: [pil, text], text }] (0.16.1), underlag: { kurvor, trad, vagar, skydd } (0.16.1),
    * visa: { matt, grans, ytter, relativa, koord, koordlista, entre, kurvor, trad, vagar, skydd } }.
@@ -490,6 +500,8 @@
           if (p) {
             const u = perp(p.n), tip = add(p.p, mul(p.n, 0.6 * mm)), bas = add(p.p, mul(p.n, 4.5 * mm));
             R.pilar.push({ lager: 'ENTRE', pts: [tip, add(bas, mul(u, 1.8 * mm)), sub(bas, mul(u, 1.8 * mm))] });
+            // entréns namn utanför pilen (0.16.7)
+            if (v.entre.namn) { const q = entreText(p, mm); text('ENTRETEXT', q.p, v.entre.namn, 1.8, { ha: q.ha, halo: true }); }
           }
         }
       }
@@ -1058,7 +1070,7 @@
       SITPLAN_NORRPIL: 7,
     };
     const NAMN = { GRANS: 'SITPLAN_FASTIGHETSGRANS', FASTIGHET: 'SITPLAN_FASTIGHETSBETECKNING', LMHUS: 'SITPLAN_BYGGNAD_LM', NY: 'SITPLAN_NY', TILLBYGGNAD: 'SITPLAN_TILLBYGGNAD',
-      SKRAFF: 'SITPLAN_SKRAFFERING', BEFINTLIG: 'SITPLAN_BEFINTLIG', RIVS: 'SITPLAN_RIVS', RIVSKRYSS: 'SITPLAN_RIVS', ETIKETTLEDARE: 'SITPLAN_TEXT', KRYSS: 'SITPLAN_HUVUDBYGGNAD', ENTRE: 'SITPLAN_ENTRE', MATT: 'SITPLAN_MATT',
+      SKRAFF: 'SITPLAN_SKRAFFERING', BEFINTLIG: 'SITPLAN_BEFINTLIG', RIVS: 'SITPLAN_RIVS', RIVSKRYSS: 'SITPLAN_RIVS', ETIKETTLEDARE: 'SITPLAN_TEXT', KRYSS: 'SITPLAN_HUVUDBYGGNAD', ENTRE: 'SITPLAN_ENTRE', ENTRETEXT: 'SITPLAN_ENTRE', MATT: 'SITPLAN_MATT',
       MATTEXT: 'SITPLAN_MATTEXT', ETIKETT: 'SITPLAN_TEXT', KOORD: 'SITPLAN_KOORDINATER',
       NOCK: 'SITPLAN_KOMPLEMENT', SKARMTAK: 'SITPLAN_SKARMTAK', KOORDNR: 'SITPLAN_KOORDINATLISTA', LEDARE: 'SITPLAN_LEDARE', LEDARTEXT: 'SITPLAN_LEDARE',
       KURVA: 'SITPLAN_HOJDKURVA', KURVTEXT: 'SITPLAN_HOJDKURVA_TEXT', VAG: 'SITPLAN_VAG', TRAD: 'SITPLAN_TRAD', STRAND: 'SITPLAN_STRANDSKYDD', NATUR: 'SITPLAN_SKYDDAD_NATUR', LAMNING: 'SITPLAN_LAMNING' };
@@ -1100,5 +1112,5 @@
     return D.skriv(LAGER, obj, { ext });
   }
 
-  return { enheter, enhetFor, matt, satAnnot, visaDolda, sidaIKropp, etiketter, skraffering, klippLinje, utanforRutor, hornOrdning, numreradeHorn, ledarGeometri, sidanOmNock, ritning, mattAvst, mattHinder, nrPunkt, nrLinje, gransVinkelratt, ram, rutor, mitt, pdf, dxf, mattText, etikettText, FORMAT };
+  return { entreText, enheter, enhetFor, matt, satAnnot, visaDolda, sidaIKropp, etiketter, skraffering, klippLinje, utanforRutor, hornOrdning, numreradeHorn, ledarGeometri, sidanOmNock, ritning, mattAvst, mattHinder, nrPunkt, nrLinje, gransVinkelratt, ram, rutor, mitt, pdf, dxf, mattText, etikettText, FORMAT };
 }));

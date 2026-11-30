@@ -11,7 +11,8 @@
  *   huvudbyggnad  true ritar krysset över kroppen, som på en situationsplan
  *   kalla         Lantmäteriets objektidentitet när kroppen är tagen ur en befintlig byggnad; huset
  *                 ersätts då av kroppen i 3D-vyn och analyserna
- *   entre         { sida, t }: entrépilen på fotavtryckets sida (index) och läget längs den (0–1)
+ *   entre         { sida, t, namn }: entrépilen på fotavtryckets sida (index) och läget längs den (0–1); namn
+ *                 (0.16.7, valfritt) skrivs vid pilen
  * golv är färdigt golv (FG) i RH 2000. Taksprång ritas inte: situationsplanen visar fasadlivet.
  *
  * Här finns också inmatningsraden (tolka), måtten till tomtgräns (gransmatt), måtten mellan kroppar
@@ -96,6 +97,8 @@
     if (v.kalla == null || v.kalla === '') v.kalla = null; else v.kalla = String(v.kalla);
     const e = v.entre;
     v.entre = e && Number.isInteger(e.sida) && e.sida >= 0 && e.sida < (v.fotavtryck || []).length && e.t >= 0 && e.t <= 1 ? { sida: e.sida, t: e.t } : null;
+    // entréns namn (0.16.7), till exempel Huvudentré eller Varumottag
+    if (v.entre && e.namn && typeof e.namn === 'string' && e.namn.trim()) v.entre.namn = e.namn.trim().slice(0, 40);
     // takanslutningen (0.16.1): [bak, fram] i meter, bara när något är utdraget
     const d = v.takutdrag;
     if (Array.isArray(d) && d.length === 2 && d.every(x => typeof x === 'number' && x >= 0 && x <= 100) && (d[0] > 0 || d[1] > 0)) v.takutdrag = d.map(x => avrunda(x, 3));
@@ -284,14 +287,14 @@
   /** Lägger entrén på den sida i det nya fotavtrycket som ligger närmast den gamla punkten. */
   function flyttaEntre(v, gammal) {
     if (!gammal) { v.entre = null; return v; }
-    const f = v.fotavtryck;
+    const f = v.fotavtryck, namn = v.entre && v.entre.namn;
     let bast = null;
     for (let i = 0; i < f.length; i++) {
       const a = f[i], b = f[(i + 1) % f.length], r = fot(gammal.p, a, b), t = Math.max(0, Math.min(1, r.t));
       const q = add(a, mul(sub(b, a), t)), d = len(sub(q, gammal.p));
       if (!bast || d < bast.d - 1e-6) bast = { d, sida: i, t: avrunda(t, 4) };
     }
-    v.entre = bast ? { sida: bast.sida, t: bast.t } : null;
+    v.entre = bast ? Object.assign({ sida: bast.sida, t: bast.t }, namn ? { namn } : {}) : null;
     return v;
   }
   /**

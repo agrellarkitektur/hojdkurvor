@@ -739,6 +739,11 @@ body.vy3d-oppen { overflow: hidden; }
 .pv-mattext, .pv-gmattext, .pv-koord { paint-order: stroke; stroke: var(--pv-papper); stroke-width: .22em; stroke-linejoin: round; }
 .pv-fet { font-weight: 600; }
 .pv-entre, .pv-etikettpil { fill: var(--pv-ink); }
+.pv-entre-vald { fill: var(--pv-hjalp); }
+.pv-entregrepp { fill: transparent; stroke: none; cursor: move; }
+.pv-entrenamn { fill: var(--pv-ink); font-weight: 600; pointer-events: none; paint-order: stroke; stroke: var(--pv-papper); stroke-width: .22em; stroke-linejoin: round; }
+.pv-tillf .pv-matt { stroke: var(--pv-hjalp); }
+.pv-tillf .pv-mattext { fill: var(--pv-hjalp); pointer-events: none; }
 .pv-koord { fill: var(--pv-ink); pointer-events: none; }
 .pv-matt { stroke: var(--pv-ink); stroke-width: .8; fill: none; }
 .pv-tick { stroke-width: 1.6; }

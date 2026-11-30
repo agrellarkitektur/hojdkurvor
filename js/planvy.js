@@ -89,7 +89,7 @@
     rekt: s => (s.ritar.length ? 'Klicka motstående hörn eller skriv bredd x djup (12,6x9).' : 'Rektangel: klicka första hörnet eller skriv E;N.'),
     poly: s => (s.ritar.length ? 'Klicka nästa hörn eller skriv längd, längd<vinkel eller @dx;dy. Enter stänger.' : 'Polygon: klicka första hörnet eller skriv E;N.'),
     riktn: 'Klicka på en tomtgräns, en fasad eller ett hus. Ortho och vinklar följer den.',
-    entre: 'Klicka på fasaden där entrén ska vara.',
+    entre: 'Klicka på fasaden där entrén ska vara. En entré som redan finns flyttas med Välj (V): dra pilen längs fasaden.',
     lm: 'Klicka på ett grått hus från Lantmäteriet för att ta in det som befintlig byggnad.',
     vridmot: s => (s.vm ? 'Klicka på linjen som sidan ska bli parallell med (gräns, fasad eller hus).' : 'Vrid mot linje: klicka på den sida i byggnaden som ska vridas.'),
     ledare: s => (s.ritar.length ? 'Klicka där texten ska stå.' : 'Ledare: klicka där pilen ska peka.'),
@@ -266,6 +266,7 @@
     // ------------------------------------------------------------------
     // Måtten
     // ------------------------------------------------------------------
+    let entreDrag = null;
     let senasteMatt = [], mattDrag = null, ledarDrag = null, senasteEtiketter = [], senasteNr = [], etDrag = null, nrDrag = null;
     const ordning = { rivs: 0, befintlig: 1, tillbyggnad: 2, ny: 3 };
     /** Måttlinje längs a–b, förskjuten off meter åt n, i ritningens mått (0.16.4). */
@@ -403,7 +404,23 @@
           const ep = Kr.entrePunkt(v);
           if (ep) {
             const u = perp(ep.n), tip = add(ep.p, mul(ep.n, 0.6 * mm)), bas = add(ep.p, mul(ep.n, 4.5 * mm));
-            o += poly([tip, add(bas, mul(u, 1.8 * mm)), sub(bas, mul(u, 1.8 * mm))], 'pv-entre');
+            const ev = S.entreVald === v.id;
+            // pilen går att markera och dra längs fasaden (0.16.7); en bredare osynlig yta att ta tag i
+            o += poly([tip, add(bas, mul(u, 1.8 * mm)), sub(bas, mul(u, 1.8 * mm))], 'pv-entre' + (ev ? ' pv-entre-vald' : ''));
+            o += poly([sub(tip, mul(ep.n, 1.5 * mm)), add(add(bas, mul(ep.n, 1.5 * mm)), mul(u, 3 * mm)), sub(add(bas, mul(ep.n, 1.5 * mm)), mul(u, 3 * mm))], 'pv-entregrepp', `data-entre="${esc(v.id)}"`);
+            // entréns namn utanför pilen
+            if (v.entre.namn) {
+              const q = SP().entreText(ep, mm);
+              o += text(q.p, v.entre.namn, pxmm(2.0), 'pv-entrenamn', 0, q.ha === 'left' ? 'start' : q.ha === 'right' ? 'end' : 'middle');
+            }
+            // tillfälliga mått till fasadens ändar medan pilen är markerad, inne i byggnaden
+            if (ev) {
+              const f = v.fotavtryck, a0 = f[v.entre.sida], b0 = f[(v.entre.sida + 1) % f.length], inn = mul(ep.n, -1);
+              o += '<g class="pv-tillf">';
+              if (len(sub(ep.p, a0)) > 0.05) o += mattlinje(a0, ep.p, inn, 3.5 * mm, matt(len(sub(ep.p, a0))), '');
+              if (len(sub(b0, ep.p)) > 0.05) o += mattlinje(ep.p, b0, inn, 3.5 * mm, matt(len(sub(b0, ep.p))), '');
+              o += '</g>';
+            }
           }
         }
       }
@@ -648,6 +665,7 @@
           ${form !== 'platt' ? `<fieldset class="pv-anslut"><legend>Takanslutning (bara i 3D)</legend>${Kr.gavlar(k).map(g => `<label class="pv-falt">${esc(g.text)}, m <input data-f="utdrag${g.ande}" inputmode="decimal" value="${decimal((k.takutdrag || [0, 0])[g.ande])}" placeholder="0"></label>`).join('')}
             <div class="pv-knappar"><button type="button" class="knapp liten" data-a="anslut" title="Dra ut taket vid gavlar som ligger an mot en annan kropp, tills gaveln är inne i den">Anslut taket</button></div>
             <p class="pv-not">Taket dras ut längs nocken in i kroppen bredvid, så att taken möts. Fotavtrycket i plan ändras inte.</p></fieldset>` : ''}
+          ${k.entre ? `<label class="pv-falt">Entréns namn <input data-f="entrenamn" value="${esc(k.entre.namn || '')}" placeholder="Huvudentré" maxlength="40"></label>` : ''}
           <div class="pv-harlett" data-harlett></div>
           <div class="pv-knappar">
             <button type="button" class="knapp liten" data-a="flytta" title="Baspunkt och målpunkt (M)"${last(k) ? ' disabled' : ''}>Flytta</button>
@@ -746,6 +764,7 @@
           else if (f === 'takform') Kr.satTakform(k, t.value);
           else if (f === 'taklutning') { const x = tal(t.value); if (isFinite(x)) { k.taklutning = Math.min(75, Math.max(0.5, x)); V.uppdatera(k); } }
           else if (f === 'nock') Kr.satNock(k, Number(t.value));
+          else if (f === 'entrenamn' && k.entre) { const v = t.value.trim(); if (v) k.entre.namn = v.slice(0, 40); else delete k.entre.namn; }
         });
         return;
       }
@@ -997,7 +1016,7 @@
         }
         L.push({ text: 'Rotera, sidan som referens', av: lastP, tips: 'Klicka rotationspunkten och sedan mållinjen', fn: () => startaOp('rotera', k.id, { steg: 'centrum', forRef: { a: Math.atan2(kx.b[1] - kx.a[1], kx.b[0] - kx.a[0]), linje: true } }) });
         L.push({ text: 'Vrid mot linje', av: lastP, tips: 'Vrider byggnaden så att sidan blir parallell med en linje du klickar på', fn: () => { satVerktyg('vridmot'); S.vm = { k: k.id, u: norm(sub(kx.b, kx.a)), p: kx.p }; S.vald = k.id; allt(); } });
-        if (st !== 'rivs') L.push({ text: 'Entré här', fn: () => andra(() => { k.entre = { sida: kx.i, t: Math.round(kx.t * 1000) / 1000 }; }) });
+        if (st !== 'rivs') L.push({ text: k.entre ? 'Flytta entrén hit' : 'Entré här', fn: () => andra(() => { k.entre = Object.assign({ sida: kx.i, t: Math.round(kx.t * 1000) / 1000 }, k.entre && k.entre.namn ? { namn: k.entre.namn } : {}); }) });
         L.push({ text: 'Ritriktning efter sidan', fn: () => satRiktning(kx.a, kx.b, 'fasaden') });
         return ut;
       }
@@ -1011,6 +1030,19 @@
         L.push({ text: 'Ta bort', av: last(k), fn: () => taBort() });
         if (last(k)) ut.not = 'Placeringen är låst.';
         else if (lastForm(k)) ut.not = 'Formen är låst: ett hörn flyttar hela byggnaden.';
+        return ut;
+      }
+      if (kx.typ === 'entre' && k && k.entre) {
+        ut.titel = `Entré · ${k.namn || 'Byggnad'}`;
+        ut.falt = `<div class="pv-sm-falt"><label>Namn <input data-en="namn" value="${esc(k.entre.namn || '')}" placeholder="Huvudentré" maxlength="40"></label></div>`;
+        ut.andrat = el => {
+          if (el.dataset.en !== 'namn') return;
+          const v = el.value.trim();
+          if (v === (k.entre.namn || '')) return;
+          andra(() => { if (v) k.entre.namn = v.slice(0, 40); else delete k.entre.namn; });
+        };
+        L.push({ text: 'Ta bort entrén', fn: () => andra(() => { k.entre = null; S.entreVald = null; }) });
+        ut.not = 'Dra pilen längs fasaden för att flytta entrén. Namnet står vid pilen i planen, på PDF:en och i DXF:en.';
         return ut;
       }
       if (kx.typ === 'trad' && opt.tradAndrat) {
@@ -1144,6 +1176,18 @@
         svg.setPointerCapture(e.pointerId);
         return;
       }
+      // entrépilen (0.16.7): markera och dra den längs fasaden; ett klick ger namnet och Ta bort i smartmenyn
+      if (S.verktyg === 'valj' && t.dataset && t.dataset.entre != null) {
+        const k = S.volymer.find(v => String(v.id) === t.dataset.entre);
+        if (k && k.entre) {
+          e.preventDefault();
+          S.entreVald = k.id; S.vald = k.id;
+          entreDrag = { k: k.id, fore: ogonblick(), sx, sy, flyttad: false };
+          svg.setPointerCapture(e.pointerId); allt();
+          return;
+        }
+      }
+      S.entreVald = null;
       if (S.verktyg === 'flytta' || S.verktyg === 'rotera') { klickOp(sx, sy); return; }
       if (S.verktyg === 'valj') {
         const k = vald();
@@ -1194,7 +1238,7 @@
       if (S.verktyg === 'entre') {
         const k2 = narmasteKant(sx, sy, x => x.typ === 'kropp', 16);
         if (!k2) { besked('Klicka på en fasad.'); return; }
-        andra(() => { const v = S.volymer.find(x => x.id === k2.k); v.entre = { sida: k2.i, t: Math.round(k2.t * 1000) / 1000 }; S.vald = v.id; });
+        andra(() => { const v = S.volymer.find(x => x.id === k2.k); v.entre = Object.assign({ sida: k2.i, t: Math.round(k2.t * 1000) / 1000 }, v.entre && v.entre.namn ? { namn: v.entre.namn } : {}); S.vald = v.id; });
         return;
       }
       if (S.verktyg === 'vridmot') {
@@ -1257,6 +1301,14 @@
       const [sx, sy] = evPunkt(e);
       if (ramDrag) { S.ramCentrum = [ramDrag.c0[0] + (sx - ramDrag.sx) / S.vy.z, ramDrag.c0[1] - (sy - ramDrag.sy) / S.vy.z]; rita(); return; }
       if (mattDrag) { if (mattDrag.kan) dragMatt(sx, sy); return; }
+      if (entreDrag) {
+        if (!entreDrag.flyttad && Math.hypot(sx - entreDrag.sx, sy - entreDrag.sy) <= 3) return;
+        entreDrag.flyttad = true;
+        const k = S.volymer.find(v => v.id === entreDrag.k);
+        if (k && k.entre) { const ny = entreVid(k, s2w(sx, sy)); if (ny) k.entre = Object.assign({}, k.entre, ny); }
+        rita();
+        return;
+      }
       if (etDrag || nrDrag) {
         const d0 = etDrag || nrDrag;
         if (Math.hypot(sx - d0.sx, sy - d0.sy) > 3) d0.flyttad = true;
@@ -1363,6 +1415,13 @@
           else { besked('Släpp måttet på en gräns som hörnet kan mätas vinkelrätt mot.'); rita(); }
         } else if (d.flyttad && m) andra(() => SP().satAnnot(S.volymer, m, Object.assign({}, annotFor(m), { off: Math.round(d.off * 100) / 100 })));
         else { rita(); setTimeout(() => oppnaMatt(d.i, d.ruta), 0); }
+        return;
+      }
+      if (entreDrag) {
+        const d = entreDrag;
+        entreDrag = null;
+        if (d.flyttad) { S.angra.push(d.fore); if (S.angra.length > 100) S.angra.shift(); S.gorom = []; meddela(); allt(); }
+        else { rita(); oppnaMeny({ typ: 'entre', k: d.k }, d.sx, d.sy); }
         return;
       }
       if (etDrag || nrDrag) {
@@ -1489,6 +1548,23 @@
     function annotFor(m) {
       const v = S.volymer.find(x => x.id === m.agare);
       return (v && v.matt && v.matt[`${m.enhet}|${m.nyckel}`]) || {};
+    }
+    /**
+     * Entréns läge närmast punkten w på kroppens sidor (0.16.7): { sida, t }. Snäpper till sidans mitt
+     * (inom 8 px) och annars till hela decimetrar från sidans början.
+     */
+    function entreVid(k, w) {
+      const f = k.fotavtryck;
+      let bast = null;
+      for (let i = 0; i < f.length; i++) {
+        const a = f[i], b = f[(i + 1) % f.length], fp = fotpunkt(w, a, b), t = Math.max(0, Math.min(1, fp.t));
+        const d = len(sub(add(a, mul(sub(b, a), t)), w));
+        if (!bast || d < bast.d) bast = { d, sida: i, t, L: len(sub(b, a)) };
+      }
+      if (!bast || bast.L < 0.05) return null;
+      let x = bast.t * bast.L;
+      if (Math.abs(x - bast.L / 2) * S.vy.z < 8) x = bast.L / 2; else x = Math.round(x * 10) / 10;
+      return { sida: bast.sida, t: Math.round(Math.max(0, Math.min(1, x / bast.L)) * 10000) / 10000 };
     }
     function dragMatt(sx, sy) {
       const m = senasteMatt[mattDrag.i], w = s2w(sx, sy);
