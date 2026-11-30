@@ -1,9 +1,22 @@
 # Överlämning
 
 Läget när en session slutar, så att nästa kan ta vid. Skrivs om vid varje
-överlämning; historiken finns i git. Senast: 28 november 2026, 0.16.6.
+överlämning; historiken finns i git. Senast: 30 november 2026, 0.16.7.
 
 ## Läget
+
+- **0.16.7** 30 november (grenen `v0.16.7`): **rättelser efter ägarens test 30 november** av 0.16.6 och de äldre
+  punkterna, och DR ur inkorgen. Först patchen `inkorgen-sorterad-2026-11-29.patch` (claude.ai-projektet;
+  OVERLAMNING-delen med `git apply`, SYNPUNKTER-delen förd in för hand med samma innehåll): inkorgen sorterad
+  efter version (DR till 0.16.7, ny 0.17.1 för DZ, EA, ED steg 1, EC och DY, EB till 0.20.0, DS till
+  bilagorna, BÅ och CF avvaktar). ET–EW, EO, EG, DB och CÖ godkända och strukna; ES, EX, EY, EZ och CG ledde
+  till ändringar; ägarens tre övriga synpunkter (Öppna PDF, skyddad natur, entrépilen) byggda. Testpunkter
+  EÄ–FF. Se *0.16.7* nedan. Körda: alla 25 enhetstester (utökade `platsanalys`, `geodata`, `fasadsol`,
+  `situationsplan`), nya `rattelser_0167_test.py`, och `smartmeny`, `planverktyg`, `planvy`, `situationsplan`,
+  `fasadsol`, `resultat`, `skapalogg`, `rattelser`, `las`, `projekt`, `fastighetsnamn`, `mobil` och `ui_test.py`
+  i temat ritning. PDF:erna (platsanalysens fasadsolblad, situationsplanen med natur och kryss) är renderade.
+  **Inte provat**: riktiga Overpass-svar för Vättern och Huskvarnaån (felet är troligt men inte återskapat
+  med riktig data), iPhone (Öppna PDF i ny flik), AutoCAD/Archicad (kryssen, entréns text).
 
 - **0.16.6** 28 november (grenen `v0.16.6`): **svar på de äldre testpunkterna** (BG, BN–BR, BT–BV, AÄ) och
   ägarens beslut samma natt (norrpilen, namnet på Om-sidan). BT och BU godkända; BR, BV, AÄ och CK strukna
@@ -411,6 +424,59 @@ Läget när en session slutar, så att nästa kan ta vid. Skrivs om vid varje
 - **0.8.1** godkänd på Windows 27 oktober. iPhone (två fingrar i 3D) är
   fortfarande inte testad.
 
+## 0.16.7
+
+- **Strandskyddet (ES)**: `Geodata.fogaRingar` växer åt båda hållen. Förut växte en ring bara i slutet, så
+  en bit som slutade där ringen började blev en egen öppen del; `fyllKlipptVatten` förlängde båda ändarna
+  rakt ut genom sjön och landet, och färgningen gick inte ihop (eller blev fel). `fyllKlipptVatten` fogar
+  också bitarna av samma vatten (inom en ruta, `fogaBitar`) innan ändarna förlängs. Vilken färg som är
+  vatten avgörs av markmodellen när den säger något tydligt (`planastFarg`: minst 60 % av rutorna inom
+  ±0,15 m från färgens vanligaste höjd och 25 procentenheter mer än den andra färgen); annars gäller
+  utsnittets mitt som land, som förut. `Platsanalys.strandskydd(r, vatten, { zoner, dem })`, där `dem` är
+  `senaste.rutnat`. Vattnets ytor fylls först i ett eget fält; en mittlinje (`arMittlinje`: OSM `waterway`,
+  typ vattendrag, kanal eller bäck, inte yta) där minst 60 % ligger i ett fyllt vatten räknas inte
+  (`st.iVatten`, en mängd med de ursprungliga objekten; tas bort före sparningen, antalet står i
+  `st.mittlinjer` och info-filen). `st.linjer`, DXF:en och `senaste.vatten` är utan dem. **Orsaken** är inte
+  återskapad med riktig data: fogningen är den troliga (Vättern är en stor relation med många vägar i
+  slumpvis ordning), och utan marktäcke fanns inget annat som fyllde sjön.
+- **Sol på fasaderna (CG)**: `Fasadsol.punkter` ger varje fasad `delar` ([[t0, t1]] längs AB där väggen är
+  fasad i plan: kolumnen har punkter och är inte inbyggd i en annan kropp under 2 m över golvet) och
+  `synlig` (längden). Nyckelplanen färgar bara delarna och sätter numret mitt på den längsta; 3D-bladets
+  nummer likaså. CSV:n har kolumnen `synlig_langd_m`. `Fasadsolblad.blad` med `sammanfattning: { dok, ruta }`
+  ritar 3D från sydväst, nyckelplanen, skalan och en tabell (summa, samtidig topp, skugga) i rutan och ger
+  `null`; `Platsanalysblad` har sidan *Sol på fasaderna* (`fasadsida`, `opt.fasadsol = { res, punkter,
+  volymer }`, från `kor.fasadsolBlad`) och en rad under SOL i sammanställningen.
+- **Öppna PDF**: knapparna `.oppna-pdf[data-pdf]` under 03 Analys (`#oppna-pdfer` för platsanalysen, lutningen
+  och skyfallet; vid Soldiagram, Skuggstudie och Sol på fasaderna i Anpassa sol). `visaPdfKnappar(namn)`
+  matchar filnamnen i zip-filen (`PDF_SLAG`), från `forberedZip` och `visaInlastResultat`
+  (`senaste.visning.pdfer`); `oppnaResultatPdf` öppnar fliken direkt vid klicket (`oppnaPdfFlik`) och läser
+  filen ur `state.zipFiler` eller `Resultat.lasZip`.
+- **Skyddad natur**: `Geodata.kanter(ringar, ruta)` ger gränslinjerna utan sträckorna längs klippningen;
+  `o.kanter` sparas efter `klippRingar` i `skapaSkydd`. Kartan (polygoner utan kant + streckade linjer),
+  planvyn (`pv-u-natur-yta` + `pv-u-natur`), situationsplanen (ytan `fyll: 'natur'` först, inte i DXF:en)
+  och platsanalysbladet (fyllning med `GState` opacitet 0,12) ritar kanterna. Äldre resultat utan `kanter`
+  sluter ringarna som förut.
+- **Måtten (EX, EY)**: `.pv-matthit` (osynlig linje, 10 px) längs varje måttlinje med `data-matt`; greppet
+  (`mattDrag.grepp`) gör att måttet inte hoppar. `dragMatt` snäpper till ett annat måtts liv med samma
+  riktning inom 8 px (`mattDrag.snapp` markeras).
+- **Träden (EZ)**: planvyn drar träd (`drag.typ 'trad'`, spöket `pv-tradspoke`) och ger `tradAndrat({ typ:
+  'flytta', t, x, y })`; `tradIPlan` flyttar ett eget träd och döljer ett laserträd och lägger ett eget med
+  samma höjd, krona och art. **Felet i 3D**: egna träd saknade `zMark`, så `tradIScen` gav NaN och trädet
+  ritades inte. Nu tas markhöjden ur rutnätet (`markZ`) i 3D-vyn och ur markmodellen (`Analys.nod`) vid
+  Skapa. `vy3d.sattTradLista(lista)` byter alla träd (lagret skapas vid behov); `tradIPlan` anropar den när
+  3D-vyn finns, och 3D-vyn öppnas med egna träd också när laserdatan inte gav några.
+- **Entrépilen**: `entre.namn` (högst 40 tecken; `Kropp.normalisera` och `flyttaEntre` behåller det).
+  Planvyn: `.pv-entregrepp` (ritas sist, ovanpå måtten, bara med Välj) startar `entreDrag`; `entreVid(k, w)`
+  lägger entrén på närmaste sida, snäpper till mitten (8 px) och till hela decimetrar. Markerad (`S.entreVald`)
+  får pilen färg och tillfälliga mått inne i byggnaden till sidans ändar (`.pv-tillf`). Ett klick ger
+  smartmenyn med namnet och *Ta bort entrén*; namnet finns också i panelen (`data-f=entrenamn`).
+  `Situationsplan.entreText(ep, mm)` placerar namnet utanför pilen (texten `ENTRETEXT`, lagret `SITPLAN_ENTRE`).
+- **Koordinatkryss (DR)**: `Situationsplan.kryssSteg(k)` (minst 40 mm mellan kryssen) och `kryssLinjer(z, st)`;
+  PDF:en ritar kryssen under allt annat och värdena längs ramen, DXF:en på `SITPLAN_KOORDINATKRYSS` över
+  ramens zon (kräver `format` i data); `visa.kryss` (Visa → *Koordinatkryss*). Zip-filen: steget
+  `skapaKoordinatkryss` med `Platsanalys.koordinatkryss` och `dxfKoordinatkryss` (högst 10 kryss längs den
+  längsta sidan; lagren `KOORDINATKRYSS` och `KOORDINATKRYSS_TEXT`) i `koordinater/`.
+
 ## Ägarens svar 28 november (natt)
 
 Svar på frågorna efter 0.16.5 (punkt 1–3; 4–10 väntar på svar). 1 och 2 byggda i 0.16.6:
@@ -424,7 +490,8 @@ Svar på frågorna efter 0.16.5 (punkt 1–3; 4–10 väntar på svar). 1 och 2 
 Kvar att fråga (4–10): skyfall på kropparna och nybyggnadskartan i versionsplanen; biblioteket direkt
 efter 0.17.0 eller efter 0.20.0; skärmtakets höjd i lutande terräng; källrad för användarmodeller i
 utskrifter; iPhone i 3D-vyn (ett finger snurrar i Visa, skissa bara på datorn); strandskyddet när
-utsnittets mitt ligger i vattnet; sorteringen av inkorgen (DR, DS, DY, DZ/EA/ED, EB, EC).
+utsnittets mitt ligger i vattnet (delvis löst i 0.16.7 med markmodellen). Sorteringen av inkorgen är gjord
+(29 november, patchen införd 30 november); ägaren kan flytta punkterna.
 
 ## 0.16.6
 
@@ -1283,7 +1350,7 @@ november):
 | 0.16.4 | Rättelser efter ägarens test av 0.16.1 (DD–DJ), 0.16.2 (DT) och 0.14.4 (BÄ, BÖ, CA, CB) (byggd 27 november; testas som EE–EN) |
 | 0.16.5 | Inkorgen DU, DV, DW, DX och datamodellen för 0.17.0 under ytan (byggd 28 november; testas som EO–ER) |
 | 0.16.6 | Svar på de äldre testpunkterna (BG, BN–BR, BT–BV, AÄ): planvyns verktyg, smartmenyn, låsen, strandskyddet (byggd 28 november; testas som ES–EÅ) |
-| 0.16.7 | Rättelser efter ägarens test av 0.16.6, och DR (koordinatkryss i zip-filen och på situationsplanen) |
+| 0.16.7 | Rättelser efter ägarens test av 0.16.6, CG, Öppna PDF, skyddad natur, entrépilen och DR (byggd 30 november; testas som EÄ–FF) |
 | 0.17.0 | Skissa i 3D med användarskapad omgivning etapp 1 (CL–CV), formpaletten med ikoner, CE; se `docs/SKISSA-I-3D.md` |
 | 0.17.1 | Träd och sektioner i exporterna (DZ, EA, ED steg 1, EC) och soldiagram på höjd (DY); föreslagen 29 november |
 | 0.18.0 | Arbetsgången (CD, CC, BK) och ikonbaserat gränssnitt (BL) |
@@ -1294,10 +1361,10 @@ november):
 | ej bestämd | Omgivningen etapp 3–4 (CÅ–CÄ, biblioteket; fråga ägaren om det ska komma direkt efter 0.17.0), pagoda, STRÅNG och reflexer i sol på fasaderna (CW–CY) |
 
 1. För in ägarens testresultat. Testpunkterna står under två rubriker i `docs/SYNPUNKTER.md` (ägarens
-   önskan 28 november): *Måste testas före nästa version* (ES–EZ för 0.16.6, EO, EG, DB, CÖ, CG) och *Bra
-   att testa vid tillfälle* (resten). Nya testpunkter sorteras dit när de skrivs: det som kan ge fel underlag
-   eller som nästa version bygger på är *Måste*, bekvämlighet, utseende och mobilen är *Bra*. Rättelser
-   blir 0.16.7.
+   önskan 28 november): *Måste testas före nästa version* (EÄ, EÖ, FA, FB, FE, FF för 0.16.7) och *Bra att
+   testa vid tillfälle* (resten, bland annat FC och FD). Nya testpunkter sorteras dit när de skrivs: det som
+   kan ge fel underlag eller som nästa version bygger på är *Måste*, bekvämlighet, utseende och mobilen är
+   *Bra*. Rättelser blir 0.16.8.
 2. Projektuppgifterna för ritningshuvudet fylls i i planvyn (0.16.0); `anteckning` har fortfarande
    inget fält.
 3. Tillägg till AX att fråga om: är fältet tomt och Fastigheter ikryssat vid

@@ -183,6 +183,15 @@ python3 test/rattelser_test.py test/ut ritning
 python3 test/skapalogg_test.py test/ut ritning
 ```
 
+```
+python3 test/rattelser_0167_test.py test/ut ritning
+```
+
+`rattelser_0167_test.py` (0.16.7) prövar *Öppna PDF* under 03 Analys (ny flik med PDF:en, också efter
+omladdning), att hela måttlinjen går att dra och snäpper till ett annat måtts liv (EX, EY), entrépilen som
+dras längs fasaden med tillfälliga mått och får ett namn, ett träd som dras i planvyn och syns i 3D-vyn (EZ)
+och koordinatkryssen i situationsplanens DXF (DR).
+
 `rattelser_test.py` (0.16.3) prövar rättelserna efter granskningen 26 november: panelen är inert
 och ramen saknar handtag under Skapa, och ett ändrat hörn låser inte upp Skapa (C1, C2); Tab når inte
 sidan bakom en öppen planvy (D6); två klick på Visa i 3D ger en vy (C17); en skiss från cad-apa

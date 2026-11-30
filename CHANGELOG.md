@@ -27,8 +27,9 @@ CG och ägarens övriga synpunkter samma dag, och DR ur inkorgen. Inkorgen 29 no
   man tar tag. Ett mått snäpper mot andra mått med samma riktning, så att de kan läggas i samma liv som en
   måttkedja.
 - **Träden i planvyn (EZ)**: dra ett träd till ett nytt läge med Välj. Ett träd ur laserdatan döljs där det
-  stod och blir ett eget träd med samma höjd och krona. Träd som läggs till, flyttas eller tas bort i planvyn
-  syns direkt i 3D-vyn, också när laserdatan inte gav några träd.
+  stod och blir ett eget träd med samma höjd och krona. Egna träd syntes inte i 3D-vyn eftersom de saknade
+  markhöjd, och fick ingen höjd i `trad/`-filerna efter Skapa; nu tas den ur markmodellen. Träd som läggs
+  till eller flyttas i planvyn syns i 3D-vyn, också när laserdatan inte gav några träd.
 - **Entrépilen**: markera pilen och dra den längs fasaden (den snäpper till mitten och till hela decimetrar),
   med tillfälliga mått till fasadens ändar medan den är markerad. Entrén kan få ett namn (Huvudentré,
   Varumottag …) i smartmenyn eller panelen; namnet står vid pilen i planvyn, på PDF:en och i DXF:en.

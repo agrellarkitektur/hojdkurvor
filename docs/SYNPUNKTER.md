@@ -7,7 +7,7 @@ går att hänvisa till. Nya punkter får nästa lediga nummer och läggs i
 den version där de ska byggas. En punkt som är klar stryks och nämns i
 CHANGELOG.md; numret används inte igen.
 
-Senast använda nummer: **EÅ**.
+Senast använda nummer: **FF**.
 
 ## Inkorg
 
@@ -21,31 +21,26 @@ planvyns verktyg, smartmenyn, låsen och situationsplanen. Det mesta annat är b
 tills tjänsten har använts mer; det står under *Bra att testa vid tillfälle*. En punkt kan flyttas mellan
 rubrikerna när det visar sig att den behövs (eller inte).
 
-### 0.16.6
+### 0.16.7
 
-Svar på de äldre testpunkterna 28 november (BG, BN–BR, BT–BV, AÄ). Synpunkterna står ordagrant under *Inarbetat ur inkorgen*.
+Svar på testet 30 november av 0.16.6 (ES–EZ) och de äldre punkterna (EO, EG, DB, CÖ, CG). Synpunkterna står ordagrant under *Inarbetat ur inkorgen*.
 
-- **ES** Strandskyddet (efter BG, ersätter ER): gör en platsanalys med Skydd vid en sjö, med Marktäcke urkryssat, gärna där en å rinner ut eller där sjön har en vik eller en ö. Syns strandlinjen (heldragen, mörkare blå) tillsammans med 100- och 300-metersgränserna, på kartan och i planvyn? Ligger gränserna bara på land, inte ute i sjön? Prova också Vättern eller en annan stor sjö. Går det fortare än 70 s när OpenStreetMap är segt (reservservern frågas nu efter 12 s)? Står det en varning om ett vatten där sidan inte gick att avgöra?
-- **ET** Flytta och Rotera (efter BN): markera en byggnad och välj *Flytta* (M). Klicka ett hörn som baspunkt och ett hörn på en annan byggnad eller en gränspunkt som mål: hamnar hörnet exakt där? Prova att skriva `5` och `@3;4` i raden. Välj *Rotera* (O): rotationspunkt i ett hörn, referenslinje på en sida och mållinje på en tomtgräns. Blir sidan parallell med gränsen? Prova med punkter i stället för linjer, och att skriva en vinkel. Ångra.
-- **EU** Smartmenyn (efter BN): klicka (utan att dra) på ett hörn, en sida, mitt i en byggnad, ett träd, ett grått hus och en tomtgräns. Kommer menyn upp bredvid klicket med rätt verktyg (Flytta härifrån, Rotera kring hörnet, Mått till tomtgräns härifrån, Yttermått på sidan, Entré här, Kopiera, låsen …)? Stör den när du bara vill markera eller dra? Saknas något verktyg?
-- **EV** Låsen (efter BN): välj *Lås form* på en byggnad och dra i ett hörn: flyttas hela byggnaden med samma storlek? Välj *Lås placering*: går det inte att flytta, vrida, ändra hörn eller ta bort den, i planvyn och i 3D-vyn? Ligger låsen kvar efter omladdning och i projektfilen?
-- **EW** Texterna (efter BN och BQ): dra texten för en liten tillbyggnad till en bättre plats, utanför byggnaden. Följer ledaren med, pekande på mitten? Klicka på texten och välj *Välj vart ledaren pekar*, klicka på en punkt. Dra i pilen. Markera en byggnad och dra dess text inne i den. Stämmer allt på PDF:en och i DXF:en, och tar *Tillbaka till sin plats* tillbaka texten?
-- **EX** Egna mått (efter BO): klicka på ett hörn och välj *Mått till tomtgräns härifrån*, och på en sida och välj *Yttermått på sidan*. Kommer måtten där du vill ha dem? Dölj ett automatiskt mått och ta bort ett eget (klicka på siffran).
-- **EY** Måtten i rader (efter BQ): rita en tillbyggnad mot ett befintligt hus som i bilden 28 november. Står måtten mellan byggnaderna och tillbyggnadens yttermått på en rad utanför tillbyggnaden, och husets hela längd på raden utanför den? Hamnar tillbyggnadens text utanför måtten? Välj *Numrerade hörn och koordinatlista* och dra ett nummer som ligger i vägen: står det kvar där, med en tunn linje till hörnet, också på PDF:en?
-- **EZ** Träd och hus i planvyn (efter BP): klicka på ett träd och ändra höjd och krona, dölj ett, och klicka på ett grått hus och välj *Dölj huset*. Välj *Se dolda*: syns de utgråade, och går de att visa igen? Stämmer det med 3D-vyn och skuggorna efter Skapa?
-
-### Äldre
-
-- **EO** Klockan under Skapa (efter DU, 0.16.5): syns tiden och steget under mätaren medan underlaget skapas, och står det *väntar sedan … s* när ett steg tar lång tid? Hänger vägarna igen: blir resten klart efter cirka 40–80 s med en varning om vägarna, och kommer vägarna med när du väljer *Uppdatera underlag* lite senare?
-- **EG** Situationsplanen som DXF (efter DF, 0.16.4): skapa DXF med Höjdkurvor ikryssat och öppna den i AutoCAD. Kryssa i *Ritningens ram*: syns ritningshuvudet, teckenförklaringen och upplysningen som grå rutor i ramen, och går ramen att flytta genom att dra i kanten? Ligger den kvar efter omladdning, och tar *Ramen kring byggnaderna* tillbaka den? Är nya byggnader skrafferade på PDF:en och i planvyn?
-- **DB** Situationsplanen som PDF (0.16.0): fyll i åtgärd, ritad av och ritningsnummer under *Situationsplan*, välj A3 1:400 och A4 1:500. Visar ramen rätt utsnitt? Är PDF:en användbar som situationsplan till bygglov: linjer, texter, FG, entré, kryss, mått, teckenförklaring, upplysningstexten och ritningshuvudet? Saknas något jämfört med SKR:s checklista? Skriv ut i 100 % och mät skalstocken.
-- **CÖ** Yttre skal (0.16.0): rita två kroppar i vinkel (till exempel 12 × 8 och 4 × 14 som går in i varandra) med samma status. Syns de som en byggnad, utan linjen mellan dem och utan överlappet, i planvyn, på kartan och i 3D-vyn? Klicka i byggnaden: syns kropparna var för sig och går de att ändra? Avmarkera: blir det en byggnad igen? Prova också en tillbyggnad mot ett befintligt hus (ska ritas för sig, med fogen). Stämmer BYA?
-- **CG** Sol på fasaderna, grundflödet (0.15.0): rita en eller flera byggnader under 04 Skiss (eller *Befintlig* ur ett hus), kryssa i *Skapa platsanalysblad* med kapitlet SOL och *Sol på fasaderna*, och skapa. Står *Sol på fasaderna* i sammanfattningen, och finns `fasadsol/…_sol_pa_fasader.pdf` och `…_fasader.csv` i zip-filen? Är bladen begripliga (staplar och tabell, timme × dag, värsta dygnet)? Stämmer väderstrecken med kartan?
+- **EÄ** Strandskyddet (efter ES): gör en platsanalys med Skydd vid Vättern med Marktäcke urkryssat, gärna där Huskvarnaån rinner ut. Ligger 100- och 300-metersgränserna bara på land, inte ute i sjön? Försvinner strandlinjen mitt i ån (OpenStreetMaps mittlinje), medan åns strandlinjer finns kvar? Prova också med utsnittets mitt ute i sjön. Står det i info-filen att en mittlinje inte räknas?
+- **EÖ** Måtten (efter EX och EY): ta tag i en måttlinje (inte siffran) och dra den längre ut. Hoppar den inte när du tar tag? Dra den mot ett annat mått åt samma håll: snäpper den till samma liv, så att måtten bildar en kedja? Ligger det kvar efter omladdning och på PDF:en?
+- **FA** Träden (efter EZ): med Välj, dra ett träd till ett nytt läge. Står det kvar där, och är det gamla (ur laserdatan) dolt? Lägg till ett träd med Träd (G) och öppna 3D-vyn: syns båda träden där? Välj Skapa: kommer de med i skuggorna och i `trad/`-filerna med rätt markhöjd?
+- **FB** Sol på fasaderna i platsanalysen (efter CG): rita ett hus och en lägre tillbyggnad mot det, kryssa i platsanalysbladet med SOL och Sol på fasaderna, och skapa. Har platsanalysen ett blad *Sol på fasaderna* med 3D, nyckelplan och tabell, och en rad i sammanställningen? Är husets vägg bakom tillbyggnaden utan färg i nyckelplanen, och har tillbyggnadens vägg mot huset inget nummer? Räknas väggen ovanför tillbyggnadens tak (den syns i 3D)?
+- **FE** Entrépilen: lägg en entré, markera pilen och dra den längs fasaden. Följer den fasaden, snäpper den till mitten, och syns måtten till fasadens ändar medan den är markerad? Klicka på pilen och skriv *Huvudentré*: står namnet vid pilen i planen, på PDF:en och i DXF:en? Flytta byggnaden eller vrid den: följer entrén och namnet med?
+- **FF** Koordinatkryss (DR): gör situationsplanen som PDF och DXF i 1:400 och 1:500. Är kryssen lagom täta och värdena längs ramen läsbara? Ligger kryssen på jämna värden i rätt koordinatsystem i DXF:en (lagret `SITPLAN_KOORDINATKRYSS`)? Finns `koordinater/…_koordinatkryss_sweref.dxf` och `_lokal.dxf` i zip-filen, och hamnar den lokala rätt i Archicad med egen nollpunkt och vridning?
 
 ## Bra att testa vid tillfälle
 
 Bekvämlighet, utseende, mobilen och sådant som inte ger fel underlag. Grupperat efter den version där
 testbehovet uppstod.
+
+### 0.16.7
+
+- **FC** Öppna PDF: efter Skapa med platsanalysbladet, gå till 03 Analys. Finns *Öppna PDF* vid platsanalysen, lutningen, skyfallet, soldiagrammet, skuggstudien och sol på fasaderna (det som är skapat)? Öppnas PDF:en i en ny flik med *Spara PDF*? Ladda om sidan: fungerar knapparna fortfarande? Prova på iPhone.
+- **FD** Skyddad natur: gör en platsanalys med Skydd där ett skyddat område går ut ur utsnittet. Slutar den streckade gränsen rakt, utan linjer runt utsnittet, på kartan, i planvyn, på situationsplanen och i platsanalysen? Syns den svaga fyllningen, och stör den inget annat?
 
 ### 0.16.6
 
@@ -102,6 +97,10 @@ Rättelser efter testet 20 november av AJ–AÅ.
 - **BY** Ramen (efter AT): skapa några utsnitt efter varandra i samma fönster, med Punktmoln ikryssat. Går det fortfarande att dra i ramen? (Lassot ändrades igen i 0.14.4, se CB.)
 - **BZ** Lås och hämta inte igen (AY): välj *Lås området*. Försvinner handtagen och krysset, och flyttas området inte när du drar i kartan? Skapa, skissa en byggnad under 04 Skiss och välj *Uppdatera analyserna*: går det fort, och säger sammanfattningen att allt fanns? Ladda om sidan: är området fortfarande låst (underlaget i minnet är borta efter omladdning, så nästa Skapa hämtar igen)? Lås upp med samma knapp. Räcker det här, eller ska Skapa delas i Hämta underlag och Skapa analys på var sin flik som i AY?
 
+Klart vid testet 30 november (strukna, se CHANGELOG.md under 0.16.7): ET, EU, EV, EW, EO, EG, DB och CÖ godkända.
+ES, EX, EY och EZ ledde till ändringar (EÄ, EÖ, FA); CG till sammanfattningen i platsanalysen och de inbyggda
+väggarna (FB). DR ur inkorgen är byggd (FF).
+
 Klart vid testet 28 november (strukna, se CHANGELOG.md under 0.16.6): BT (nya adressen) och BU (loggan)
 godkända. BR struken tills vidare (ägaren återkommer med önskemål). BV, AÄ och CK strukna tills cad-apa är i
 beta; knapparna till cad-apa är dolda så länge. BG ledde till ändringar (ES, som ersätter ER). BN, BO, BP och
@@ -131,6 +130,19 @@ bara det enklare flödet (markera, skicka till datorn, beställ), inte 3D-vyn.
 ## Inarbetat ur inkorgen
 
 Det som lämnades i inkorgen och byggdes direkt, så som det lämnades. Testas under *Att testa*.
+
+### 30 november 2026 → 0.16.7 (testet av 0.16.6)
+
+- **ES** Om man har marktäcke urkryssat så visar den strandskydd ute i vättern. Har man det ikryssat så får man bara på land. Man får både OSM och marktäckets strandlinje (det är nog ok). I mitten av ån så går det ytterligare en strandlinje-linje från OSM med ån:s namn (se bifogat) *Bitarna av en stor sjö fogas åt båda hållen (en bit som slutade där en annan började blev en egen strand, och ändarna förlängdes ut genom sjön); markmodellen avgör vilken sida som är vatten när den säger något tydligt (en sjö är plan), så att utsnittets mitt får ligga i sjön; en mittlinje (`waterway=river`) i en å med strandlinjer räknas inte. Testas som EÄ.*
+- **ET**, **EU**, **EV**, **EW** ok. *Strukna.*
+- **EX** Vore bra att kunna ta tag i en måttsättning och ändra avståndet från fasaden på den. *Hela måttlinjen går att dra, inte bara siffran (EÖ).*
+- **EY** Nej, fortsatt på egna rader nära byggnaden. Men det gör inget om man kan flytta måttsättningen enligt EX, då kan man placera dem hur man vill (bra om man kan snappa måttsättningarna mot varandra så att man kan bygga en måttkedja med samma liv. *Ett mått som dras snäpper mot andra mått med samma riktning (EÖ).*
+- **EZ** Vore bra att kunna flytta träd i "rita i plan". Träd ritade i plan syns inte i 3D-fönster. *Träden går att dra med Välj. Egna träd saknade markhöjd och ritades därför inte i 3D-vyn (och fick ingen höjd i filerna efter Skapa); nu tas den ur markmodellen (FA).*
+- **EO**, **EG**, **DB**, **CÖ** ok. *Strukna.*
+- **CG** Sol på fasader saknas i den sammanfattade platsanalysen. Vore fint med en liten sammanfattad fasadsolanalys på ett blad i den. Säkerställ att inbyggda väggar inte räknas med i "sol på fasaderna" och att dessa väggar inte får en färg i plan så att man fattar att de inte är med (se bifogat) *Ett blad i platsanalysen med 3D, nyckelplan och tabell. Punkter inne i en annan kropp räknades redan inte; i nyckelplanen får väggen bakom en annan kropp (nere vid golvet) nu ingen färg. Väggen ovanför en lägre kropp räknas, eftersom den får sol (FB).*
+- Vore bra om den samlade platsanalysen kunde öppnas direkt från websidan istället för att behöva laddas ner i zipfilen, även de olika delarna. Man skulle kunna ha en knapp Öppna PDF eller liknande bredvid respektive innehåll på 03 Analys-fliken när man väl skapat sina analyser. *Öppna PDF under 03 Analys (FC).*
+- Blir lite fult när skyddad natur-linjerna sluts till hela polygoner utanför utsnittet. Vore bättre att linjerna skars av rakt som för strandskyddet. Se bifogat. Man kanske kan lägga en transparent fill för skyddad natur istället som komplement till de streckade linjerna som blir kvar. *Gränsen slutar rakt där området är klippt, med en svag fyllning (FD).*
+- vore bra om man kunde markera en entrépil och flytta den inom fasaden istället för att plutta ut en ny ersättning. Flytta gärna med tillfälliga måttsättningar till fasadens ändar som syns medan entrépilen är markerad. Man ska kunna skriva entréns namn så syns det i plan "Huvudentré", "Varumottag" eller liknande. *Pilen går att dra längs fasaden med tillfälliga mått, och entrén kan få ett namn (FE).*
 
 ### 28 november 2026 → 0.16.6 (svar på de äldre testpunkterna)
 
@@ -247,8 +259,7 @@ Förslag, ägaren kan flytta punkterna. Punkterna står med full text under sin 
 
 ### 0.16.7 – rättelser efter testet av 0.16.6
 
-- **DR** Koordinatkryss med jämna intervaller, utritade i zip-filen och på situationsplanen. *Kryssen i
-  Skriv ut i skala (`utskrift.js`) är förlagan; i zip-filen som ett eget DXF-lager.*
+Byggd 30 november: DR testas som FF.
 
 ### 0.17.1 – träd och sektioner i exporterna, soldiagram på höjd
 
