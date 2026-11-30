@@ -2098,6 +2098,8 @@
           const { kvar: tradHittade, borttagna: tradVidHus } = Byggnad.tradVidByggnader(hittade, senaste.byggnader, TRAD_VID_HUS);
           // egna val för enskilda träd (0.11.0): dolda och rättade
           const { trad, dolda } = Objektval.tillampaTrad(tradHittade, tradval());
+          // egna träd (ritade eller flyttade i planvyn) får markhöjden ur markmodellen (0.16.7, EZ)
+          for (const t of trad.concat(dolda)) if (t.zMark == null) { const z = Analys.nod(y, y.dtm, t.x, t.y); if (z === z) t.zMark = z; }
           senaste.tradAlla = tradHittade; senaste.trad = trad; tradDolda = dolda;
           filer[`trad/${namn}_trad_lokal.dxf`] = Analys.dxfTrad(trad, r, X0, Y0, Z0);
           filer[`trad/${namn}_trad_sweref.dxf`] = Analys.dxfTrad(trad, r, 0, 0, 0);

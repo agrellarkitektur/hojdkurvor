@@ -266,7 +266,7 @@
     // ------------------------------------------------------------------
     // Måtten
     // ------------------------------------------------------------------
-    let entreDrag = null;
+    let entreDrag = null, entreGrepp = [];
     let senasteMatt = [], mattDrag = null, ledarDrag = null, senasteEtiketter = [], senasteNr = [], etDrag = null, nrDrag = null;
     const ordning = { rivs: 0, befintlig: 1, tillbyggnad: 2, ny: 3 };
     /** Måttlinje längs a–b, förskjuten off meter åt n, i ritningens mått (0.16.4). */
@@ -407,7 +407,8 @@
             const ev = S.entreVald === v.id;
             // pilen går att markera och dra längs fasaden (0.16.7); en bredare osynlig yta att ta tag i
             o += poly([tip, add(bas, mul(u, 1.8 * mm)), sub(bas, mul(u, 1.8 * mm))], 'pv-entre' + (ev ? ' pv-entre-vald' : ''));
-            o += poly([sub(tip, mul(ep.n, 1.5 * mm)), add(add(bas, mul(ep.n, 1.5 * mm)), mul(u, 3 * mm)), sub(add(bas, mul(ep.n, 1.5 * mm)), mul(u, 3 * mm))], 'pv-entregrepp', `data-entre="${esc(v.id)}"`);
+            // ritas sist (i rita), ovanpå måtten, så att pilen går att ta också där ett mått ligger
+            entreGrepp.push(poly([sub(tip, mul(ep.n, 1.5 * mm)), add(add(bas, mul(ep.n, 1.5 * mm)), mul(u, 3 * mm)), sub(add(bas, mul(ep.n, 1.5 * mm)), mul(u, 3 * mm))], 'pv-entregrepp', `data-entre="${esc(v.id)}"`));
             // entréns namn utanför pilen
             if (v.entre.namn) {
               const q = SP().entreText(ep, mm);
@@ -458,7 +459,7 @@
       if (S.seDolda) doldaHus().forEach(h => { o += poly(h.fotavtryck, 'pv-hus pv-husdolt' + (S.hovHus === h ? ' pv-hov' : ''), ''); });
       const enh = SP().enheter(S.volymer, { oppen: S.vald }).sort((a, b) => ordning[a.status] - ordning[b.status] || (a.kroppar.includes(S.vald) - b.kroppar.includes(S.vald)));
       const hinder = raknaMatt(enh);
-      senasteEtiketter = [];
+      senasteEtiketter = []; entreGrepp = [];
       enh.forEach(e => { o += ritaEnhet(e, enh, hinder); });
       // gränserna ovanpå byggnaderna, så att ingen byggnad skymmer dem (0.16.1)
       granser.forEach(g => { o += `<polyline class="pv-grans" points="${g.map(P).join(' ')}"/>`; });
@@ -472,6 +473,7 @@
       });
       o += ritaMatt();
       o += ritaLedare();
+      if (S.verktyg === 'valj') o += entreGrepp.join('');
       // ett träd som dras (0.16.7, EZ): kronan där trädet hamnar, med en linje från där det stod
       if (drag && drag.typ === 'trad' && drag.flyttad && drag.p) {
         const c = w2s(drag.p), r = Math.max(4, drag.t.krona / 2 * S.vy.z);
