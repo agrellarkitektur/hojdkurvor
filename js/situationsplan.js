@@ -452,6 +452,16 @@
     for (let s = Math.ceil(lo / steg) * steg; s <= hi; s += steg) ut.push(...klippLinje(mul(n, s), u, ringar));
     return ut;
   }
+  /** Koordinatkryssens steg i meter (0.16.7, DR): minst 40 mm mellan kryssen på papperet. k = mm per meter. */
+  const KRYSS_STEG = [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000];
+  function kryssSteg(k) { return KRYSS_STEG.find(s => s * k >= 40) || 1000; }
+  /** Kryssen inom rutan z (zonens koordinater) med steget st: { xs, ys }. */
+  function kryssLinjer(z, st) {
+    const xs = [], ys = [];
+    for (let x = Math.ceil(z.xmin / st - 1e-9) * st; x <= z.xmax + 1e-9; x += st) xs.push(x);
+    for (let y = Math.ceil(z.ymin / st - 1e-9) * st; y <= z.ymax + 1e-9; y += st) ys.push(y);
+    return { xs, ys };
+  }
   /**
    * Var entréns namn står (0.16.7): utanför pilen, i pilens riktning. ep = Kropp.entrePunkt, mm = meter per
    * millimeter på papperet. Ger { p, ha } (ha: left, right eller center).
@@ -818,6 +828,12 @@
     const ritaText = t => { const [x, y] = P(t.p); skrift(t.text, x, y, t.h, { ha: t.ha, va: t.va, vinkel: t.vinkel / RAD, fet: t.fet, mono: t.mono, halo: t.halo, farg: t.farg ? fargAv(t.farg) : null }); };
 
     doc.saveGraphicsState(); doc.rect(f.x, f.y, f.w, f.h, null); doc.clip(); doc.discardPath();
+    // koordinatkryss med jämna intervall, under allt annat (0.16.7, DR)
+    const visaKryss = !opt.visa || opt.visa.kryss !== false, kst = kryssSteg(k), kr = visaKryss ? kryssLinjer(z, kst) : { xs: [], ys: [] };
+    if (visaKryss) {
+      doc.setDrawColor(...FARG.blck); doc.setLineWidth(0.15); doc.setLineDashPattern([], 0);
+      for (const x of kr.xs) for (const y of kr.ys) { const [a, b] = P([x, y]); doc.line(a - 1.8, b, a + 1.8, b); doc.line(a, b - 1.8, a, b + 1.8); }
+    }
     // underlaget först (0.16.1): vägytor, linjer, träd och deras texter, under byggnaderna
     for (const y of R.ytor) if (y.fyll === 'natur') {
       doc.setFillColor(...FARG.naturyta); y.ringar.forEach(r => L(r, true)); doc.fillEvenOdd();
@@ -856,6 +872,12 @@
     for (const t of R.texter) if (!UNDER.has(t.lager)) ritaText(t);
     doc.restoreGraphicsState();
     doc.setDrawColor(...FARG.blck); doc.setLineWidth(0.35); doc.rect(f.x, f.y, f.w, f.h, 'S');
+    // kryssens värden längs ramen: östvärdena vid överkanten, nordvärdena vid vänsterkanten (som Skriv ut i skala)
+    if (visaKryss) {
+      doc.setLineWidth(0.25);
+      for (const x of kr.xs) { const a = P([x, z.ymax])[0]; if (a > f.x + 3 && a < f.x + f.w - 3) { doc.line(a, f.y, a, f.y + 2.2); doc.line(a, f.y + f.h, a, f.y + f.h - 2.2); skrift(fmt(x, 0), a, f.y + 3.2, 0, { pt: 5.5, mono: true, vinkel: 90, ha: 'right', halo: true }); } }
+      for (const y of kr.ys) { const b = P([z.xmin, y])[1]; if (b > f.y + 14 && b < f.y + f.h - 3) { doc.line(f.x, b, f.x + 2.2, b); doc.line(f.x + f.w, b, f.x + f.w - 2.2, b); skrift(fmt(y, 0), f.x + 3.2, b, 0, { pt: 5.5, mono: true, va: 'middle', halo: true }); } }
+    }
 
     rama(doc, skrift, font, opt, R, rm, skala, format);
     return doc.output('arraybuffer');
@@ -1098,6 +1120,18 @@
       const n = P2(0, 9.5);
       obj.push({ typ: 'text', lager: 'SITPLAN_NORRPIL', x: n[0], y: n[1], h: 3 * mm, text: 'N', vinkel: 0, centrerad: true });
     }
+    // koordinatkryss med jämna intervall över ritningens ram (0.16.7, DR)
+    if ((!opt.visa || opt.visa.kryss !== false) && opt.format) {
+      const rm = ram({ format: opt.format, liggande: opt.liggande !== false, skala, centrum: opt.centrum || mitt(opt.volymer) });
+      const z = rm.zon, st = kryssSteg(rm.k), { xs, ys } = kryssLinjer(z, st), a = 1.8 * mm, h = 1.6 * mm;
+      LAGER.SITPLAN_KOORDINATKRYSS = 7;
+      for (const x of xs) for (const y of ys) {
+        obj.push({ typ: 'pl', lager: 'SITPLAN_KOORDINATKRYSS', pts: [[x - a, y], [x + a, y]] });
+        obj.push({ typ: 'pl', lager: 'SITPLAN_KOORDINATKRYSS', pts: [[x, y - a], [x, y + a]] });
+      }
+      for (const x of xs) obj.push({ typ: 'text', lager: 'SITPLAN_KOORDINATKRYSS', x: x + 0.8 * mm, y: ys.length ? ys[ys.length - 1] + 0.8 * mm : z.ymax, h, text: 'E ' + fmt(x, 0) });
+      for (const y of ys) obj.push({ typ: 'text', lager: 'SITPLAN_KOORDINATKRYSS', x: (xs.length ? xs[0] : z.xmin) + 0.8 * mm, y: y - 2.4 * mm, h, text: 'N ' + fmt(y, 0) });
+    }
     // koordinatlistan som text till höger om planen (0.16.1)
     if (R.koordlista.length && ext) {
       const h = 2.0 * mm, x = ext.xmax + 10 * mm;
@@ -1112,5 +1146,5 @@
     return D.skriv(LAGER, obj, { ext });
   }
 
-  return { entreText, enheter, enhetFor, matt, satAnnot, visaDolda, sidaIKropp, etiketter, skraffering, klippLinje, utanforRutor, hornOrdning, numreradeHorn, ledarGeometri, sidanOmNock, ritning, mattAvst, mattHinder, nrPunkt, nrLinje, gransVinkelratt, ram, rutor, mitt, pdf, dxf, mattText, etikettText, FORMAT };
+  return { entreText, kryssSteg, kryssLinjer, enheter, enhetFor, matt, satAnnot, visaDolda, sidaIKropp, etiketter, skraffering, klippLinje, utanforRutor, hornOrdning, numreradeHorn, ledarGeometri, sidanOmNock, ritning, mattAvst, mattHinder, nrPunkt, nrLinje, gransVinkelratt, ram, rutor, mitt, pdf, dxf, mattText, etikettText, FORMAT };
 }));

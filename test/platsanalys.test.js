@@ -185,4 +185,13 @@ assert.strictEqual(P.strandKlass({ typ: 'anlagt', yta: true, pts: [[0, 0], [500,
   const t0 = Date.now(); P.strandskydd({ xmin: 0, ymin: 0, xmax: 2000, ymax: 2000 }, [{ typ: 'kust', pts: [[-200, -100], [2200, 2300]] }], { zoner: true });
   assert(Date.now() - t0 < 3000, 'zonerna för 2 × 2 km tar under 3 s');
 }
+// 0.16.7 (DR): koordinatkryss över utsnittet
+{
+  const k = P.koordinatkryss({ xmin: 101, ymin: 203, xmax: 451, ymax: 603 });
+  assert.strictEqual(k.steg, 50);
+  assert.deepStrictEqual(k.xs.slice(0, 2), [150, 200]);
+  assert.strictEqual(k.ys[0], 250);
+  const d = P.dxfKoordinatkryss({ xmin: 101, ymin: 203, xmax: 451, ymax: 603 }, 0, 0);
+  assert(/KOORDINATKRYSS_TEXT/.test(d) && /E 150/.test(d));
+}
 console.log('platsanalys: alla test godkända');

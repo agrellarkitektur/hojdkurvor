@@ -2262,6 +2262,18 @@
   }
 
   /** Skissens volymer som DXF. */
+  /** Koordinatkryss med jämna intervall över utsnittet, som ett eget DXF-lager i zip-filen (0.16.7, DR). */
+  function skapaKoordinatkryss(kor) {
+    const { X0, Y0, extraInfo, filer, namn, r, varningar } = kor;
+    try {
+      const { steg } = Platsanalys.koordinatkryss(r);
+      filer[`koordinater/${namn}_koordinatkryss_lokal.dxf`] = Platsanalys.dxfKoordinatkryss(r, X0, Y0);
+      filer[`koordinater/${namn}_koordinatkryss_sweref.dxf`] = Platsanalys.dxfKoordinatkryss(r, 0, 0);
+      extraInfo.push('', 'KOORDINATKRYSS',
+        `  koordinater/: kryss var ${fmt(steg)}:e meter i ${T.zon(kor.epsg).namn} (lagret KOORDINATKRYSS), med öst- och nordvärdet vid varje kryss (KOORDINATKRYSS_TEXT).`,
+        '  I den lokala filen ligger kryssen på sina SWEREF-värden, flyttade och vridna som resten av de lokala filerna.');
+    } catch (e) { console.error(e); varningar.push('Koordinatkryssen: ' + e.message); }
+  }
   function skapaSkissfiler(kor) {
     const { X0, Y0, Z0, filer, namn, r, sammanExtra, senaste } = kor;
     if (senaste.volymer.length) {
@@ -3046,11 +3058,11 @@
   const SKAPA_AVBRYTER = new Set([skapaTerrang, skapaLaser, visaKlart]);
   /** Stegen med namn i en varning, när de går fel (0.16.3). */
   const STEG_NAMN = { skapaTerrang: 'Terrängen', skapaLaser: 'Laserdatan', visaKlart: 'Visningen', skapaByggnader: 'Byggnaderna', stallVolymerPaMarken: 'Skissvolymerna', skapaAnalyser: 'Analyserna', skapaMarklager: 'Marklagren',
-    skapaSkissfiler: 'Skissfilerna', skapaSkydd: 'Skydd', skapaSektioner: 'Sektionerna', skapaFastigheter: 'Fastighetsindelningen', skapaMarktacke: 'Marktäcket',
+    skapaSkissfiler: 'Skissfilerna', skapaKoordinatkryss: 'Koordinatkryssen', skapaSkydd: 'Skydd', skapaSektioner: 'Sektionerna', skapaFastigheter: 'Fastighetsindelningen', skapaMarktacke: 'Marktäcket',
     skapaStrandskydd: 'Strandskyddet', skapaOrtofoto: 'Ortofotot', skapaStompunkter: 'Stompunkterna', skapaVagar: 'Vägarna', skapaSol: 'Solen',
     skapaFasadsol: 'Sol på fasaderna', skapaLagerPdf: 'Lager-PDF:en', skapaBlad: 'Platsanalysbladet', skrivBildguide: 'Bildguiden',
     skapaProjektfilen: 'Projektfilen', skapaSamladDxf: 'Den samlade DXF:en', forberedZip: 'Zip-filen', noteraHamtminne: 'Hämtminnet' };
-  const SKAPA_STEG = [skapaTerrang, skapaLaser, skapaByggnader, stallVolymerPaMarken, skapaAnalyser, skapaMarklager, skapaSkissfiler, skapaSkydd, skapaSektioner, skapaFastigheter, skapaMarktacke, skapaStrandskydd, skapaOrtofoto, skapaStompunkter, skapaVagar, skapaSol, skapaFasadsol, skapaLagerPdf, skapaBlad, skrivBildguide, skapaProjektfilen, skapaSamladDxf, forberedZip, noteraHamtminne, visaKlart];
+  const SKAPA_STEG = [skapaTerrang, skapaLaser, skapaByggnader, stallVolymerPaMarken, skapaAnalyser, skapaMarklager, skapaSkissfiler, skapaKoordinatkryss, skapaSkydd, skapaSektioner, skapaFastigheter, skapaMarktacke, skapaStrandskydd, skapaOrtofoto, skapaStompunkter, skapaVagar, skapaSol, skapaFasadsol, skapaLagerPdf, skapaBlad, skrivBildguide, skapaProjektfilen, skapaSamladDxf, forberedZip, noteraHamtminne, visaKlart];
 
   $('skapa').addEventListener('click', async () => {
     const kor = {};

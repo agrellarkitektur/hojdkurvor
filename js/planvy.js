@@ -103,7 +103,7 @@
       volymer: (opt.volymer || []).map(v => Kr.normalisera(kopia(v))),
       vald: null, verktyg: 'valj', riktning: 0, ortho: true, snapp: true,
       vy: { cx: 0, cy: 0, z: 4 }, ritar: [], markor: [0, 0], traff: null, hovKant: null, hovHus: null,
-      visa: Object.assign({ matt: true, ytter: true, relativa: true, grans: true, koord: false, koordlista: false, entre: true, ram: false,
+      visa: Object.assign({ matt: true, ytter: true, relativa: true, grans: true, koord: false, koordlista: false, entre: true, kryss: true, ram: false,
         orto: true, kurvor: true, trad: true, vagar: false, skydd: false }, opt.visa || {}),
       ledare: kopia(opt.ledare || []).filter(l => l && Array.isArray(l.pts) && l.pts.length >= 2),
       trad: (opt.underlag && opt.underlag.trad) || [], vm: null,
@@ -698,7 +698,7 @@
       const kryss = ([n, t, ind]) => `<label class="pv-kryss${ind ? ' pv-indrag' : ''}"><input type="checkbox" data-visa="${n}"${S.visa[n] !== false && S.visa[n] ? ' checked' : ''}${ind && S.visa.matt === false ? ' disabled' : ''}> ${t}</label>`;
       const und = [['orto', 'Ortofoto (bara här)', U.ortofoto], ['kurvor', 'Höjdkurvor', U.kurvor && U.kurvor.length], ['trad', 'Träd', S.trad.length || opt.tradAndrat],
         ['vagar', 'Vägar', U.vagar], ['skydd', 'Skydd (strandskydd, natur, lämningar)', U.skydd]].filter(x => x[2]);
-      o += `<section><h3>Visa</h3>${[['matt', 'Mått'], ['ytter', 'Yttermått', 1], ['relativa', 'Mått mellan byggnader', 1], ['grans', 'Avstånd till tomtgräns', 1], ['koord', 'Hörnkoordinater'], ['koordlista', 'Numrerade hörn och koordinatlista'], ['entre', 'Entrépil'], ['ram', 'Ritningens ram']]
+      o += `<section><h3>Visa</h3>${[['matt', 'Mått'], ['ytter', 'Yttermått', 1], ['relativa', 'Mått mellan byggnader', 1], ['grans', 'Avstånd till tomtgräns', 1], ['koord', 'Hörnkoordinater'], ['koordlista', 'Numrerade hörn och koordinatlista'], ['kryss', 'Koordinatkryss (PDF och DXF)'], ['entre', 'Entrépil'], ['ram', 'Ritningens ram']]
         .map(kryss).join('')}
         ${und.length ? `<h4 class="pv-under-rubrik">Underlag, också på ritningen</h4>${und.map(([n, t]) => kryss([n, t])).join('')}` : ''}
         ${dolda ? `<div class="pv-knappar"><button type="button" class="knapp liten" data-a="visadolda">Visa dolda mått (${dolda})</button></div>` : ''}

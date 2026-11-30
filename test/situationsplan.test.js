@@ -296,6 +296,15 @@ prov('0.16.7: entréns namn vid pilen, i PDF-ritningen och DXF:en', () => {
   assert.strictEqual(k.entre.namn, 'Huvudentré');
 });
 
+prov('0.16.7 (DR): koordinatkryss med jämna intervall i DXF:en, och steget efter skalan', () => {
+  assert.strictEqual(S.kryssSteg(1000 / 400), 20, '1:400: var 20:e meter (50 mm)');
+  assert.strictEqual(S.kryssSteg(1000 / 1000), 50);
+  const d = S.dxf({ volymer: L(), granser: TOMT, skala: 400, format: 'a3', liggande: true, centrum: [20, 15] });
+  assert(/\r\n8\r\nSITPLAN_KOORDINATKRYSS\r\n/.test(d), 'lagret finns');
+  const utan = S.dxf({ volymer: L(), granser: TOMT, skala: 400, format: 'a3', liggande: true, centrum: [20, 15], visa: { kryss: false } });
+  assert(!/SITPLAN_KOORDINATKRYSS/.test(utan), 'går att stänga av');
+});
+
 prov('0.16.7: skyddad natur avskuren rakt, ytan fylld men inte sluten i DXF:en', () => {
   const ring = [[-20, 10], [25, 10], [25, 50], [-20, 50]];   // går ut över rutan i väster och norr
   const natur = [{ typ: 'Naturreservat', ringar: [ring], kanter: [[[-20, 50], [-20, 10], [25, 10], [25, 50]]] }];

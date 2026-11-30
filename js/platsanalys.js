@@ -818,6 +818,38 @@
     const linjer = niva => T().kurvorForNiva(g, niva).map(l => T().forenkla(l.pts, s / 2)).filter(p => p.length >= 2);
     return { m100: linjer(100), m300: linjer(300), ofyllda: fel, iVatten };
   }
+  // ------------------------------------------------------------------
+  // Koordinatkryss (0.16.7, DR)
+  // ------------------------------------------------------------------
+  const KRYSS_STEG = [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000];
+  /**
+   * Kryss med jämna intervall inom rutan (zonens koordinater). Utan steg väljs det minsta steget som ger
+   * högst maxAntal kryss längs den längsta sidan. Ger { steg, xs, ys }.
+   */
+  function koordinatkryss(r, { steg = null, maxAntal = 10 } = {}) {
+    const L = Math.max(r.xmax - r.xmin, r.ymax - r.ymin);
+    const st = steg || KRYSS_STEG.find(q => L / q <= maxAntal) || KRYSS_STEG[KRYSS_STEG.length - 1];
+    const xs = [], ys = [];
+    for (let x = Math.ceil(r.xmin / st - 1e-9) * st; x <= r.xmax + 1e-9; x += st) xs.push(x);
+    for (let y = Math.ceil(r.ymin / st - 1e-9) * st; y <= r.ymax + 1e-9; y += st) ys.push(y);
+    return { steg: st, xs, ys };
+  }
+  /**
+   * DXF med koordinatkryssen över utsnittet (lagret KOORDINATKRYSS) och deras värden (KOORDINATKRYSS_TEXT):
+   * östvärdet ovanför och nordvärdet till höger om varje kryss, i zonens koordinater.
+   */
+  function dxfKoordinatkryss(r, dx, dy, opt = {}) {
+    const { steg, xs, ys } = koordinatkryss(r, opt);
+    const a = steg / 20, h = steg / 40, o = [ram(r)];
+    const tal = v => String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    for (const x of xs) for (const y of ys) {
+      o.push({ typ: 'pl', lager: 'KOORDINATKRYSS', pts: [[x - a, y], [x + a, y]] });
+      o.push({ typ: 'pl', lager: 'KOORDINATKRYSS', pts: [[x, y - a], [x, y + a]] });
+      o.push({ typ: 'text', lager: 'KOORDINATKRYSS_TEXT', x: x + h * 0.6, y: y + h * 0.6, h, text: 'E ' + tal(x) });
+      o.push({ typ: 'text', lager: 'KOORDINATKRYSS_TEXT', x: x + h * 0.6, y: y - h * 1.6, h, text: 'N ' + tal(y) });
+    }
+    return D().skriv({ KOORDINATKRYSS: 7, KOORDINATKRYSS_TEXT: 7, UTSNITT: 3 }, o, { dx, dy, ext: r });
+  }
   /** DXF med strandskyddets linjer och vattnet som räknas. */
   function dxfStrandskydd(s, vatten, r, dx, dy) {
     const o = [ram(r)];
@@ -834,6 +866,6 @@
     LUTNING, lutning, lutningCanvas, lutningKonturer, dxfLutning,
     fyll, skyfall, dxfSkyfall, inuti, bildRutnat, lutningBild, skyfallBild,
     takhojd, nockhojd, branInVolymer, dxfVolymer, tyngdpunkt, area, langsida, lasDxfFotavtryck,
-    narmasteVatten, strandKlass, strandskydd, dxfStrandskydd, SMA_SJO,
+    narmasteVatten, strandKlass, strandskydd, dxfStrandskydd, SMA_SJO, koordinatkryss, dxfKoordinatkryss,
   };
 }));
