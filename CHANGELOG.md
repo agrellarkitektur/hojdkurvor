@@ -3,6 +3,41 @@
 Versionsnumret står i `js/version.js` och visas i felrapporten och i
 platsanalysbladet. En kortare version av listan finns under Ändringar på `om.html`.
 
+## 0.16.7 – 2026-11-30
+
+Rättelser efter ägarens test av 0.16.6 (ES, EX, EY, EZ godkända med önskemål; ET–EW, EO, EG, DB, CÖ godkända),
+CG och ägarens övriga synpunkter samma dag, och DR ur inkorgen. Inkorgen 29 november är sorterad efter version.
+
+- **Strandskyddet (ES)**: utan Marktäcke kunde 100- och 300-metersgränserna hamna ute i Vättern. Bitarna av en
+  stor sjö fogades bara åt ena hållet, så en bit som slutade där en annan började blev en egen strand, och
+  ändarna förlängdes rakt ut genom sjön. Nu fogas de åt båda hållen. Markmodellen avgör vilken sida av en
+  klippt strand som är vatten när den säger något tydligt (en sjö är plan), så att utsnittets mitt får ligga
+  i sjön. En mittlinje för en å i OpenStreetMap (`waterway=river`) räknas inte när ån också har strandlinjer.
+- **Sol på fasaderna i platsanalysen (CG)**: ett eget blad med 3D från sydväst, nyckelplanen och en tabell
+  med summa, samtidig topp och skugga per fasad, och en rad i sammanställningen. Väggar som är inbyggda nere
+  vid golvet (mot en annan kropp) får ingen färg i nyckelplanen och inget nummer där; väggen ovanför en lägre
+  kropp räknas fortfarande, eftersom den får sol. CSV:n har en kolumn med den synliga längden.
+- **Öppna PDF**: efter Skapa finns *Öppna PDF* under 03 Analys vid platsanalysen, lutningen, skyfallet,
+  soldiagrammet, skuggstudien och sol på fasaderna. PDF:en öppnas i en ny flik direkt ur resultatet, också
+  efter omladdning när zip-filen är sparad i webbläsaren.
+- **Skyddad natur**: gränsen slutas inte längre längs utsnittets kant (50 m utanför) utan slutar rakt där
+  området är klippt, på kartan, i planvyn, på situationsplanen och i platsanalysen. Ytan har en svag fyllning.
+  DXF:en har bara gränslinjerna.
+- **Måtten (EX, EY)**: hela måttlinjen går att ta tag i och dra, inte bara siffran, och den hoppar inte när
+  man tar tag. Ett mått snäpper mot andra mått med samma riktning, så att de kan läggas i samma liv som en
+  måttkedja.
+- **Träden i planvyn (EZ)**: dra ett träd till ett nytt läge med Välj. Ett träd ur laserdatan döljs där det
+  stod och blir ett eget träd med samma höjd och krona. Träd som läggs till, flyttas eller tas bort i planvyn
+  syns direkt i 3D-vyn, också när laserdatan inte gav några träd.
+- **Entrépilen**: markera pilen och dra den längs fasaden (den snäpper till mitten och till hela decimetrar),
+  med tillfälliga mått till fasadens ändar medan den är markerad. Entrén kan få ett namn (Huvudentré,
+  Varumottag …) i smartmenyn eller panelen; namnet står vid pilen i planvyn, på PDF:en och i DXF:en.
+  *Entré här* på en sida flyttar en befintlig entré och behåller namnet.
+- **Koordinatkryss (DR)**: situationsplanen har kryss med jämna intervall (minst 40 mm isär) med värdena längs
+  ramen, och i DXF:en på lagret `SITPLAN_KOORDINATKRYSS`; går att stänga av under Visa. Zip-filen har
+  `koordinater/…_koordinatkryss_lokal.dxf` och `_sweref.dxf` med kryss över utsnittet och öst- och nordvärdet
+  vid varje kryss.
+
 ## 0.16.6 – 2026-11-28
 
 Svar på de äldre testpunkterna (BG, BN–BR, BT–BV, AÄ). BT och BU godkända; BR, BV, AÄ och CK strukna tills
