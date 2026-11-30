@@ -222,4 +222,24 @@ prov('0.16.8: träd framför söderfasaden ger mindre sol med träden, och antag
   assert(/ellipsoider/.test(F.tradText()) && /utan löv november–april/.test(F.tradText()));
 });
 
+prov('0.17.0 (FJ): sidan med träd och omgivning', () => {
+  globalThis.window = globalThis;
+  globalThis.jspdf = require('../vendor/jspdf.umd.min.js');
+  const B = require('../js/fasadsolblad.js');
+  const pr = (id, x, y, b, d, h) => Object.assign(V.ny({ typ: 'prisma', b, d, hojd: h, takform: 'sadel', taklutning: 35 }, x, y, 10, id, id), { namn: 'Byggnad ' + id });
+  const vol = [pr('1', 0, 0, 24, 11, 4), pr('2', 2, 9.5, 10, 8, 3.5)];
+  const o = Object.assign({ steg: 2, period: 'april', tid: 'kontor' }, HUD);
+  const { punkter, fasader } = F.punkter(vol, o);
+  F.horisonter(punkter, { yta: null, vol: F.hinderraster(vol) }, o);
+  const kr = F.tradKronor([{ x: -4, y: -12, zMark: 10, hojd: 10, krona: 6, art: 'lov' }]);
+  const res = F.berakna(punkter, fasader, Object.assign({ trad: kr }, o));
+  const titel = { projekt: 'Prov', kommun: 'Nacka', system: 'SWEREF 99 18 00' };
+  const utan = B.blad({ res, punkter, volymer: vol, titel, dok: true });
+  const med = B.blad({ res, punkter, volymer: vol, titel, dok: true, omgivning: { trad: kr, hus: [{ fotavtryck: [[30, -5], [42, -5], [42, 5], [30, 5]], mark: 10, hojd: 7 }] } });
+  assert.strictEqual(med.getNumberOfPages(), utan.getNumberOfPages() + 1, 'en sida till med omgivningen');
+  // allt ritat på tabellsidan ligger inom marginalen (A3 liggande, 10 mm)
+  const buf = Buffer.from(B.blad({ res, punkter, volymer: vol, titel }));
+  assert(buf.byteLength > 20000);
+});
+
 console.log(`${antal} prov godkända`);

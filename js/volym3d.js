@@ -648,7 +648,103 @@
     return ut;
   }
 
+  // ------------------------------------------------------------------
+  // Skissa i 3D (0.17.0): nya kroppar, takformer och lutning
+  // ------------------------------------------------------------------
+  /** Basformerna i paletten och deras startmått. N-hörn är en cylinder med n hörn. */
+  const BASFORMER = {
+    block: { typ: 'block', b: 12, d: 8, hojd: 6 },
+    cylinder: { typ: 'cylinder', b: 8, hojd: 6 },
+    manghorn: { typ: 'cylinder', b: 10, n: 6, hojd: 6 },
+    sfar: { typ: 'sfar', b: 10, hojd: 10 },
+  };
+  /**
+   * En ny kropp i den nya modellen (0.17.0) ur en mall { bas | typ, b, d, n, hojd, tak, th, vrid }, mitten i (x, y).
+   * Golvet följer marken (golvAuto) tills det sätts.
+   */
+  function nyKropp(mall, x, y, golv, id, namn) {
+    const m = Object.assign({}, BASFORMER[mall.bas] || BASFORMER[mall.typ] || BASFORMER.block, mall);
+    const typ = ['block', 'cylinder', 'sfar'].includes(m.typ) ? m.typ : 'block';
+    const p = { typ, x, y, vrid: +m.vrid || 0, b: Math.max(0.1, +m.b || 10), tak: m.tak || 'platt', th: Math.max(0, +m.th || 0), lankar: [], golvAuto: true, pa: null };
+    if (typ === 'block') p.d = Math.max(0.1, +m.d || 8);
+    if (typ === 'cylinder') p.n = Math.round(+m.n || 0);
+    const v = { id, namn, golv, takfot: Math.max(0.1, +m.hojd || 3), takform: 'platt', taklutning: 0, nockriktning: null, roll: m.roll === 'omgivning' ? 'omgivning' : 'projekt', primitiv: p };
+    if (typ === 'sfar') v.takfot = Math.min(p.b, Math.max(0.1, +m.hojd || p.b));
+    return uppdatera(v);
+  }
+  /**
+   * Skriver om en kropp från 0.10.0–0.16.x (block, cylinder, prisma) i den nya modellen, så att den kan få de nya
+   * takformerna, ändarna och gården. Fotavtrycket och taket blir desamma. Polygoner och nya kroppar lämnas.
+   */
+  function tillNyStil(v) {
+    const p = v.primitiv;
+    if (!p || nyStil(p) || p.typ === 'polygon') return v;
+    if (p.typ === 'prisma') {
+      const b = KG().tillProto(v);
+      const np = { typ: 'block', x: p.x, y: p.y, vrid: avrunda((((p.vrid || 0) + (b.vridTill || 0)) % 360 + 360) % 360, 4), b: b.b, d: b.d, tak: b.tak, th: avrunda(b.th, 3),
+        lankar: (p.lankar || []).slice(), golvAuto: p.golvAuto, pa: p.pa };
+      if (b.ea) np.gavlar = [{ form: 'tak', lutning: 60, start: 0, gering: 0 }, { form: 'tak', lutning: 60, start: 0, gering: 0 }];
+      v.primitiv = np;
+    } else if (p.typ === 'cylinder') {
+      v.primitiv = { typ: 'cylinder', x: p.x, y: p.y, vrid: p.vrid || 0, b: p.diam || 6, n: 0, tak: 'platt', th: 0, lankar: (p.lankar || []).slice(), golvAuto: p.golvAuto, pa: p.pa };
+    } else {
+      p.tak = 'platt'; p.th = 0;
+    }
+    if (!v.roll) v.roll = 'projekt';
+    return uppdatera(v);
+  }
+  /** Takformerna som går för kroppen (Kroppgeo.TAK), också för dagens polygon. */
+  function takFor(v) {
+    const p = v && v.primitiv;
+    if (!p) return ['platt', 'pulpet', 'sadel', 'valm'];
+    if (p.typ === 'polygon') return KG().TAK.polygon;
+    if (p.typ === 'prisma') return KG().TAK.block;
+    if (p.typ === 'cylinder' && !nyStil(p)) return KG().TAK.cylinder;
+    return KG().TAK[p.gard ? 'blockGard' : p.typ] || ['platt'];
+  }
+  /** Takets lutning i grader (null för platt tak och kupol). */
+  function lutningFor(v) {
+    const p = v.primitiv;
+    if (!p || !nyStil(p)) return v.takform && v.takform !== 'platt' ? v.taklutning : null;
+    return KG().lutning(KG().tillProto(v));
+  }
+  /** Sätter takets lutning (grader) genom takhöjden. */
+  function satLutning(v, grader) {
+    const p = v.primitiv;
+    if (!p || !nyStil(p)) { v.taklutning = Math.min(75, Math.max(0, grader)); return uppdatera(v); }
+    // takhöjden som ger lutningen exakt (takhojdFor avrundar till centimeter, och då blev 35° 34,99°)
+    const lut = th => KG().lutning(Object.assign(KG().tillProto(v), { th }));
+    let a = 0, b = Math.max(1, KG().takhojdFor(KG().tillProto(v), grader) * 2 + 1);
+    if (!(lut(b) >= grader)) { p.th = Math.max(0, KG().takhojdFor(KG().tillProto(v), grader)); return uppdatera(v); }
+    for (let i = 0; i < 50; i++) { const m = (a + b) / 2; if (lut(m) < grader) a = m; else b = m; }
+    p.th = Math.round((a + b) / 2 * 1e4) / 1e4;
+    return uppdatera(v);
+  }
+  /** Byter takform. En ny kropp får 27° (pulpet 10°) när taket var platt; polygonen behåller sin lutning. */
+  function satTak(v, tak) {
+    tillNyStil(v);
+    const p = v.primitiv;
+    if (!takFor(v).includes(tak)) return v;
+    if (!nyStil(p)) {
+      v.takform = tak;
+      if (tak !== 'platt' && !(v.taklutning > 0)) v.taklutning = tak === 'pulpet' ? 10 : 27;
+      return uppdatera(v);
+    }
+    if ((p.tak || 'platt') === tak) return v;
+    p.tak = tak;
+    if (tak === 'mansard' && !p.mansard) p.mansard = { nedreLutning: 70, nedreBredd: 1 };
+    // takhöjden räknas om efter en lutning som passar formen
+    if (tak === 'platt') p.th = 0;
+    else if (tak === 'kupol') p.th = Math.round(p.b / 2 * 100) / 100;
+    else if (tak === 'valv') p.th = Math.round((p.d || p.b) / 4 * 100) / 100;
+    else p.th = KG().takhojdFor(Object.assign(KG().tillProto(v), { th: 0 }), tak === 'pulpet' ? 10 : tak === 'mansard' ? 30 : 27);
+    return uppdatera(v);
+  }
+  /** Våningarna: det satta värdet eller uppskattat ur vägghöjden, 3 m per våning (prototypens bta). */
+  const vaningar = v => (v.vaningar > 0 ? Math.round(v.vaningar) : Math.max(1, Math.round((+v.takfot || 3) / 3)));
+
   return {
+    BASFORMER, nyKropp, tillNyStil, takFor, lutningFor, satLutning, satTak, vaningar,
     nyStil, nyForm, gammaltTak, harledd, behallForm,
     utdragen, nockAxel, harTakfall,
     TYPER, ny, franVolym, uppdatera, fotavtryck, mitt, plan, hojdVid, takytor, inutiVolym, topp,

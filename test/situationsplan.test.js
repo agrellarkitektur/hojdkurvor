@@ -333,10 +333,15 @@ prov('0.16.8 (FE): flera entréer med egen form, namnet parallellt med fasaden o
   const R = S.ritning({ volymer: v, granser: TOMT });
   const pilar = R.pilar.filter(p => p.lager === 'ENTRE'), texter = R.texter.filter(t => t.lager === 'ENTRETEXT');
   assert.strictEqual(pilar.length, 2); assert.strictEqual(texter.length, 2);
-  // söderfasaden (sida 0): texten rättvänd; norrfasaden (sida 2): upp och ned, som pilen
+  // söderfasaden (sida 0): texten rättvänd; norrfasaden (sida 2): vänd så att den går att läsa (0.17.0, FH)
   const syd = texter.find(t => t.text === 'Huvudentré'), nord = texter.find(t => t.text === 'Varumottag');
   assert(Math.abs(syd.vinkel) < 1e-6, 'söder: vinkel 0');
-  assert(Math.abs(Math.abs(nord.vinkel) - Math.PI) < 1e-6, 'norr: 180°');
+  assert(Math.abs(nord.vinkel) < 1e-6, 'norr: läsbar, vinkel 0');
+  // nordost och nordväst vänds också; öster och väster står lodrätt
+  for (const [n, ok] of [[[0.7071, 0.7071], v => Math.cos(v) > 0], [[-0.7071, 0.7071], v => Math.cos(v) > 0], [[1, 0], v => Math.abs(Math.abs(v) - Math.PI / 2) < 1e-6]]) {
+    const g = S.entreGeo({ p: [0, 0], n, e: {} }, 0.4);
+    assert(ok(g.text.vinkel), 'läsbar mot ' + n);
+  }
   // pilen med egen form: 6 mm lång, 2 mm från fasaden (1:400 → 0,4 m per mm)
   const p2 = pilar[1].pts, mm = 0.4;
   const spets = p2[0], bas = [(p2[1][0] + p2[2][0]) / 2, (p2[1][1] + p2[2][1]) / 2];
@@ -359,6 +364,17 @@ prov('0.16.8: en dockad tillbyggnad följer med när huset flyttas, men inte tv�
   assert.deepStrictEqual(till.fotavtryck[0], [19, 11]);
   K.flytta(vol, 'till', 1, 0);
   assert.deepStrictEqual(hus.fotavtryck[0], [7, 10], 'huset står kvar');
+});
+
+prov('0.17.0 (CS): omgivningen ritas som Lantmäteriets hus, utan mått och etikett', () => {
+  const V = require('../js/volym3d.js');
+  const o = V.nyKropp({ bas: 'block', b: 10, d: 8, hojd: 6, roll: 'omgivning' }, 30, 30, 0, 'o', 'Grannen');
+  const v = [rekt('hus', 6, 8, 12, 8, { huvudbyggnad: true }), o];
+  const R = S.ritning({ volymer: v, granser: TOMT });
+  assert(R.ytor.some(y => y.lager === 'LMHUS' && y.ringar[0] === o.fotavtryck), 'omgivningen som befintligt hus');
+  assert(!R.ytor.some(y => y.lager !== 'LMHUS' && y.ringar.some(r => r === o.fotavtryck)));
+  assert(!S.matt(v, TOMT).some(m => m.enhet && String(m.enhet).includes('o')) || S.matt(v, TOMT).length === S.matt([v[0]], TOMT).length, 'inga mått på omgivningen');
+  assert(!R.texter.some(t => t.text === 'Grannen'), 'ingen etikett');
 });
 
 console.log(`${antal} prov gick igenom`);

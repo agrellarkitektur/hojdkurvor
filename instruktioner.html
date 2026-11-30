@@ -7,13 +7,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Instruktioner – Höjdkurvor</title>
   <meta name="description" content="Så skaffar du konto hos Lantmäteriet, beställer produkterna och tar in underlaget i Archicad, Revit och AutoCAD.">
-  <script src="js/version.js?v=0.16.8"></script>
-  <script src="js/kalla.js?v=0.16.8" defer></script>
-  <script src="js/tema.js?v=0.16.8"></script>
-  <script src="js/synpunkter.js?v=0.16.8" defer></script>
-  <script src="js/stod.js?v=0.16.8" defer></script>
+  <script src="js/version.js?v=0.17.0"></script>
+  <script src="js/kalla.js?v=0.17.0" defer></script>
+  <script src="js/tema.js?v=0.17.0"></script>
+  <script src="js/synpunkter.js?v=0.17.0" defer></script>
+  <script src="js/stod.js?v=0.17.0" defer></script>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="app.css?v=0.16.8">
+  <link rel="stylesheet" href="app.css?v=0.17.0">
 </head>
 <body class="sida">
   <header class="toppmeny">
@@ -155,7 +155,7 @@
           <li><strong>cad-apa.</strong> Knapparna som skickar platsen till ritprogrammet cad-apa är dolda tills cad-apa är i beta. En skiss sparad från cad-apa går fortfarande att importera.</li>
           <li><strong>Importera fil.</strong> En skiss sparad från cad-apa, eller en DXF där varje sluten polylinje blir en volym. Ange om DXF-filen är ritad i lokala koordinater eller i SWEREF 99.</li>
           <li><strong>Ändra i listan.</strong> Golvnivå i RH 2000 (tomt betyder marken vid husets mitt), höjd till takfot, takform och taklutning.</li>
-          <li><strong>Modellera i 3D.</strong> Rita volymer direkt i 3D-vyn, se nedan.</li>
+          <li><strong>Skissa i 3D.</strong> Rita och forma byggnader direkt i 3D-vyn, och ersätt hus i omgivningen, se nedan.</li>
         </ul>
         <h3 id="plan">Rita i plan</h3>
         <p><em>Rita i plan</em> öppnar planvyn: tomten uppifrån med fastighetsgränserna och de befintliga husen, om du har valt <em>Fastighetsgränser</em> och <em>Befintliga byggnader</em> och skapat underlaget. Utan dem går det att rita ändå, men inte mot gränserna. Samma byggnader går att ändra i 3D-vyn; <em>3D</em> och <em>Plan</em> byter mellan vyerna. Höjdkurvor ritar bara byggnadernas utsida: form, höjd och tak.</p>
@@ -203,14 +203,20 @@
         <p><em>Konturer</em> ritar kanter på husen och volymerna. <em>Husfärg</em> och <em>Skissfärg</em> byter färg på befintliga byggnader och på dina volymer, <em>Konturfärg</em> på kanterna och <em>Gränsfärg</em> på fastighetsgränserna. <em>Takformer</em> ger husen ett enkelt tak, sadeltak, valmat eller platt, med nockhöjd och takvinkel ur laserdatan. Det visar ungefär hur taken ser ut; de är inte inmätta. Träden visas som granar, tallar, lövträd och björkar efter formen i laserdatan. Under <em>Träd</em> väljer du Enkla eller Detaljerade; de detaljerade gäller träden närmast dig.</p>
         <p><strong>Rätta ett tak.</strong> Klicka på ett befintligt hus i 3D-vyn. I rutan som öppnas väljer du takform (sadeltak, valmat, pulpettak eller platt), lutning, om nocken går längs eller tvärs huset och nockhöjden. Det du lämnar tomt tas ur laserdatan, och <em>Ur laserdatan</em> tar bort dina val. Valen sparas i webbläsaren och gäller nästa gång du öppnar samma hus, och följer med i projektfilen. <em>Dölj huset</em> tar bort ett hus som inte finns eller är fel.</p>
         <p><strong>Rätta eller dölj ett träd.</strong> Klicka på ett träd i 3D-vyn. Välj art (gran, tall, lövträd eller björk), höjd och kronbredd; det du lämnar tomt tas ur laserdatan. <em>Dölj trädet</em> tar bort det, till exempel en topp som egentligen är en flaggstång eller ett tak. Vill du dölja många träd: välj <em>Lasso</em> och dra en slinga runt dem, eller Shift-klicka på träden ett och ett (Shift-klick på ett markerat träd tar bort det ur urvalet). De markerade träden får en ring vid marken. Välj sedan <em>Dölj</em>. <em>Se dolda</em> bland knapparna överst visar de dolda träden och husen utgråade; klicka på ett, eller ringa in flera med lassot, och välj <em>Visa</em> för att ta tillbaka dem. Ändringarna syns direkt på kartan. <em>Ur laserdatan</em> tar tillbaka ett träd som laserdatan har det, också ett som du har flyttat i planvyn. Välj <em>Skapa</em> igen för att få dem i filerna och skuggstudien. Valen sparas i webbläsaren och gäller nästa gång du skapar underlaget för samma plats.</p>
-        <p><strong>Modellera.</strong> På datorn kan du rita volymer direkt i 3D-vyn. Välj <em>Modellera</em> och <em>Ny volym</em>: ett rätblock, en cylinder eller ett prisma med tak, med mått i meter. Klicka där volymen ska stå. Klicka på en volym för att välja den och dra för att flytta den; dra i <span aria-hidden="true">⟳</span> för att vrida, och håll ned skift för steg om 15°. Mått, höjd, tak, vridning och golv ändrar du i rutan. <em>Toppvy</em> visar platsen rakt uppifrån med norr uppåt, så att du kan lägga ut volymerna exakt.</p>
+        <p><strong>Skissa i 3D.</strong> På datorn har 3D-vyn två lägen. I <em>Visa</em> tittar du och tar bilder; inget går att ändra. I <em>Skissa</em> får vyn en blå ram och ett svagt blått rutnät på marken, och panelen till vänster har formerna och verktygen. Där drar vänster musknapp bara i kropparna och handtagen: mitthjulet panorerar och Shift + mitthjulet snurrar vyn (det gäller också i Visa), och scrolla zoomar.</p>
         <ul>
-          <li><strong>Snäpp.</strong> En volym som dras nära en annan volym, ett hus eller en fastighetsgräns lägger sig an mot den, sida mot sida, och hörnen ställer sig i linje. Därefter kan du skriva in avståndet till det den snäppte mot. Håll ned Alt för att slippa snäppet.</li>
-          <li><strong>Ovanpå.</strong> Står volymens mitt på en annan volym hamnar golvet på den volymens takfot. Annars står den på marken. Du kan också skriva in ett eget golv.</li>
-          <li><strong>Sätt ihop.</strong> Där två volymer möts visas en kedja. Klicka på den så sitter volymerna ihop och flyttas och vrids tillsammans; klicka igen för att lösa upp dem.</li>
-          <li><strong>In i varandra.</strong> Volymer som överlappar visas som en enda form, och räknas så i skuggorna och de andra analyserna.</li>
-          <li><strong>Ångra.</strong> Ctrl+Z ångrar och Ctrl+Y gör om. Delete tar bort den valda volymen.</li>
+          <li><strong>Ny kropp.</strong> Välj <em>Block</em>, <em>Cylinder</em>, <em>N-hörn</em> eller <em>Sfär</em> och klicka där den ska stå. Den snäpper mot andra kroppar, hus och fastighetsgränser; håll ned Alt för att slippa. Står mitten på en annan kropp hamnar den på dess tak.</li>
+          <li><strong>Tak.</strong> Klicka på en takform: platt, pulpet, sadel, brutet, pyramid eller valv för block, kon eller kupol för cylinder. Lutningen i grader och takhöjden står i panelen, med två decimaler.</li>
+          <li><strong>Handtag.</strong> Den valda kroppen har handtag på sidorna och ovanpå. Dra i dem för att ändra bredd, djup, vägghöjd och takhöjd; den motsatta sidan står still, och måttet syns medan du drar. Det fäster mot andra kroppars hörn och höjder och annars mot hela decimeter. Klicka på ett handtag och skriv ett mått, till exempel 7,5, och tryck Enter.</li>
+          <li><strong>Ändarna.</strong> Ett block med takfall har två ändar. Varje ände kan vara gavel, valm (som takfallen) eller ha en egen lutning; <em>Börjar vid</em> ger halvvalm, och <em>Gering</em> ställer änden snett i plan.</li>
+          <li><strong>Innergård.</strong> Kryssa i <em>Innergård</em> och skriv husdjupet. Gården räknas inte som byggd i skuggorna, sol på fasaderna och byggnadsarean.</li>
+          <li><strong>Verktyg.</strong> <em>Stapla</em> lägger ett mindre block ovanpå den valda, <em>Kopia</em> (Ctrl+D) en kopia bredvid och <em>Spegla</em> en spegelvänd kopia bredvid. <em>Förena</em> (J) sätter ihop den valda med kropparna den rör vid, så att de flyttas och vrids tillsammans. <em>Lås</em> låser placeringen. <em>Mät</em> (M) ger avståndet mellan två punkter; hörnen fäster. Ctrl+C, Ctrl+X och Ctrl+V kopierar, klipper ut och klistrar in. Ctrl+Z ångrar, Ctrl+Y gör om, Delete tar bort och Esc avbryter.</li>
+          <li><strong>Ersätt ett hus.</strong> Klicka på ett befintligt hus och välj <em>Ersätt</em>. En kropp med husets form och höjd och tak ur laserdatan läggs på platsen, och huset tonas bort. Rätta den med handtagen och taken. Ett hus som är nästan rektangulärt blir ett block, andra ett fritt fotavtryck. Samma sak finns i Rita i plan.</li>
+          <li><strong>Roll.</strong> En kropp hör till projektet eller till omgivningen. Omgivningen räknas i skuggorna och sol på fasaderna men får inga fasader, mått eller byggnadsarea, och ritas som ett befintligt hus på situationsplanen. <em>Dela med andra i Höjdkurvor</em> kommer senare.</li>
+          <li><strong>Flytta och vrid.</strong> Dra en kropp för att flytta den; dra i <span aria-hidden="true">⟳</span> för att vrida, och håll ned skift för steg om 15°. Där två kroppar möts visas en kedja som sätter ihop dem. Efter ett snäpp kan du skriva in avståndet till det den snäppte mot.</li>
+          <li><strong>Area.</strong> Under panelen står byggnadsarean (BYA) och bruttoarean (BTA) för byggnaderna i projektet. Våningarna är uppskattade ur vägghöjden, 3 m per våning, om du inte skriver in dem.</li>
         </ul>
+        <p><em>Toppvy</em> visar platsen rakt uppifrån med norr uppåt, så att du kan lägga ut kropparna exakt. Har du öppnat 3D-vyn från Rita i plan tar <em>Stäng</em> dig tillbaka dit.</p>
         <p>Volymerna hamnar i listan under 04 Skiss. Välj <em>Skapa</em> igen när du har stängt 3D-vyn, så räknas skuggstudien, horisonten och filerna om med dem.</p>
         <p><em>Ögonhöjd</em>: klicka på marken där du vill stå. På datorn går du med W A S D eller pilarna och springer med skift, och drar med musen för att titta runt. På mobilen går du med spaken nere till vänster och drar för att titta. Esc eller <em>Tillbaka</em> tar dig upp igen.</p>
         <p><em>Spara bild</em> sparar vyn som PNG i 2, 3 eller 4 gånger skärmens storlek, utan knappar. <em>Bild för AI</em> sparar en zip med samma vy fyra gånger: som den är, som vit lermodell, som kantlinjer och som djupkarta. Det är vad program som Visoid brukar vilja ha för att göra en visualisering. På mobilen ligger valen bakom <em>Val</em>.</p>

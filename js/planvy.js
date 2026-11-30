@@ -913,16 +913,19 @@
       });
       S.ritar = []; satVerktyg('valj');
     }
-    function franHus(h) {
+    function franHus(h, roll) {
       if ((h.hal || []).some(r => r && r.length >= 3)) {
         besked('Huset har en innergård. Hus med gård går inte att göra om till kropp än, eftersom gården då skulle räknas som byggd.');
         return;
       }
       andra(() => {
         const v = Kr.franHus(h, { id: opt.nyttId(), namn: h.namn || 'Befintlig byggnad', golv: golvVid(tyngd(h.fotavtryck)) });
+        // Ersätt (0.17.0, BP): en kropp i omgivningen, som i 3D-vyn
+        if (roll === 'omgivning') v.roll = 'omgivning';
         S.volymer.unshift(v); S.vald = v.id;
       });
-      besked('Inlagd som befintlig byggnad. Höjd och golv är skattade; ändra dem i panelen.');
+      besked(roll === 'omgivning' ? 'Ersatt av en kropp i omgivningen. Rätta form och tak i 3D-vyn (Skissa); den räknas i analyserna men inte i BYA.'
+        : 'Inlagd som befintlig byggnad. Höjd och golv är skattade; ändra dem i panelen.');
       satVerktyg('valj');
     }
 
@@ -1015,6 +1018,13 @@
       if (kx.typ === 'sida' && k) {
         const n = k.fotavtryck.length;
         ut.titel = `Sida ${kx.i + 1}–${(kx.i + 1) % n + 1} · ${k.namn || 'Byggnad'}`;
+        // pulpettaket: välj högsidan genom att klicka på den (0.17.0)
+        if (k.takform === 'pulpet' && !last(k)) {
+          const A = k.fotavtryck[kx.i], B = k.fotavtryck[(kx.i + 1) % n];
+          const vk = ((Math.atan2(B[1] - A[1], B[0] - A[0]) * 180 / Math.PI) % 360 + 360) % 360;
+          const val = Kr.nockVal(k).find(o => { const d = ((o.vinkel - vk) % 360 + 360) % 360; return Math.min(d, 360 - d) < 0.5; });
+          if (val) L.push({ text: 'Högsidan här', tryckt: val.vald, tips: 'Pulpettaket blir högt på den här sidan', fn: () => { if (!val.vald) andra(() => Kr.satNock(k, val.vinkel)); } });
+        }
         const e = skalFor(k.id);
         if (e && st !== 'rivs') {
           const mitt = mul(add(kx.a, kx.b), 0.5), sd = Kr.sidor(e.yttre).find(x => Math.abs(dot(sub(mitt, x.a), x.n)) < 0.003 && dot(sub(mitt, x.a), x.u) > -0.003 && dot(sub(mitt, x.a), x.u) < x.l + 0.003);
@@ -1030,7 +1040,7 @@
         L.push({ text: 'Rotera, sidan som referens', av: lastP, tips: 'Klicka rotationspunkten och sedan mållinjen', fn: () => startaOp('rotera', k.id, { steg: 'centrum', forRef: { a: Math.atan2(kx.b[1] - kx.a[1], kx.b[0] - kx.a[0]), linje: true } }) });
         L.push({ text: 'Vrid mot linje', av: lastP, tips: 'Vrider byggnaden så att sidan blir parallell med en linje du klickar på', fn: () => { satVerktyg('vridmot'); S.vm = { k: k.id, u: norm(sub(kx.b, kx.a)), p: kx.p }; S.vald = k.id; allt(); } });
         // flera entréer (0.16.8, FE): Entré här lägger till en
-        if (st !== 'rivs') L.push({ text: k.entre ? 'Ny entré här' : 'Entré här', fn: () => andra(() => { k.entre = Kr.entreer(k).concat([{ sida: kx.i, t: Math.round(kx.t * 1000) / 1000 }]); }) });
+        if (st !== 'rivs') L.push({ text: k.entre ? 'Ny entré här' : 'Entré här', fn: () => andra(() => { k.entre = Kr.entreer(k).concat([nyEntre(kx.i, kx.t)]); }) });
         L.push({ text: 'Ritriktning efter sidan', fn: () => satRiktning(kx.a, kx.b, 'fasaden') });
         return ut;
       }
@@ -1063,9 +1073,9 @@
           }
           const x = tal(el.value);
           if (!isFinite(x) || x < (f === 'd' ? 0 : 0.5) || x > 30) return;
-          andra(() => { Kr.entreer(k)[nr][f] = x; Kr.normalisera(k); });
+          andra(() => { Kr.entreer(k)[nr][f] = x; Kr.normalisera(k); S.entreForm = entreForm(Kr.entreer(k)[nr]); });
         };
-        if (Kr.entreer(k).length > 1 || pm.l !== Kr.ENTRE_PIL.l || pm.b !== Kr.ENTRE_PIL.b || pm.d !== Kr.ENTRE_PIL.d) L.push({ text: 'Standardform', tips: `Längd ${decimal(Kr.ENTRE_PIL.l, 1)}, bredd ${decimal(Kr.ENTRE_PIL.b, 1)} och ${decimal(Kr.ENTRE_PIL.d, 1)} mm från fasaden`, fn: () => andra(() => { const e1 = Kr.entreer(k)[nr]; delete e1.l; delete e1.b; delete e1.d; }) });
+        if (Kr.entreer(k).length > 1 || pm.l !== Kr.ENTRE_PIL.l || pm.b !== Kr.ENTRE_PIL.b || pm.d !== Kr.ENTRE_PIL.d) L.push({ text: 'Standardform', tips: `Längd ${decimal(Kr.ENTRE_PIL.l, 1)}, bredd ${decimal(Kr.ENTRE_PIL.b, 1)} och ${decimal(Kr.ENTRE_PIL.d, 1)} mm från fasaden`, fn: () => andra(() => { const e1 = Kr.entreer(k)[nr]; delete e1.l; delete e1.b; delete e1.d; S.entreForm = null; }) });
         L.push({ text: 'Ta bort entrén', fn: () => andra(() => { const ee = Kr.entreer(k).filter((_, i) => i !== nr); k.entre = ee.length ? ee : null; S.entreVald = null; }) });
         ut.not = 'Dra pilen längs fasaden för att flytta entrén. Fler entréer: klicka på en fasad med Entré (E). Måtten gäller på papperet.';
         return ut;
@@ -1093,6 +1103,7 @@
         const h = kx.h;
         ut.titel = (h.namn || 'Befintlig byggnad') + (h.dolt ? ' (dolt)' : '');
         if (!h.dolt) L.push({ text: 'Ta in som befintlig', tips: 'Blir en byggnadskropp som går att ändra, med status Befintlig', fn: () => franHus(h) });
+        if (!h.dolt) L.push({ text: 'Ersätt', tips: 'Blir en kropp i omgivningen: räknas i skuggor och sol, men inte i BYA eller måtten', fn: () => franHus(h, 'omgivning') });
         if (opt.husAndrat && h.id != null) L.push({ text: h.dolt ? 'Visa huset' : 'Dölj huset', tips: 'Som Dölj huset i 3D-vyn: borta ur skuggorna och filerna', fn: () => {
           const pa = !h.dolt;
           if (opt.husAndrat({ typ: pa ? 'dolj' : 'visa', id: String(h.id) }) === false) return;
@@ -1269,7 +1280,7 @@
         const k2 = narmasteKant(sx, sy, x => x.typ === 'kropp', 16);
         if (!k2) { besked('Klicka på en fasad.'); return; }
         // varje klick lägger till en entré (0.16.8, FE); en som finns flyttas med Välj
-        andra(() => { const v = S.volymer.find(x => x.id === k2.k); v.entre = Kr.entreer(v).concat([{ sida: k2.i, t: Math.round(k2.t * 1000) / 1000 }]); S.vald = v.id; S.entreVald = v.id; S.entreNr = v.entre.length - 1; });
+        andra(() => { const v = S.volymer.find(x => x.id === k2.k); v.entre = Kr.entreer(v).concat([nyEntre(k2.i, k2.t)]); S.vald = v.id; S.entreVald = v.id; S.entreNr = v.entre.length - 1; });
         return;
       }
       if (S.verktyg === 'vridmot') {
@@ -1584,6 +1595,24 @@
      * Entréns läge närmast punkten w på kroppens sidor (0.16.7): { sida, t }. Snäpper till sidans mitt
      * (inom 8 px) och annars till hela decimetrar från sidans början.
      */
+    /** Pilens form (l, b, d) om den är ändrad, annars null. */
+    function entreForm(e) {
+      const f = {};
+      for (const n of ['l', 'b', 'd']) if (e && e[n] != null) f[n] = e[n];
+      return Object.keys(f).length ? f : null;
+    }
+    /**
+     * En ny entré med samma form som den förra (0.17.0, FH): den senast ändrade pilen, annars den senast
+     * lagda entrén i ritningen som har en egen form.
+     */
+    function nyEntre(sida, t) {
+      let f = S.entreForm;
+      if (f === undefined) {
+        f = null;
+        for (const v of S.volymer) for (const e of Kr.entreer(v)) { const g = entreForm(e); if (g) f = g; }
+      }
+      return Object.assign({ sida, t: Math.round(t * 1000) / 1000 }, f || {});
+    }
     function entreVid(k, w) {
       const f = k.fotavtryck;
       let bast = null;

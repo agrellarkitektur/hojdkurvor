@@ -202,6 +202,16 @@ flyttas, två entréer där den andra får namn, längd och avstånd i smartmeny
 (FE), koordinatkryssens avstånd under Visa (FF), och trädens art i planvyn och *Ur laserdatan* för ett
 flyttat träd (FA). Testlandskapets utsnitt har inga träd ur laserdatan, så testet lägger ett i resultatet.
 
+```
+python3 test/skissa3d_test.py test/ut ritning
+```
+
+`skissa3d_test.py` (0.17.0) prövar Skissa i 3D: Visa och Skissa med den blå ramen, ett block ur paletten, taken
+(sadel, lutningen inskriven, brutet tak) och ändarna (valm och halvvalm), handtagen (bredden dragen med den andra
+sidan kvar, vägghöjden inskriven med siffror och Enter), innergård och BTA, Spegla, Lås och Ångra, Mät, Ersätt på
+testhuset (en kropp i omgivningen som inte räknas i BYA), och att 3D-vyn från planvyn går tillbaka dit; dessutom
+att en ny entré får samma form som den förra (FH). Kör i alla tre teman.
+
 `rattelser_test.py` (0.16.3) prövar rättelserna efter granskningen 26 november: panelen är inert
 och ramen saknar handtag under Skapa, och ett ändrat hörn låser inte upp Skapa (C1, C2); Tab når inte
 sidan bakom en öppen planvy (D6); två klick på Visa i 3D ger en vy (C17); en skiss från cad-apa

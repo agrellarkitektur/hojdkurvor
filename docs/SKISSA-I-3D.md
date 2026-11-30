@@ -70,6 +70,40 @@ Allt som prototypen visar, i 3D-fönstret, med lägena **Visa** (titta, ta bilde
   fotavtrycken ger polygoner (`fotPolys`).
 - **Situationsplanen:** muren som dubbellinje, polygonen som kontur, skärmtak streckat.
 
+## Byggt i 0.17.0
+
+Ovanpå 0.10.0:s modellering i `js/vy3d.js` (placering med spöke, flytta med snäpp, vridhandtaget, kedjorna,
+ångra), inte som en ny vy. Prototypens algoritmer för geometrin används genom `Kroppgeo` (sedan 0.16.5).
+
+- **Lägena**: `satRedigera` är Skissa. Ramen är klassen `skissar` på `#vy3d-yta` (`--skiss-ram` i alla tre teman), och
+  rutnätet (`visaSkissNat`) är linjer draperade på marken med 5–500 m mellan, högst 60 per riktning. Styrningen i
+  `pointerdown`/`pointermove`: `mittKnapp` (Shift läses vid varje rörelse), `vansterStilla` (vänster på tom mark gör
+  ingenting i Skissa), högerknappen hoppas över.
+- **Rendering**: `byggKropp` ritar varje kropp i den nya modellen (inte `polygon`) ur `Volym3D.harledd(v, { markH })`,
+  taket med platt skuggning (`del === 'tak'`). Omgivningen får `omgMat` (husens färg).
+- **Paletten** (`#vy3d-modell [data-bas]`, `[data-tak]`, `[data-verktyg]`) i `app.js`; ikonerna är prototypens.
+  `vy3d.nyVolym({ bas })` placerar en `Volym3D.nyKropp` (startmåtten i `Volym3D.BASFORMER`). Taken med
+  `andraVald({ tak })` → `Volym3D.satTak` (takhöjden räknas om efter en lutning som passar formen), lutningen med
+  `satLutning` (halvering, exakt). `Volym3D.tillNyStil` skriver om block, cylinder och prisma med samma fotavtryck.
+- **Handtagen** (`handtagFor`, `satHandtag`, `startaHandtag`, `draHandtag`): HTML-knappar i `.vy3d-handtagslager` som
+  följer kameran (`placeraHandtag` från `uppdateraOverlagg`). Draget räknas som närmaste punkt mellan strålen och
+  handtagets axel (`axelParam`), i scenen (höjden delas med överdriften). Snäpp: andra kroppars hörn längs axeln och
+  deras takfot och topp, annars 0,1 m. `skrivTangent` tar siffror, komma, Backspace och Enter för det aktiva
+  handtaget; Esc (`avbryt`) tar först bort det som skrivs, sedan det aktiva handtaget.
+- **Verktygen**: `speglaVald`, `lasVald`, `forenaVald` (kedjorna mot alla den rör vid), `kopieraUrklipp`/`klistraIn`,
+  `laggTill` (Ersätt), Mät (`startaMat`, `matKlick`, `avslutaMat`; hörnen på golv, takfot och topp fäster inom 12 px).
+- **Ersätt** (`ersattHus` i `app.js`): `Byggnad.omskriven` (minsta omskrivna rektangeln); fyller fotavtrycket mer än
+  92 % blir det ett block med `Byggnad.takmodell`s tak (valm som ändar), annars `Kropp.franHus`. `kalla` döljer huset
+  (`Kropp.ersatta`). Planvyns smartmeny har *Ersätt* (samma `franHus` med `roll: 'omgivning'`).
+- **Roll**: `Kropp.omgivning`, `Kropp.harFasader`; `Kropp.bya`, `byaMedHus`, `bta` och `Situationsplan.matt` hoppar
+  över omgivningen, och `Situationsplan.ritning` ritar den som `LMHUS`. Sol på fasaderna ger bara `harFasader` fasader.
+- **Analyserna**: `Platsanalys.takhojd` och `Fasadsol.hinderraster` läser `nyForm` ur meshen och hoppar över gården.
+
+**Inte byggt** (står under *0.17.x* i `docs/SYNPUNKTER.md`): mur och polygon att rita, Vrid i tre klick, snäpp mot
+laserdatan och Ersätt ur ytmodellen, gavelspetsar per hörn och de andra handtagen (nockände, var lutningen börjar,
+gering, husdjup), gårdens fasader i sol på fasaderna, planvyn och situationsplanen för de nya kropparna, och valet
+mellan standardhus och användarskapade (biblioteket).
+
 ## Datamodellen (byggd i 0.16.5)
 
 Etapp 2 och 3 i granskningens etappordning (`granskning-0.16.2-C.md`) är gjorda i 0.16.5, utan att
@@ -107,7 +141,7 @@ hörn, ytans lutning, murens punkter), marken (mur och sockel), att dagens prism
 som ur takfallens plan, projektfilen (fält, kontroll av tal, omräkning mellan zoner) och utbytet med
 cad-apa.
 
-**Kvar till 0.17.0** (etapp 4–8): analyserna (skuggor, sol på fasaderna, horisont, skyfall, BYA, DXF, IFC,
+**Kvar till 0.17.0** (etapp 4–8; se *Byggt i 0.17.0* ovan för vad som blev gjort): analyserna (skuggor, sol på fasaderna, horisont, skyfall, BYA, DXF, IFC,
 platspaketet) ska läsa `harledd` i stället för fotavtrycket som en ring, så att gård, mur och sfär räknas
 rätt; 3D-vyn ska rita meshen; verktygen; planvyn och situationsplanen; riktig laserdata. Kända
 förenklingar i meshen: en gård med gavlar i hörnen har tak som överlappar i hörnet; en fri polygon med

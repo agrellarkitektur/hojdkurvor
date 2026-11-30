@@ -537,9 +537,8 @@ with sync_playwright() as p:
     fore = pg.evaluate(f'{v3}.volymer().length')
     mitt3 = pg.evaluate("(() => { const r = TERRANG_TEST.vy3d.kameralage(); return r; })()")
     # ny volym ur panelen, placerad med ett klick mitt i vyn
-    pg.click('#vy3d-ny'); pg.wait_for_timeout(100)
-    pg.select_option('#ny-typ', 'block'); pg.fill('#ny-b', '12'); pg.fill('#ny-d', '8'); pg.fill('#ny-h', '6')
-    pg.click('#vy3d-nyform button[type=submit]'); pg.wait_for_timeout(200)
+    # 0.17.0: paletten med basformer (blocket är 12 × 8 × 6 m från början)
+    pg.click('#vy3d-modell [data-bas=block]'); pg.wait_for_timeout(200)
     yta = pg.locator('#vy3d-yta canvas').bounding_box(); mx, my = yta['x'] + yta['width'] / 2, yta['y'] + yta['height'] * 0.55
     pg.mouse.move(mx - 10, my); pg.mouse.move(mx, my, steps=3); pg.wait_for_timeout(200)
     pg.screenshot(path=f'{UT}/07a_modell_placera.png')

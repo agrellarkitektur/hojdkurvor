@@ -7,7 +7,7 @@ går att hänvisa till. Nya punkter får nästa lediga nummer och läggs i
 den version där de ska byggas. En punkt som är klar stryks och nämns i
 CHANGELOG.md; numret används inte igen.
 
-Senast använda nummer: **FS**.
+Senast använda nummer: **GA**.
 
 ## Inkorg
 
@@ -16,26 +16,34 @@ Tom. Sorterad 29 november 2026 (BÅ, CF, DR–DS, DY–ED): se *Lämpligt att ta
 
 ## Måste testas före nästa version
 
-Det som kan ge fel underlag eller filer, och det som nästa version (0.17.0, Skissa i 3D) bygger vidare på:
-planvyns verktyg, smartmenyn, låsen och situationsplanen. Det mesta annat är bekvämlighet och kan vänta
-tills tjänsten har använts mer; det står under *Bra att testa vid tillfälle*. En punkt kan flyttas mellan
-rubrikerna när det visar sig att den behövs (eller inte).
+Det som kan ge fel underlag eller filer, och det som nästa version bygger vidare på. Det mesta annat är
+bekvämlighet och kan vänta tills tjänsten har använts mer; det står under *Bra att testa vid tillfälle*. En punkt
+kan flyttas mellan rubrikerna när det visar sig att den behövs (eller inte).
 
-### 0.16.8
+### 0.17.0
 
-Svar på testet 30 november av 0.16.7 (EÄ, FA, FB, FE, FF) och ägarens övriga synpunkter samma dag. Synpunkterna står ordagrant under *Inarbetat ur inkorgen*.
+Skissa i 3D och svaren på testet 30 november av 0.16.8 (FH, FI, FJ och ägarens två övriga synpunkter). Synpunkterna
+står ordagrant under *Inarbetat ur inkorgen*. WebKit saknas i testmiljön; allt är provat i Chromium.
 
-- **FG** Strandskyddet och de sparade svaren (efter EÄ): gör en platsanalys med Skydd vid Vättern, ladda om sidan och välj Uppdatera. Kommer strandskyddet direkt, och står det i loggen (Kopiera status och logg) att svar från OpenStreetMap och myndigheterna fanns sparade? Går det att skapa också när Overpass är nere, så länge samma utsnitt är sparat?
-- **FH** Entréerna (efter FE): lägg två entréer på samma byggnad, på olika fasader. Klicka på den ena och ändra längd, bredd och avstånd från fasaden. Står namnen längs fasaden med toppen mot fasaden, i planen, på PDF:en och i DXF:en? Följer båda med när byggnaden flyttas och vrids? Se också frågan om upp och ned-text under *Version inte bestämd* (FS).
-- **FI** Koordinatkryssen (efter FF): gör situationsplanen som PDF. Ligger kryssen överst, över skyddad natur, byggnader och vägar? Är alla streck längs ramen svarta, och värdena utan vit kontur? 50 m mellan kryssen, och fungerar ett eget avstånd under Visa?
-- **FJ** Sol på fasaderna med träd: plantera några träd framför en fasad och skapa med Sol på fasaderna och platsanalysbladet. Har platsanalysen en kolumn *Med träd* med lägre summa för den fasaden, och fasadkorten en rad Med träd? Är antagandena (kronans form, höjd och genomsläpp) begripliga och rimliga? Syns båda 3D-vyerna, är taken tydliga mot bakgrunden, och skär tillbyggnaden inte längre in i taket (FB)?
-- **FK** Träden (efter FA): välj art på ett träd i planvyn. Dra ett träd ur laserdatan till ett nytt läge, klicka på det och välj *Ur laserdatan*: står trädet där det stod, med laserdatans höjd, krona och art? Står ett eget träd som *Eget träd* i 3D-vyn?
-- **FL** Dockad tillbyggnad: dra huset, eller flytta och vrid det med Flytta och Rotera. Följer tillbyggnaden med? Dra tillbyggnaden: står huset kvar?
+- **FT** Visa och Skissa: öppna 3D-vyn och välj *Skissa*. Får vyn en blå ram och ett svagt blått rutnät på marken? Panorerar mitthjulet och snurrar Shift + mitthjulet (också i Visa), och gör vänster musknapp ingenting på tom mark? Välj *Block* i paletten och klicka i vyn: hamnar blocket där du klickade, på marken eller på taket av en kropp under?
+- **FU** Taken och ändarna: ge blocket sadel, brutet, pyramid och valv, och en cylinder kon och kupol. Ser de rätt ut, och stämmer lutningen (två decimaler) när du skriver in den? Ge ett sadeltak valm i den ena änden och halvvalm (*Börjar vid* 50 %) eller gering i den andra.
+- **FV** Handtagen: dra i en sida, i vägghöjden och i takhöjden. Står den motsatta sidan still, syns måttet medan du drar, och fäster det mot en annan kropps hörn och höjd (Alt utan)? Klicka på ett handtag, skriv 7,5 och tryck Enter.
+- **FW** Innergård: kryssa i Innergård på ett block och ändra husdjupet. Skapa med skuggstudie och sol på fasaderna: är gården skuggad som mark (inte som byggd), och stämmer BYA i panelen och på situationsplanen? Fasaderna mot gården räknas inte än.
+- **FX** Ersätt: klicka på ett befintligt hus i Skissa och välj *Ersätt*. Får kroppen ungefär husets form, höjd och tak, och försvinner huset? Ändra den med handtagen. Är den grå (omgivning), utan mått och BYA på situationsplanen, och räknas den i skuggorna och i sol på fasaderna (utan egna fasader)? Byt Roll till Projektet och tillbaka. Prova också *Ersätt* i planvyns smartmeny.
+- **FY** Analyserna med de nya kropparna: rita ett hus med brutet tak eller valv och en sfär, och skapa med skuggstudie, horisont och sol på fasaderna. Stämmer skuggorna och fasaderna med 3D-vyn? Öppna situationsplanen och DXF:en: är fotavtrycken rätt?
+- **FZ** Sol på fasaderna (efter FJ): öppna PDF:en under 03 Analys. Står *Byggnad 1* osv. i nyckelplanen, har volymerna konturer, och är renderingsfelen borta (en vägg eller ett tak som syns genom ett annat)? Finns sidan med träden och husen intill genomskinliga, och ryms tabellen och *Så läses bladet* inom marginalen?
+- **FÄ** Entréerna (efter FH): ändra formen på en entrépil och klicka ut en ny entré. Får den samma form? Lägg en entré med namn på en fasad mot norr, nordväst och nordost: går namnet att läsa (inte upp och ned) i planen, på PDF:en och i DXF:en?
+- **FÖ** Koordinatkryssen (efter FI): står värdena vid strecken längs ramen, nordvärdet ovanför strecket och östvärdet lodrätt till höger om det, läst uppifrån och ned? Har krysset uppe till vänster värden, och är kryssen som låg för nära ramen borta?
 
 ## Bra att testa vid tillfälle
 
 Bekvämlighet, utseende, mobilen och sådant som inte ger fel underlag. Grupperat efter den version där
 testbehovet uppstod.
+
+### 0.17.0
+
+- **FÅ** Verktygen i Skissa: Stapla, Kopia (Ctrl+D), Spegla, Förena (J), Lås, Mät (M) och Ctrl+C, Ctrl+X och Ctrl+V. Gör de det du väntar dig? Är ikonerna begripliga?
+- **GA** 3D-vyn från planvyn: öppna 3D med knappen i Rita i plan och stäng den. Kommer du tillbaka till planen? Klicka på en sida på ett hus med pulpettak och välj *Högsidan här*.
 
 ### 0.16.8
 
@@ -104,6 +112,10 @@ Rättelser efter testet 20 november av AJ–AÅ.
 - **BY** Ramen (efter AT): skapa några utsnitt efter varandra i samma fönster, med Punktmoln ikryssat. Går det fortfarande att dra i ramen? (Lassot ändrades igen i 0.14.4, se CB.)
 - **BZ** Lås och hämta inte igen (AY): välj *Lås området*. Försvinner handtagen och krysset, och flyttas området inte när du drar i kartan? Skapa, skissa en byggnad under 04 Skiss och välj *Uppdatera analyserna*: går det fort, och säger sammanfattningen att allt fanns? Ladda om sidan: är området fortfarande låst (underlaget i minnet är borta efter omladdning, så nästa Skapa hämtar igen)? Lås upp med samma knapp. Räcker det här, eller ska Skapa delas i Hämta underlag och Skapa analys på var sin flik som i AY?
 
+Klart vid testet 30 november av 0.16.8 (strukna, se CHANGELOG.md under 0.17.0): FG, FK och FL godkända. FH, FI och FJ
+ledde till ändringar (FÄ, FÖ, FZ). Ägarens två övriga synpunkter (3D-vyn från planvyn, pulpettakets högsida) är byggda (GA).
+Skissa i 3D (CL–CV, utom det som står under *0.17.x* i Önskemål) testas som FT–FY och FÅ.
+
 Klart vid testet 30 november av 0.16.7 (strukna, se CHANGELOG.md under 0.16.8): EÖ godkänd. EÄ, FA, FB, FE och FF
 ledde till ändringar (FG–FL).
 
@@ -140,6 +152,16 @@ bara det enklare flödet (markera, skicka till datorn, beställ), inte 3D-vyn.
 ## Inarbetat ur inkorgen
 
 Det som lämnades i inkorgen och byggdes direkt, så som det lämnades. Testas under *Att testa*.
+
+### 30 november 2026 → 0.17.0 (testet av 0.16.8)
+
+- **FG** verkar ok *Struken.*
+- **FH** verkar ok. Om man har ändrat format på en entrépil ska nästa entré man klickar ut ha samma format som den förra. Text på nordväst, norr- och nordostentréer ska vändas så att den alltid är läsbar. *Så (FÄ). Det avgör också frågan om upp och ned-text i FS.*
+- **FI** ok, enda är att koordinatkrysset högst upp till vänster inte har koordinattext. Kan vi lägga texten bredvid/ovanför respektive koordinatstreck typ som i skärmklippet från NBK från nacka kommun. Men inte i rött och samma storlek som i vår. Vänd E-koordinattexten 180 grader så att den börjar uppe på ritningen. Man kanske kan dölja kryssen/strecken som är för nära ritningsramen så att man slipper text som överlappar kryssen och kryss som går ihop med strecken? *Så (FÖ): 4 mm från ramen.*
+- **FJ** Ha solanalysen (fasader) som pdf som man kan öppna direkt från analysfliken. Skriv vilken byggnad som är vilken "Byggnad 1" osv i nyckelplanen. Det blir fortfarande ett renderingsfel i lversikten. Kan se antydan till det väen i den andra vyn. Se bifogat. Lägg till konturer på volymerna. Tabellen med Per kropp och väderstreck och Så läses bladet på sida två flyter ut i marginalen. Se bifogat. Man kanske kan få det här med träden redovisade lite mer separat med egna översiktsvyer där man också ser träd och annan omgivning (fast transparent) som ingått/påverkat analysen? *Allt (FZ). Taken ritas i bitar på högst 1,5 m med konturer; en del av det som såg ut som fel var takfall som vetter bort men syns snett uppifrån, och de syns tydligare med konturerna.*
+- **FK**, **FL** ok. *Strukna.*
+- Stänger man 3D-vyn efter att ha varit i skissa i plan så kommer man inte tillbaka till ritläget igen *Stäng och Esc går tillbaka till Rita i plan (GA).*
+- Man kanske kan få välja vilken sida som är hög osv för ett pulpettak genom att klicka på den? *Högsidan här i smartmenyn (GA). I Skissa i 3D vrids kroppen i stället.*
 
 ### 30 november 2026 → 0.16.8 (testet av 0.16.7)
 
@@ -298,7 +320,23 @@ Byggd 30 november: DR testas som FF.
 - **EC** Uppdatera sektionsfunktionen så att den faktiskt ritar ut byggnader och träd i och framför snittet. Möjlighet att välja sektionens siktdjup grafiskt i planen? *I dag ritar sektionerna bara terrängen. Siktdjupet som en streckad linje parallellt med snittet i planvyn, att dra i.*
 - **DY** Fler soldiagram för andra plushöjder än marknivå, så att man kan se hur det blir på en takterrass till exempel. Då kan man lägga till flera extra rader som skapar fler soldiagram i mappen, men bara marknivå syns i platsanalysen. *Horisonten räknas om från varje höjd ur ytmodellen och kropparna.*
 
+### 0.17.x – resten av Skissa i 3D (efter 0.17.0)
+
+Byggt i 0.17.0 (testas som FT–FY och FÅ): Visa och Skissa, styrningen, paletten med basformer och tak, handtagen med
+inskrivet mått, ändarna, gården, Stapla, Kopia, Spegla, Förena, Lås, Mät, urklipp, Ersätt, roll, BYA och BTA,
+analyserna ur meshen. Kvar, i förslagens ordning:
+
+- Mur (polylinje, toppen efter marken eller rak) och polygon med tjocklek och höjd över mark (skärmtak) att rita i 3D, med parallellt och vinkelrätt snäpp. Geometrin finns i `js/kroppgeo.js`.
+- Vrid i tre klick (punkt, referens, mål; 45°-steg, Shift 15°). Vridhandtaget finns.
+- Snäpp mot laserdatan (L) och Ersätt som startar ur ytmodellen och känner igen innergård (CM, CQ). Ersätt utgår i dag från fotavtrycket och takmodellen.
+- Gavelspetsarna per hörn på innergården (trianglar i vyn) och nockände, var lutningen börjar och gering som handtag.
+- Gårdens fasader i sol på fasaderna, och gården i situationsplanens skal.
+- Planvyn och situationsplanen lär sig de nya kropparna (etapp 7): i dag går de inte att ändra i planen, och muren ritas som ett tunt fotavtryck.
+- CT–CV: valet per projekt och per byggnad mellan standardhus och användarskapade, när biblioteket finns (etapp 3).
+
 ### 0.17.0 – Skissa i 3D, med användarskapad omgivning etapp 1 (`docs/SKISSA-I-3D.md`)
+
+Byggd 30 november; se *0.17.x* ovan för det som återstår.
 
 Versionsplanen 24 november: omgivningen är en del av skissverktyget i 3D-fönstret (beslut 24
 november), med formpaletten med ikoner från början, och CE. Hela planen, datamodellen och
@@ -385,7 +423,7 @@ AO (punkt och radie sparas i projektet) är klar och struken. Kvar, i planens or
 
 - **FQ** Sol på fasaderna: parametrar per träd (kronans underkant, form och täthet) i 3D-vyn och planvyn, i stället för antagandena per art (ägarens önskan 30 november, *så småningom*).
 - **FR** Sol på fasaderna: solskydd och andra åtgärder (markiser, utkragningar, skärmtak framför fönster) i versionen med åtgärder, som träden i 0.16.8. Hänger ihop med pagodan (CW).
-- **FS** HMK – Kartografi 2025: förslag till ändringar i redovisningen (linjebredder, höjdkurvornas siffror mot uppförslutet, strandskyddets färger, kartdeklaration med datum och lägesosäkerhet, upp och ned-text för entréns namn på en norrfasad). Se `forslag-hmk-kartografi.md` i claude.ai-projektet. Ägaren väljer vad som ska göras.
+- **FS** HMK – Kartografi 2025: förslag till ändringar i redovisningen (linjebredder, höjdkurvornas siffror mot uppförslutet, strandskyddets färger, kartdeklaration med datum och lägesosäkerhet). Se `forslag-hmk-kartografi.md` i claude.ai-projektet. Ägaren väljer vad som ska göras. Entréns namn på en norrfasad är avgjort: det vänds så att det går att läsa (FH, 0.17.0).
 
 - **CZ** Användarskapad omgivning, etapp 2: fler byggformer (staplade kroppar, cylinder och månghörningar, kupol och klot, kon, pyramid och torn). Ska finnas innan biblioteket öppnas.
 - **CÅ** Användarskapad omgivning, etapp 3: biblioteket går att läsa (litet API på VPS:en, SQLite), ägaren lägger in de första landmärkena och valet i appen visar biblioteksmodeller. *Matchningen (beslut 27 november):* biblioteket sparar inget ur Lantmäteriets Byggnad, inte heller objektidentiteten. Modellen får en kontrollsumma av fotavtrycket på huset som pekades ut med *Ersätt* (hörnen i SWEREF 99 TM, avrundade, i fast ordning). Stämmer summan ersätts huset; annars matchning på överlapp (minst halva modellens och halva husets fotavtryck, flera hus under en modell går), och utan träff visas modellen ändå och markeras för översyn. Se `utredning-anvandarskapad-omgivning.md` i claude.ai-projektet.

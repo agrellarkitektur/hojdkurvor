@@ -1,9 +1,21 @@
 # Överlämning
 
 Läget när en session slutar, så att nästa kan ta vid. Skrivs om vid varje
-överlämning; historiken finns i git. Senast: 30 november 2026, 0.16.8.
+överlämning; historiken finns i git. Senast: 30 november 2026, 0.17.0.
 
 ## Läget
+
+- **0.17.0** 30 november (grenen `v0.17.0`): **Skissa i 3D** (CL–CV, etapp 1 av omgivningen) och **rättelser efter
+  ägarens test samma dag** av 0.16.8 (FG, FK, FL godkända; FH, FI, FJ och två övriga synpunkter byggda). Ägaren bad
+  om 0.17.0 hellre än 0.16.9. Skissa är byggt ovanpå 0.10.0:s modellering i 3D-vyn: lägena Visa och Skissa, styrningen
+  med mitthjulet, paletten med prototypens ikoner, handtagen med inskrivet mått, ändarna, gården, verktygen, Ersätt,
+  roll, BYA och BTA, och analyserna ur meshen. Se *Byggt i 0.17.0* i `docs/SKISSA-I-3D.md` för var allt sitter och vad
+  som återstår (står också under *0.17.x* i `docs/SYNPUNKTER.md`). Testpunkter FT–FZ, FÄ, FÖ (Måste), FÅ och GA (Bra).
+  Körda: alla 25 enhetstester (utökade `volym3d`, `kropp`, `platsanalys`, `situationsplan`, `fasadsol`), nya
+  `skissa3d_test.py` i alla tre teman, `ui_test.py` (paletten i stället för Ny volym) och de andra
+  gränssnittstesterna i temat ritning. Fasadsolbladet och situationsplanen är renderade. **Inte provat**: iPhone (Skissa
+  är dolt på pekskärmar), mitthjulet med en riktig mus (Playwright), Ersätt på riktiga hus med valm och pulpet (testhuset
+  har sadeltak), DXF:en med entréns vända text i AutoCAD.
 
 - **0.16.8** 30 november (grenen `v0.16.8`): **rättelser efter ägarens test samma dag** av 0.16.7 (EÄ, FA, FB, FE, FF;
   EÖ godkänd) och ägarens övriga synpunkter: Avbryt, Uppdatera efter omladdning, det varaktiga hämtminnet
@@ -435,6 +447,30 @@ Läget när en session slutar, så att nästa kan ta vid. Skrivs om vid varje
   generellt bra ut.
 - **0.8.1** godkänd på Windows 27 oktober. iPhone (två fingrar i 3D) är
   fortfarande inte testad.
+
+## 0.17.0
+
+- **Skissa i 3D**: se *Byggt i 0.17.0* i `docs/SKISSA-I-3D.md`. Gränssnittet: `#vy3d-visalage` och `#vy3d-modellera`
+  (Visa/Skissa), `#vy3d-modell` med paletten och `#vy3d-valdform` (fälten `vald-*`, ändarna i `#vald-andar` med
+  `data-ande` och `data-af`). `skissFran3d` i `app.js` räknar ett *slag* (`kblock`, `kcyl`, `ksfar`, `kmur`, `kyta` för
+  de nya kropparna, annars `primitiv.typ`) som styr `data-for`. *Ny volym*-formuläret är borttaget.
+- **Entréerna (FH)**: `nyEntre(sida, t)` i planvyn tar formen ur `S.entreForm` (den senast ändrade pilen; `null` efter
+  *Standardform*), annars den sista entrén i ritningen med egen form. `Situationsplan.entreGeo` vänder texten ett halvt
+  varv när `cos(vinkel) < 0` (fasad mot nordväst, norr, nordost).
+- **Koordinatkryssen (FI)**: i `Situationsplan.pdf` filtreras `kr.xs`/`kr.ys` bort inom 4 mm från ramen. Östvärdet
+  ritas med `vinkel: -90` vid överkanten (läses uppifrån), nordvärdet vågrätt ovanför strecket vid vänsterkanten och
+  flyttas åt höger förbi ett östvärde som står i vägen. DXF:en är oförändrad.
+- **Fasadsolbladet (FJ)**: `delaTriangel` delar takets trianglar till högst 1,5 m med flaggor för konturkanterna
+  (kanter utan granne i samma plan); `axonometri(ruta, mot, rubrik, { omg })` ritar omgivningen (hus som prismor,
+  träden som ellipser, genomskinligt med `GState`) och färgar fasaderna med `summaMed`; sidan *med träd och omgivning*
+  kommer efter översikten när `opt.omgivning` har träd eller hus (`app.js` skickar kronorna och husen som inte står
+  under en kropp). Tabellen på sida 2 har kolumnbredder som skalas till `PW − M − 222` mm. Nyckelplanen skriver
+  namnen. Punkterna klipps mot väggens överkant.
+- **3D-vyn från planvyn**: `tillbakaTillPlan` i `app.js` sätts av planvyns `till3d`; `stang3dTillbaka` (Stäng och Esc)
+  öppnar planvyn igen.
+- **Pulpettaket**: *Högsidan här* i planvyns smartmeny för en sida (`Kropp.nockVal`, `satNock`).
+- **Sol på fasaderna**: knapparna *Sol på fasaderna*, *Soldiagram* och *Skuggstudie* finns också i raden *Öppna PDF*
+  under 03 Analys.
 
 ## 0.16.8
 
@@ -1408,7 +1444,8 @@ november):
 | 0.16.6 | Svar på de äldre testpunkterna (BG, BN–BR, BT–BV, AÄ): planvyns verktyg, smartmenyn, låsen, strandskyddet (byggd 28 november; testas som ES–EÅ) |
 | 0.16.7 | Rättelser efter ägarens test av 0.16.6, CG, Öppna PDF, skyddad natur, entrépilen och DR (byggd 30 november; testas som EÄ–FF) |
 | 0.16.8 | Rättelser efter ägarens test av 0.16.7, Avbryt, varaktigt hämtminne, sol på fasaderna med träd, flera entréer (byggd 30 november; testas som FG–FP) |
-| 0.17.0 | Skissa i 3D med användarskapad omgivning etapp 1 (CL–CV), formpaletten med ikoner, CE; se `docs/SKISSA-I-3D.md` |
+| 0.17.0 | Skissa i 3D med användarskapad omgivning etapp 1 (CL–CV), formpaletten med ikoner, och rättelser efter testet av 0.16.8 (byggd 30 november; testas som FT–GA) |
+| 0.17.x | Resten av Skissa i 3D: mur och polygon, Vrid i tre klick, snäpp mot laserdatan, gavelspetsar, gårdens fasader, planvyn för de nya kropparna (*0.17.x* i `docs/SYNPUNKTER.md`) |
 | 0.17.1 | Träd och sektioner i exporterna (DZ, EA, ED steg 1, EC) och soldiagram på höjd (DY); föreslagen 29 november |
 | 0.18.0 | Arbetsgången (CD, CC, BK) och ikonbaserat gränssnitt (BL) |
 | 0.19.0 | Bedömning med regelbok för befintliga analyser |
@@ -1418,20 +1455,20 @@ november):
 | ej bestämd | Omgivningen etapp 3–4 (CÅ–CÄ, biblioteket; fråga ägaren om det ska komma direkt efter 0.17.0), pagoda, STRÅNG och reflexer i sol på fasaderna (CW–CY) |
 
 1. För in ägarens testresultat. Testpunkterna står under två rubriker i `docs/SYNPUNKTER.md` (ägarens
-   önskan 28 november): *Måste testas före nästa version* (FG–FL för 0.16.8) och *Bra att testa vid
-   tillfälle* (resten, bland annat FM–FP, FC och FD). Nya testpunkter sorteras dit när de skrivs: det som
-   kan ge fel underlag eller som nästa version bygger på är *Måste*, bekvämlighet, utseende och mobilen är
-   *Bra*. Rättelser blir 0.16.9.
-   Fråga ägaren om HMK-förslagen (FS, `forslag-hmk-kartografi.md`), särskilt entréns namn som blir upp och
-   ned på en norrfasad (ägarens önskan i FE mot handbokens grundutförande 3.2.4 d).
+   önskan 28 november): *Måste testas före nästa version* (FT–FZ, FÄ, FÖ för 0.17.0) och *Bra att testa vid
+   tillfälle* (resten, bland annat FÅ, GA och FM–FP). Nya testpunkter sorteras dit när de skrivs: det som kan ge fel
+   underlag eller som nästa version bygger på är *Måste*, bekvämlighet, utseende och mobilen är *Bra*. Rättelser blir
+   0.17.1 (den gamla 0.17.1 med träd och sektioner i exporterna får då nästa nummer; fråga ägaren om ordningen mot
+   *0.17.x*, resten av Skissa i 3D). Fråga ägaren om HMK-förslagen (FS, `forslag-hmk-kartografi.md`); entréns text är
+   avgjord (FH).
 2. Projektuppgifterna för ritningshuvudet fylls i i planvyn (0.16.0); `anteckning` har fortfarande
    inget fält.
 3. Tillägg till AX att fråga om: är fältet tomt och Fastigheter ikryssat vid
    Skapa, föreslå den fastighet som har störst del av utsnittet
    (`fi.fastigheter[0]`).
-4. 0.17.0 (Skissa i 3D): prototypen är färdig (beslut 25 november) och datamodellen och geometrin finns
-   sedan 0.16.5. Börja i `docs/SKISSA-I-3D.md`, *Datamodellen (byggd i 0.16.5)*: nästa är etapp 4
-   (analyserna på `harledd`), som också kan släppas som 0.16.x utan att något syns.
+4. Resten av Skissa i 3D (*0.17.x*): börja med mur och polygon (geometrin finns i `Kroppgeo`, prototypens `startaRita`,
+   `ritKlick`, `klarRita` och `parallellKant`), sedan Vrid i tre klick och snäpp mot laserdatan. Planvyn låter de nya
+   kropparna vara (`Kropp.satHorn` m.fl. gör inget med `nyForm`) tills etapp 7 är gjord.
 
 ### Fastighetsnamn ur kartan (AX, byggt i 0.13.1)
 

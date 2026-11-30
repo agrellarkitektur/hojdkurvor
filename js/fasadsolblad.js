@@ -22,6 +22,21 @@
   const RAD = Math.PI / 180;
   const ytaMt = p => { let a = 0; for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]; a += (p[i][0] - p[0][0]) * (q[1] - p[0][1]) - (q[0] - p[0][0]) * (p[i][1] - p[0][1]); } return a; };
   const moturs = p => (ytaMt(p) < 0 ? p.slice().reverse() : p);
+  /**
+   * Delar en triangel (tre punkter i 3D) i fyra vid kanternas mitt tills ingen kant är längre än max. f = en flagga per
+   * kant (kanten i → i+1); de nya kanterna inne i triangeln får false. Ger [{ q, f }].
+   */
+  function delaTriangel(q, f, max, djup = 0) {
+    const l = i => Math.hypot(...q[i].map((c, j) => c - q[(i + 1) % 3][j]));
+    if (djup > 6 || Math.max(l(0), l(1), l(2)) <= max) return [{ q, f }];
+    const m = i => q[i].map((c, j) => (c + q[(i + 1) % 3][j]) / 2), [m0, m1, m2] = [m(0), m(1), m(2)];
+    return [
+      ...delaTriangel([q[0], m0, m2], [f[0], false, f[2]], max, djup + 1),
+      ...delaTriangel([m0, q[1], m1], [f[0], f[1], false], max, djup + 1),
+      ...delaTriangel([m2, m1, q[2]], [false, f[1], f[2]], max, djup + 1),
+      ...delaTriangel([m0, m1, m2], [false, false, false], max, djup + 1),
+    ];
+  }
 
   /**
    * opt: { res (Fasadsol.berakna), titel: { projekt, kommun, system }, fonter, notis: [text],
@@ -136,6 +151,22 @@
       const per = 8, kw = (PW - 2 * M - (per - 1) * 3) / per, KY = Y0 + VY + 16, rader = tvaRader ? 2 : 1;
       const KH = (PH - M - 8 - KY - (rader - 1) * 4) / rader;
       res.grupper.slice(0, per * rader).forEach((g, i) => kort(g, M + (i % per) * (kw + 3), KY + Math.floor(i / per) * (KH + 4), kw, KH));
+      // byggnaderna med träden och omgivningen som ingick i analysen (0.17.0, FJ): fasaderna i summans färg med
+      // träden, och omgivningen genomskinlig
+      const om = opt.omgivning || null;
+      if (om && ((om.trad && om.trad.length) || (om.hus && om.hus.length))) {
+        const mt = !!(res.trad && res.punkt.summaMed);
+        huvud(mt ? 'Sol på fasaderna – med träd och omgivning' : 'Sol på fasaderna – med omgivningen');
+        const H = PH - M - 30 - Y0;
+        const w2 = (PW - 2 * M - 4) / 2;
+        axonometri({ x: M, y: Y0, w: w2, h: H }, 45, 'Från sydväst', { omg: om });
+        axonometri({ x: M + w2 + 4, y: Y0, w: w2, h: H }, 225, 'Från nordost', { omg: om });
+        skalstock(M + 4, Y0 + H + 3, 110, 3, SK.summa[1] ? SK.summa : [0, 1], mt ? 'kWh/m² med träden (fasadens färg)' : 'kWh/m² under perioden (fasadens färg)');
+        doc.setFont(font, 'normal'); doc.setFontSize(6.5); doc.setTextColor(...Fa.gra);
+        const f = (mt ? 'Fasaderna har färgen för summan med träden. Grönt: trädens kronor som de räknas (ellipsoider). ' : '')
+          + 'Grått och genomskinligt: befintliga hus inom 25 m, med höjden ur laserdatan. Terrängen och husen längre bort ingår i analysen men visas inte.';
+        doc.splitTextToSize(f, PW - 2 * M - 190).forEach((t, i) => doc.text(t, M + 190, Y0 + H + 4 + i * 2.8, { baseline: 'middle' }));
+      }
       for (let s0 = per * rader; s0 < res.grupper.length; s0 += 3 * per) {
         huvud('Sol på fasaderna – fasaderna');
         const kh = (PH - M - 8 - (M + 24) - 8) / 3;
@@ -147,7 +178,7 @@
      * Väggarna, taken och fasadpunkterna ritas bakifrån och fram (en vägg eller en takyta i taget), punkterna i
      * summans färg, och fasadernas nummer där fasaden vetter mot betraktaren.
      */
-    function axonometri(ruta, mot, rubrik) {
+    function axonometri(ruta, mot, rubrik, med = null) {
       // ljuset från nordväst och ovanifrån, som på en karta: takfallen får olika ton
       const ljus = n => { const L = [-0.45, 0.45, 0.77]; return Math.max(0, Math.min(1, 0.35 + 0.65 * (n[0] * L[0] + n[1] * L[1] + n[2] * L[2]))); };
       const el = 30 * RAD, a = mot * RAD, d = [Math.sin(a), Math.cos(a)], r = [Math.cos(a), -Math.sin(a)];
@@ -173,7 +204,9 @@
         if (!perVagg.has(nyck)) perVagg.set(nyck, []);
         perVagg.get(nyck).push(k);
       });
-      const summa = res.punkt.summa, skS = SK.summa[1];
+      // med = { omg: { trad, hus } }: omgivningen som ingick i analysen, genomskinlig, och fasaderna med träden
+      // (0.17.0, FJ)
+      const summa = med && res.punkt.summaMed && res.trad ? res.punkt.summaMed : res.punkt.summa, skS = SK.summa[1];
       for (const v of vol) {
         const fot = moturs(v.fotavtryck), pl = V3 ? V3.plan(v) : null;
         fot.forEach((A, s) => {
@@ -211,9 +244,12 @@
             enheter.push({ djup: djup((a0[0] + b0[0]) / 2, (a0[1] + b0[1]) / 2, v.golv + v.takfot / 2), typ: 'vagg', panel, delar: remsa[i], forst: i === 0, sist: i === N - 1, vagg, nr, A, ex, ey });
           }
         });
-        // taket: takytorna (utan gavlarna) eller det platta taket
+        // taket: takytorna (utan gavlarna) eller det platta taket. Trianglarna delas i bitar på högst 1,5 m, så att
+        // ordningen bakifrån och fram blir rätt mot väggarna intill (0.17.0, FJ: en vägg bakom en lägre kropp
+        // ritades ovanpå dess tak), och takets kanter (nock, takfot, gavel och grat) ritas som konturer.
         const t = V3 && V3.takytor ? V3.takytor(v) : null;
         if (t) {
+          const tri = [];
           for (let i = 0; i < t.index.length; i += 3) {
             const q = [0, 1, 2].map(j => t.pos.slice(t.index[i + j] * 3, t.index[i + j] * 3 + 3));
             const u1 = q[1].map((c, j) => c - q[0][j]), u2 = q[2].map((c, j) => c - q[0][j]);
@@ -221,19 +257,60 @@
             const nl = Math.hypot(...n);
             if (!nl || Math.abs(n[2] / nl) < 0.1) continue;   // gavlar
             n = n.map(c => c / nl * Math.sign(n[2]));
-            if (n[0] * motOss[0] + n[1] * motOss[1] + n[2] * motOss[2] <= 0.01) continue;   // vetter bort
-            const c = [0, 1, 2].map(j => (q[0][j] + q[1][j] + q[2][j]) / 3);
-            enheter.push({ djup: djup(c[0], c[1], c[2]) - 0.3, typ: 'tak', poly: q, ljus: ljus(n) });
+            tri.push({ q, n });
+          }
+          // kanterna: en kant är en kontur om ingen annan takyta i samma plan delar den
+          const nyck = (a, b) => { const k1 = a.map(c => Math.round(c * 50)).join(','), k2 = b.map(c => Math.round(c * 50)).join(','); return k1 < k2 ? k1 + '|' + k2 : k2 + '|' + k1; };
+          const kanter = new Map();
+          tri.forEach((T, ti) => [0, 1, 2].forEach(e => { const k = nyck(T.q[e], T.q[(e + 1) % 3]); if (!kanter.has(k)) kanter.set(k, []); kanter.get(k).push(ti); }));
+          for (const T of tri) {
+            if (T.n[0] * motOss[0] + T.n[1] * motOss[1] + T.n[2] * motOss[2] <= 0.01) continue;   // vetter bort
+            const flaggor = [0, 1, 2].map(e => {
+              const ann = (kanter.get(nyck(T.q[e], T.q[(e + 1) % 3])) || []).map(j => tri[j]).filter(o => o !== T);
+              return !ann.length || ann.every(o => o.n[0] * T.n[0] + o.n[1] * T.n[1] + o.n[2] * T.n[2] < 0.999);
+            });
+            const lj = ljus(T.n);
+            for (const b of delaTriangel(T.q, flaggor, 1.5)) {
+              const c = [0, 1, 2].map(j => (b.q[0][j] + b.q[1][j] + b.q[2][j]) / 3);
+              enheter.push({ djup: djup(c[0], c[1], c[2]) - 0.05, typ: 'tak', poly: b.q, ljus: lj, kant: b.f });
+            }
           }
         } else {
           const z = v.golv + v.takfot;
           const c = fot.reduce((s2, p) => [s2[0] + p[0] / fot.length, s2[1] + p[1] / fot.length], [0, 0]);
-          enheter.push({ djup: djup(c[0], c[1], z) - 0.3, typ: 'tak', poly: fot.map(p => [p[0], p[1], z]), ljus: ljus([0, 0, 1]) });
+          enheter.push({ djup: djup(c[0], c[1], z) - 0.3, typ: 'tak', poly: fot.map(p => [p[0], p[1], z]), ljus: ljus([0, 0, 1]), kant: fot.map(() => true) });
         }
+      }
+      // omgivningen (0.17.0, FJ): befintliga hus som prismor och träden som kronor, nära byggnaderna
+      const omg = [];
+      if (med && med.omg) {
+        const bx = alla.map(p => p[0]), by = alla.map(p => p[1]), MARG = 25;
+        const nara = (x, y) => x > Math.min(...bx) - MARG && x < Math.max(...bx) + MARG && y > Math.min(...by) - MARG && y < Math.max(...by) + MARG;
+        for (const h of med.omg.hus || []) {
+          if (!h.fotavtryck || h.fotavtryck.length < 3 || h.mark == null || !(h.hojd > 0)) continue;
+          const f = moturs(h.fotavtryck), c = f.reduce((s2, p) => [s2[0] + p[0] / f.length, s2[1] + p[1] / f.length], [0, 0]);
+          if (!nara(c[0], c[1])) continue;
+          const zt = h.mark + h.hojd;
+          f.forEach((A, i) => {
+            const B = f[(i + 1) % f.length], ex = B[0] - A[0], ey = B[1] - A[1], L = Math.hypot(ex, ey);
+            if (L < 0.1 || (ey / L) * d[0] + (-ex / L) * d[1] > -0.02) return;
+            const n = Math.max(1, Math.ceil(L / 2));
+            for (let j = 0; j < n; j++) {
+              const a = [A[0] + ex * j / n, A[1] + ey * j / n], b = [A[0] + ex * (j + 1) / n, A[1] + ey * (j + 1) / n];
+              omg.push({ djup: djup((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, h.mark), typ: 'omgvagg', poly: [[a[0], a[1], h.mark], [b[0], b[1], h.mark], [b[0], b[1], zt], [a[0], a[1], zt]] });
+            }
+          });
+          omg.push({ djup: djup(c[0], c[1], zt) - 0.3, typ: 'omgtak', poly: f.map(p => [p[0], p[1], zt]) });
+        }
+        for (const tr of med.omg.trad || []) if (nara(tr.x, tr.y)) omg.push({ djup: djup(tr.x, tr.y, tr.zc), typ: 'krona', t: tr });
       }
       // skala: allt får plats i rutan
       const P = [];
       for (const e of enheter) (e.panel || e.poly).forEach(q => P.push(pr(...q)));
+      for (const e of omg) {
+        if (e.poly) e.poly.forEach(q => P.push(pr(...q)));
+        else { const T = e.t; [[T.x - T.r, T.y, T.zc - T.hz], [T.x + T.r, T.y, T.zc + T.hz], [T.x, T.y - T.r, T.zc], [T.x, T.y + T.r, T.zc], [T.x, T.y, T.zc - T.hz * 2.2]].forEach(q => P.push(pr(...q))); }
+      }
       const xs = P.map(p => p[0]), ys = P.map(p => p[1]);
       const bx0 = Math.min(...xs), bx1 = Math.max(...xs), by0 = Math.min(...ys), by1 = Math.max(...ys);
       const k = Math.min((ruta.w - 8) / (bx1 - bx0 || 1), (ruta.h - 22) / (by1 - by0 || 1));
@@ -242,9 +319,12 @@
       const polygon = (pts, stil) => { const s0 = S(pts[0]); doc.moveTo(s0[0], s0[1]); for (let i = 1; i < pts.length; i++) { const s1 = S(pts[i]); doc.lineTo(s1[0], s1[1]); } doc.close(); doc[stil === 'FD' ? 'fillStroke' : stil === 'F' ? 'fill' : 'stroke'](); };
       fyll([250, 249, 246]); doc.rect(ruta.x, ruta.y, ruta.w, ruta.h, 'F');
       text(rubrik, ruta.x + 3, ruta.y + 5, 8, { vikt: 'bold' });
+      doc.saveGraphicsState(); doc.rect(ruta.x, ruta.y, ruta.w, ruta.h, null); doc.clip(); doc.discardPath();
+      const genom = a => { if (doc.GState && doc.setGState) doc.setGState(new doc.GState({ opacity: a })); };
       // marken: en skugga av fotavtrycken rakt under
       fyll([226, 223, 216]);
       for (const v of vol) polygon(moturs(v.fotavtryck).map(p => [p[0] + 0.6, p[1] - 0.6, z0 - 0.05]), 'F');
+      for (const e of omg) enheter.push(e);
       enheter.sort((p, q) => q.djup - p.djup);
       // väggens nummer efter dess sista remsa, så att det står över väggen men under det som står framför den
       const sistaRemsa = new Map();
@@ -254,17 +334,38 @@
           // mörkare tak mot den ljusa bakgrunden (0.16.8, FB: kontrasten var för låg)
           const g = Math.round(118 + 82 * e.ljus), rgb = [g, g - 2, g - 6];
           // samma färg på kanten, så att trianglarna inte syns som linjer
-          fyll(rgb); doc.setDrawColor(...rgb); doc.setLineWidth(0.1); polygon(e.poly, 'FD');
+          fyll(rgb); doc.setDrawColor(...rgb); doc.setLineWidth(0.05); polygon(e.poly, 'FD');
+          // takets konturer (0.17.0, FJ)
+          doc.setDrawColor(70, 72, 76); doc.setLineWidth(0.25);
+          e.poly.forEach((q, i) => { if (!e.kant || !e.kant[i]) return; const a = S(q), b = S(e.poly[(i + 1) % e.poly.length]); doc.line(a[0], a[1], b[0], b[1]); });
+          return;
+        }
+        if (e.typ === 'omgvagg' || e.typ === 'omgtak') {
+          genom(e.typ === 'omgtak' ? 0.35 : 0.25); fyll([150, 152, 156]); polygon(e.poly, 'F'); genom(1);
+          doc.setDrawColor(120, 122, 128); doc.setLineWidth(0.12); polygon(e.poly, 'S');
+          return;
+        }
+        if (e.typ === 'krona') {
+          const T = e.t, c = S([T.x, T.y, T.zc]), fot = S([T.x, T.y, T.zc - T.hz * 2.2]);
+          const rx = T.r * k, ry = Math.hypot(T.hz * Math.cos(el), T.r * Math.sin(el)) * k;
+          doc.setDrawColor(110, 90, 70); doc.setLineWidth(0.3); doc.line(fot[0], fot[1], c[0], c[1] + ry * 0.4);
+          genom(0.4); fyll([92, 150, 84]); doc.ellipse(c[0], c[1], rx, ry, 'F'); genom(1);
+          doc.setDrawColor(60, 110, 60); doc.setLineWidth(0.15); doc.ellipse(c[0], c[1], rx, ry, 'S');
           return;
         }
         // remsan fylls utan kant; väggens kontur är remsornas över- och underkant och ändarna
         fyll([214, 211, 204]); doc.setDrawColor(214, 211, 204); doc.setLineWidth(0.12); polygon(e.panel, 'FD');
+        // punkterna klipps mot väggens överkant, så att de inte sticker upp som tänder längs gaveln (0.17.0, FJ)
+        const [pa0, pa1, pb1, pb0] = e.panel, tLen = Math.hypot(pb0[0] - pa0[0], pb0[1] - pa0[1]) || 1;
+        const toppVid = (x, y) => { const s0 = Math.max(0, Math.min(1, Math.hypot(x - pa1[0], y - pa1[1]) / tLen)); return pa1[2] + (pb1[2] - pa1[2]) * s0; };
         for (const { i, t0, t1 } of e.delar) {
           const p = opt.punkter[i], hh = p.h / 2 + 0.06, o = 0.03;
           const x0 = e.A[0] + e.ex * t0 + p.nx * o, y0 = e.A[1] + e.ey * t0 + p.ny * o, x1 = e.A[0] + e.ex * t1 + p.nx * o, y1 = e.A[1] + e.ey * t1 + p.ny * o;
+          const lo = Math.max(pa0[2], p.z - hh), h0 = Math.min(p.z + hh, toppVid(x0, y0)), h1 = Math.min(p.z + hh, toppVid(x1, y1));
+          if (h0 <= lo && h1 <= lo) continue;
           const c = Fs.farg(summa[i] / skS);
           fyll(c); doc.setDrawColor(...c); doc.setLineWidth(0.05);
-          polygon([[x0, y0, p.z - hh], [x1, y1, p.z - hh], [x1, y1, p.z + hh], [x0, y0, p.z + hh]], 'FD');
+          polygon([[x0, y0, lo], [x1, y1, lo], [x1, y1, Math.max(lo, h1)], [x0, y0, Math.max(lo, h0)]], 'FD');
         }
         doc.setDrawColor(70, 72, 76); doc.setLineWidth(0.18);
         const [q0, q1, q2, q3] = e.panel.map(S);
@@ -277,6 +378,7 @@
           badge(bp[0], bp[1], nummer.get(g));
         }
       });
+      doc.restoreGraphicsState();
       // norrpil i hörnet: rutnätets nord i projektionen
       const n0 = [ruta.x + ruta.w - 10, ruta.y + ruta.h - 10], nv = [-d[1] * 0 + r[1], Math.sin(el) * d[1]];
       const nl = Math.hypot(nv[0], nv[1]) || 1, nn = [nv[0] / nl * 6, -nv[1] / nl * 6];
@@ -298,6 +400,20 @@
         const f = moturs(v.fotavtryck), s0 = S(f[0]);
         doc.moveTo(s0[0], s0[1]); f.slice(1).forEach(p => { const s1 = S(p); doc.lineTo(s1[0], s1[1]); }); doc.close();
         fyll([226, 223, 216]); doc.setDrawColor(...Fa.gra); doc.setLineWidth(0.15); doc.fillStroke();
+      }
+      // byggnadernas namn i nyckelplanen (0.17.0, FJ), ett per namn mitt i den största kroppen med det namnet
+      const perNamn = new Map();
+      opt.volymer.forEach((v, vi) => {
+        if (!v.fotavtryck || v.fotavtryck.length < 3) return;
+        const n = v.namn || `Kropp ${vi + 1}`, a = Math.abs(ytaMt(v.fotavtryck));
+        if (!perNamn.has(n) || perNamn.get(n).a < a) perNamn.set(n, { a, v });
+      });
+      for (const [n, { v }] of perNamn) {
+        const f = v.fotavtryck, c = f.reduce((s2, p) => [s2[0] + p[0] / f.length, s2[1] + p[1] / f.length], [0, 0]), m = S(c);
+        doc.setFont(font, 'bold'); doc.setFontSize(7.5);
+        const w = doc.getTextWidth(n);
+        fyll([255, 255, 255]); doc.rect(m[0] - w / 2 - 1, m[1] - 2, w + 2, 4, 'F');
+        text(n, m[0], m[1], 7.5, { ha: 'center', vikt: 'bold' });
       }
       const skS = SK.summa[1];
       // bara de delar av väggen som räknas får färg; en inbyggd del (mot en annan kropp) blir grå (0.16.7, CG)
@@ -404,20 +520,29 @@
       });
       if (s0 === 0) {
         // tabellen
-        const tx = 222, kol = [0, 34, 52, 72, 92, 112, 132, 160, 178], rubr = ['Kropp', 'Väderstreck', 'Area, m²', 'Summa, kWh/m²', 'Lokal topp, W/m²', 'Samtidig topp, W/m²', 'Samtidig topp, när', 'Skugga av andra byggnader', 'Skugga av omgivningen'];
+        // tabellen ryms inom marginalen (0.17.0, FJ: den gick 8 mm utanför) och har en kolumn med träden
+        const tx = 222, tw = PW - M - tx, mt = !!res.trad;
+        const def = [['Kropp', 28, 'l'], ['Väderstreck', 16, 'l'], ['Area, m²', 12, 'r'], ['Summa, kWh/m²', 15, 'r'],
+          ...(mt ? [['Med träd, kWh/m²', 15, 'r']] : []), ['Lokal topp, W/m²', 15, 'r'], ['Samtidig topp, W/m²', 16, 'r'],
+          ['Samtidig topp, när', 30, 'l'], ['Skugga av andra byggnader', 17, 'r'], ['Skugga av omgivningen', 17, 'r']];
+        const sk = tw / def.reduce((a, c) => a + c[1], 0), kol = [];
+        def.reduce((x, c) => { kol.push(x); return x + c[1] * sk; }, 0);
+        const xFor = i => tx + kol[i] + (def[i][2] === 'r' ? def[i][1] * sk - 1.5 : 0), haFor = i => (def[i][2] === 'r' ? 'right' : 'left');
         let y = y0;
         text('Per kropp och väderstreck', tx, y - 4, 9, { vikt: 'bold' });
-        rubr.forEach((r, i) => {
-          const rader = doc.splitTextToSize(r, (kol[i + 1] || 196) - kol[i] - 1.5);
-          rader.forEach((rr, n) => text(rr, tx + kol[i] + (i >= 2 && i !== 6 ? (kol[i + 1] || 196) - kol[i] - 1.5 : 0), y + 1 + n * 2.6, 5.8, { vikt: 'bold', ha: i >= 2 && i !== 6 ? 'right' : 'left' }));
-        });
-        y += 9;
-        doc.setDrawColor(...Fa.gra); doc.setLineWidth(0.15); doc.line(tx, y - 2.5, tx + 196, y - 2.5);
+        doc.setFont(font, 'bold'); doc.setFontSize(5.8);
+        let rubrRader = 1;
+        def.forEach(([r, w], i) => { const rr0 = doc.splitTextToSize(r, w * sk - 1.5); rubrRader = Math.max(rubrRader, rr0.length); rr0.forEach((rr, n) => text(rr, xFor(i), y + 1 + n * 2.6, 5.8, { vikt: 'bold', ha: haFor(i) })); });
+        y += 4 + rubrRader * 2.6;
+        doc.setDrawColor(...Fa.gra); doc.setLineWidth(0.15); doc.line(tx, y - 2.5, tx + tw, y - 2.5);
         for (const g of res.grupper) {
           if (y > PH - M - 70) { text(`… och ${res.grupper.length - res.grupper.indexOf(g)} till, se CSV-filen.`, tx, y, 6.5); break; }
-          const v = [doc.splitTextToSize(g.namn, 32)[0], Fs.STRECK_NAMN[g.streck], tal(g.area), tal(g.summa), tal(g.lokal), tal(g.samtidig), narText(g.nar), `${tal(g.skuggning.volymer * 100)} %`, `${tal(g.skuggning.omgivning * 100)} %`];
+          doc.setFont(font, 'normal'); doc.setFontSize(6.2);
+          const v = [doc.splitTextToSize(g.namn, def[0][1] * sk - 2)[0], Fs.STRECK_NAMN[g.streck], tal(g.area), tal(g.summa),
+            ...(mt ? [g.medTrad ? tal(g.medTrad.summa) : '–'] : []), tal(g.lokal), tal(g.samtidig), narText(g.nar),
+            `${tal(g.skuggning.volymer * 100)} %`, `${tal(g.skuggning.omgivning * 100)} %`];
           badge(tx - 3.5, y, nummer.get(g), 1.8);
-          v.forEach((s, i) => text(s, tx + kol[i] + (i >= 2 && i !== 6 ? (kol[i + 1] || 196) - kol[i] - 1.5 : 0), y, 6.2, { ha: i >= 2 && i !== 6 ? 'right' : 'left', mono: i >= 2 && i !== 6 }));
+          v.forEach((s1, i) => text(s1, xFor(i), y, 6.2, { ha: haFor(i), mono: def[i][2] === 'r' }));
           y += 4.2;
         }
         // förklaringen
@@ -437,7 +562,8 @@
         ];
         let fy = y + 10;
         text('Så läses bladet', tx, fy, 8, { vikt: 'bold' }); fy += 5;
-        for (const r of forkl) { for (const rr of doc.splitTextToSize(r, 196)) { text(rr, tx, fy, 6.3); fy += 3.1; } }
+        doc.setFont(font, 'normal'); doc.setFontSize(6.3);
+        for (const r of forkl) { for (const rr of doc.splitTextToSize(r, tw)) { text(rr, tx, fy, 6.3); fy += 3.1; } }
       }
     }
 

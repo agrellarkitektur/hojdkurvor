@@ -3,6 +3,51 @@
 Versionsnumret står i `js/version.js` och visas i felrapporten och i
 platsanalysbladet. En kortare version av listan finns under Ändringar på `om.html`.
 
+## 0.17.0 – 2026-11-30
+
+Skissa i 3D (etapp 1 av den användarskapade omgivningen, CL–CV) och rättelser efter ägarens test av 0.16.8 samma
+dag (FG–FL; FG, FK och FL godkända).
+
+- **Visa och Skissa**: 3D-vyn har två lägen. I Visa går inget att ändra. I Skissa har vyn en blå ram och ett svagt
+  blått rutnät draperat på marken, vänster musknapp redigerar bara (välja, flytta, handtagen) och högerknappen gör
+  ingenting. Mitthjulet panorerar och Shift + mitthjulet snurrar, i båda lägena; Shift läses vid varje rörelse.
+- **Formpaletten med ikoner**: Block, Cylinder, N-hörn och Sfär placeras med ett klick. Taken Platt, Pulpet, Sadel,
+  Brutet, Pyramid, Valv, Kon och Kupol, de som går för den valda kroppen. Lutningen och takhöjden står i panelen med
+  två decimaler, och lutningen sätts exakt. Dagens block, cylinder och prisma skrivs om i den nya modellen när de
+  får ett nytt tak eller dras i ett handtag (`Volym3D.tillNyStil`), med samma fotavtryck och tak.
+- **Handtagen**: push-pull på sidorna (motsatta sidan står still), vägghöjden och takhöjden, med måttet bredvid
+  medan man drar. De fäster mot andra kroppars hörn och höjder, annars mot hela decimeter; Alt utan snäpp. Klicka
+  på ett handtag och skriv ett mått och Enter. Bara handtagen går att dra, inte ytorna.
+- **Ändarna och gården**: varje ände på ett block med takfall är gavel, valm eller egen lutning, med halvvalm
+  (*Börjar vid*) och gering. Innergård med ett husdjup på block och cylinder. Brutet tak med nedre lutning och
+  bredd.
+- **Verktygen**: Stapla, Kopia (Ctrl+D), Spegla (ändarna och gårdens hörn byter sida), Förena (J), Lås, Mät (M),
+  Ta bort, Ångra och Gör om, och Ctrl+C, Ctrl+X och Ctrl+V.
+- **Ersätt (CM)**: klicka på ett befintligt hus och välj Ersätt. En kropp med husets form, höjd och tak ur
+  laserdatan läggs på platsen som omgivning och huset döljs. Ett nästan rektangulärt hus blir ett block, andra ett
+  fritt fotavtryck. Också i planvyns smartmeny.
+- **Roll (CS)**: projektet eller omgivningen. Omgivningen ritas i husens färg, räknas i skuggorna, horisonten och
+  sol på fasaderna men har inga fasader, mått eller BYA, och ritas som ett befintligt hus på situationsplanen.
+  *Dela med andra i Höjdkurvor* finns men är avstängd.
+- **BYA och BTA**: under panelen, för byggnaderna i projektet. BTA räknas våning för våning som unionen av
+  kropparna med minst så många våningar; våningarna är satta eller uppskattade ur vägghöjden (3 m per våning).
+- **Analyserna** läser kroppar med brutet tak, valv, pyramid, kon, kupol, sfär och gård ur meshen
+  (`Platsanalys.takhojd`), och innergården är inget hinder i skuggorna och sol på fasaderna. Mur, polygon med höjd
+  över mark och sfär har inga fasader i sol på fasaderna (`Kropp.harFasader`).
+- **3D-vyn från planvyn (ägarens synpunkt)**: Stäng och Esc går tillbaka till Rita i plan, inte till panelen.
+- **Pulpettak (ägarens synpunkt)**: *Högsidan här* i smartmenyn när man klickar på en sida i planvyn.
+- **Entréerna (FH)**: en ny entré får samma form som den förra (den senast ändrade pilen). Namnet på en entré mot
+  nordväst, norr eller nordost vänds, så att det alltid går att läsa.
+- **Koordinatkryssen (FI)**: värdena står vid strecken längs ramen som på en nybyggnadskarta, nordvärdet vågrätt
+  ovanför strecket och östvärdet lodrätt till höger om det, läst uppifrån och ned. Också krysset uppe till vänster
+  har värden (de flyttas förbi varandra). Kryss och streck närmare ramen än 4 mm ritas inte.
+- **Sol på fasaderna (FJ)**: PDF:en öppnas direkt under 03 Analys (också soldiagrammet och skuggstudien). Nyckelplanen
+  skriver byggnadernas namn. Taken delas i bitar på högst 1,5 m och ritas med konturer (nock, takfot, gavel och
+  grat), så att ordningen mot väggarna intill blir rätt, och punkterna sticker inte längre upp över gaveln. En ny
+  sida visar byggnaderna med träden och de befintliga husen inom 25 m genomskinliga, med fasaderna i summans färg
+  med träden. Tabellen *Per kropp och väderstreck* och förklaringen ryms inom marginalen, och tabellen har en
+  kolumn *Med träd*.
+
 ## 0.16.8 – 2026-11-30
 
 Rättelser efter ägarens test av 0.16.7 samma dag (EÄ, FA, FB, FE, FF; EÖ godkänd) och ägarens övriga synpunkter.

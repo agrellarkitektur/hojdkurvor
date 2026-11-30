@@ -343,6 +343,9 @@
    * Höjd på taket i en punkt inom fotavtrycket, i RH 2000.
    */
   function takhojd(v, x, y) {
+    // kroppar som bara går att räkna ur meshen (0.17.0: brutet tak, valv, pyramid, gård, mur, sfär …)
+    const V3 = typeof Volym3D !== 'undefined' ? Volym3D : (typeof require === 'function' ? require('./volym3d.js') : null);
+    if (V3 && V3.nyForm && V3.nyForm(v)) return V3.hojdVid(v, x, y);
     const bas = v.golv + v.takfot;
     if (!v.takform || v.takform === 'platt' || !(v.taklutning > 0)) return bas;
     const t = Math.tan(v.taklutning * RAD);
@@ -380,13 +383,16 @@
    */
   function branInVolymer(g, z, volymer, { spar = false } = {}) {
     const ut = Float32Array.from(z);
+    const V3 = typeof Volym3D !== 'undefined' ? Volym3D : (typeof require === 'function' ? require('./volym3d.js') : null);
     for (const v of volymer) {
+      // en innergård (0.17.0) är inget hus: hålen i fotavtrycket hoppas över
+      const gard = V3 && V3.nyForm && V3.nyForm(v) ? V3.harledd(v).ringar.flatMap(pol => pol.slice(1)) : null;
       const xs = v.fotavtryck.map(p => p[0]), ys = v.fotavtryck.map(p => p[1]);
       const i0 = Math.max(0, Math.floor((Math.min(...xs) - g.x0) / g.s)), i1 = Math.min(g.W - 1, Math.ceil((Math.max(...xs) - g.x0) / g.s));
       const j0 = Math.max(0, Math.floor((g.y1 - Math.max(...ys)) / g.s)), j1 = Math.min(g.H - 1, Math.ceil((g.y1 - Math.min(...ys)) / g.s));
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
         const x = g.x0 + i * g.s, y = g.y1 - j * g.s;
-        if (!inuti(v.fotavtryck, x, y)) continue;
+        if (!inuti(v.fotavtryck, x, y) || (gard && gard.some(r => inuti(r, x, y)))) continue;
         const h = spar ? v.golv + v.takfot : takhojd(v, x, y);
         const q = j * g.W + i;
         if (!(ut[q] >= h)) ut[q] = h;

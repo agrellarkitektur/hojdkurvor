@@ -7,14 +7,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Höjdkurvor – kartan</title>
   <meta name="description" content="Höjdkurvor, markmodell, punktmoln och annat projekteringsunderlag ur Lantmäteriets öppna data, för Archicad, Revit och AutoCAD.">
-  <script src="js/version.js?v=0.16.8"></script>
-  <script src="js/kalla.js?v=0.16.8" defer></script>
-  <script src="js/tema.js?v=0.16.8"></script>
-  <script src="js/synpunkter.js?v=0.16.8" defer></script>
-  <script src="js/stod.js?v=0.16.8" defer></script>
+  <script src="js/version.js?v=0.17.0"></script>
+  <script src="js/kalla.js?v=0.17.0" defer></script>
+  <script src="js/tema.js?v=0.17.0"></script>
+  <script src="js/synpunkter.js?v=0.17.0" defer></script>
+  <script src="js/stod.js?v=0.17.0" defer></script>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=0.16.8">
-  <link rel="stylesheet" href="app.css?v=0.16.8">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=0.17.0">
+  <link rel="stylesheet" href="app.css?v=0.17.0">
 </head>
 <body class="kartsida">
   <header class="toppmeny">
@@ -364,7 +364,7 @@
             <input type="checkbox" name="tillval" value="platsanalys" id="platsanalys">
             <span><strong>Skapa platsanalysblad</strong><span>Ett A3-häfte i PDF med sammanställning, sol, terräng och vatten, skydd och risker. Kartorna visas också som lager och följer med som DXF.</span></span>
           </label>
-          <p class="oppna-pdfer" id="oppna-pdfer" hidden><span class="etikett">ÖPPNA PDF</span> <button type="button" class="lank-knapp oppna-pdf" data-pdf="platsanalys" hidden>Platsanalysen</button> <button type="button" class="lank-knapp oppna-pdf" data-pdf="lutning" hidden>Lutning</button> <button type="button" class="lank-knapp oppna-pdf" data-pdf="skyfall" hidden>Skyfall</button></p>
+          <p class="oppna-pdfer" id="oppna-pdfer" hidden><span class="etikett">ÖPPNA PDF</span> <button type="button" class="lank-knapp oppna-pdf" data-pdf="platsanalys" hidden>Platsanalysen</button> <button type="button" class="lank-knapp oppna-pdf" data-pdf="lutning" hidden>Lutning</button> <button type="button" class="lank-knapp oppna-pdf" data-pdf="skyfall" hidden>Skyfall</button> <button type="button" class="lank-knapp oppna-pdf" data-pdf="fasadsol" hidden>Sol på fasaderna</button> <button type="button" class="lank-knapp oppna-pdf" data-pdf="soldiagram" hidden>Soldiagram</button> <button type="button" class="lank-knapp oppna-pdf" data-pdf="skuggor" hidden>Skuggstudie</button></p>
 
           <div class="kapitel" id="kapitel">
             <div class="kapitel-rubrik"><span class="etikett">INNEHÅLL</span><span class="sammanf" id="sf-kapitel"></span></div>
@@ -518,31 +518,35 @@
 
   <div class="planvy" id="planvy" hidden role="dialog" aria-modal="true" aria-labelledby="planvy-rubrik"></div>
   <div class="vy3d" id="vy3d" hidden role="dialog" aria-modal="true" aria-labelledby="vy3d-rubrik">
-    <div class="vy3d-huvud" id="vy3d-huvud" data-lage="oversikt"><h2 id="vy3d-rubrik">3D-förhandsvisning</h2><span class="hjalp" id="vy3d-hjalp">Dra för att snurra, eller välj Flytta och dra för att flytta vyn. Högerdra, skift-dra och två fingrar flyttar också. Scrolla eller nyp för att zooma. Höjderna är överdrivna ×<span id="vy3d-faktor">1</span>.</span><button type="button" class="knapp liten" id="vy3d-modellera" aria-pressed="false" title="Rita och ändra volymer i skissen">Modellera</button><button type="button" class="knapp liten" id="vy3d-plan" title="Rita och ändra byggnaderna i plan">Plan</button><button type="button" class="knapp liten" id="vy3d-toppvy" aria-pressed="false" title="Rakt uppifrån med norr uppåt">Toppvy</button><button type="button" class="knapp liten" id="vy3d-flytta" aria-pressed="false">Flytta</button><button type="button" class="knapp liten" id="vy3d-ogon" aria-pressed="false">Ögonhöjd</button><button type="button" class="knapp liten" id="vy3d-overdriv">Överdriv höjder</button><button type="button" class="knapp liten" id="vy3d-aterstall">Återställ vy</button><span class="vy3d-bild" role="group" aria-label="Spara bild"><button type="button" class="knapp liten" id="vy3d-bild">Spara bild</button><button type="button" class="knapp liten" id="vy3d-ai">Bild för AI</button><label class="vy3d-farg">Storlek <select id="vy3d-skala"><option value="2">2 ×</option><option value="3" selected>3 ×</option><option value="4">4 ×</option></select></label></span><button type="button" class="knapp liten" id="vy3d-val" aria-expanded="false" aria-controls="vy3d-lager vy3d-sol">Val</button><button type="button" class="knapp liten" id="vy3d-stang">Stäng</button>
+    <div class="vy3d-huvud" id="vy3d-huvud" data-lage="oversikt"><h2 id="vy3d-rubrik">3D-förhandsvisning</h2><span class="hjalp" id="vy3d-hjalp">Dra för att snurra, eller välj Flytta och dra för att flytta vyn. Högerdra, skift-dra och två fingrar flyttar också. Scrolla eller nyp för att zooma. Höjderna är överdrivna ×<span id="vy3d-faktor">1</span>.</span><span class="vy3d-lage" role="group" aria-label="Läge"><button type="button" class="knapp liten" id="vy3d-visalage" aria-pressed="true" title="Titta och ta bilder; inget går att ändra">Visa</button><button type="button" class="knapp liten" id="vy3d-modellera" aria-pressed="false" title="Rita och ändra kropparna i skissen">Skissa</button></span><button type="button" class="knapp liten" id="vy3d-plan" title="Rita och ändra byggnaderna i plan">Plan</button><button type="button" class="knapp liten" id="vy3d-toppvy" aria-pressed="false" title="Rakt uppifrån med norr uppåt">Toppvy</button><button type="button" class="knapp liten" id="vy3d-flytta" aria-pressed="false">Flytta</button><button type="button" class="knapp liten" id="vy3d-ogon" aria-pressed="false">Ögonhöjd</button><button type="button" class="knapp liten" id="vy3d-overdriv">Överdriv höjder</button><button type="button" class="knapp liten" id="vy3d-aterstall">Återställ vy</button><span class="vy3d-bild" role="group" aria-label="Spara bild"><button type="button" class="knapp liten" id="vy3d-bild">Spara bild</button><button type="button" class="knapp liten" id="vy3d-ai">Bild för AI</button><label class="vy3d-farg">Storlek <select id="vy3d-skala"><option value="2">2 ×</option><option value="3" selected>3 ×</option><option value="4">4 ×</option></select></label></span><button type="button" class="knapp liten" id="vy3d-val" aria-expanded="false" aria-controls="vy3d-lager vy3d-sol">Val</button><button type="button" class="knapp liten" id="vy3d-stang">Stäng</button>
       <div class="vy3d-lager" id="vy3d-lager" role="group" aria-label="Visa i 3D"><button type="button" class="knapp liten" id="vy3d-orto" aria-pressed="true" hidden>Ortofoto</button><button type="button" class="knapp liten" id="vy3d-konturer" aria-pressed="false" hidden>Konturer</button><button type="button" class="knapp liten" id="vy3d-takformer" aria-pressed="false" hidden title="Taken ur laserdatan i stället för platta tak. Ungefärliga, inte inmätta.">Takformer</button><label class="vy3d-farg" id="vy3d-tradniva-rad" hidden>Träd <select id="vy3d-tradniva"><option value="enkel">Enkla</option><option value="detaljerad">Detaljerade</option></select></label><button type="button" class="knapp liten" id="vy3d-skuggor" aria-pressed="false" hidden>Skuggor</button><label class="vy3d-farg" id="vy3d-fasadsol-rad" hidden title="Instrålningen mot fasaderna vid klar himmel, som den räknades vid Skapa">Sol på fasader <select id="vy3d-fasadsol"><option value="">Av</option><option value="summa">Summa, kWh/m²</option><option value="topp">Timtopp, W/m²</option></select><span class="vy3d-fasadskala" id="vy3d-fasadskala" hidden><span id="vy3d-fasadskala-a">0</span><i aria-hidden="true"></i><span id="vy3d-fasadskala-b">700</span></span></label><button type="button" class="knapp liten" id="vy3d-lasso" aria-pressed="false" hidden title="Ringa in flera träd, eller Shift-klicka på dem, och dölj dem samtidigt">Lasso</button><button type="button" class="knapp liten" id="vy3d-dolda" hidden aria-pressed="false" title="Visa de dolda träden och husen utgråade, så att du kan välja vilka som ska synas igen">Se dolda</button><label class="vy3d-farg" id="vy3d-kurvfarg-rad" hidden>Kurvfärg <input type="color" id="vy3d-kurvfarg" value="#000000"></label><label class="vy3d-farg" id="vy3d-husfarg-rad" hidden>Husfärg <input type="color" id="vy3d-husfarg" value="#b9b3aa"></label><label class="vy3d-farg" id="vy3d-konturfarg-rad" hidden>Konturfärg <input type="color" id="vy3d-konturfarg" value="#000000"></label><label class="vy3d-farg" id="vy3d-gransfarg-rad" hidden>Gränsfärg <input type="color" id="vy3d-gransfarg" value="#b0306a"></label><label class="vy3d-farg" id="vy3d-skissfarg-rad" hidden>Skissfärg <input type="color" id="vy3d-skissfarg" value="#e85528"></label></div>
       <div class="vy3d-sol" id="vy3d-sol" role="group" aria-label="Solen" hidden><label class="vy3d-farg">Datum <input type="date" id="vy3d-datum"></label><label class="vy3d-farg vy3d-tid">Tid <input type="range" id="vy3d-tid" min="0" max="1435" step="5" value="720"><output id="vy3d-tidtext" for="vy3d-tid">12:00</output></label><button type="button" class="knapp liten" id="vy3d-spela" aria-pressed="false">Spela dagen</button><button type="button" class="knapp liten" data-solhandelse="mars">Vårdagjämning</button><button type="button" class="knapp liten" data-solhandelse="juni">Midsommar</button><button type="button" class="knapp liten" data-solhandelse="dec">Vintersolstånd</button><button type="button" class="knapp liten" id="vy3d-tradskuggor" aria-pressed="true" hidden>Trädskuggor</button><span class="vy3d-solinfo" id="vy3d-solinfo" aria-live="polite"></span></div></div>
     <div class="vy3d-yta" id="vy3d-yta"></div>
-    <aside class="vy3d-panel" id="vy3d-modell" hidden aria-label="Modellera">
-      <div class="vy3d-verktyg"><button type="button" class="knapp liten" id="vy3d-ny">Ny volym</button><button type="button" class="knapp liten" id="vy3d-angra" disabled title="Ctrl+Z">Ångra</button><button type="button" class="knapp liten" id="vy3d-gorom" disabled title="Ctrl+Y">Gör om</button></div>
-      <form class="vy3d-form" id="vy3d-nyform" hidden>
-        <label class="vy3d-falt">Form <select id="ny-typ"><option value="block">Rätblock</option><option value="cylinder">Cylinder</option><option value="prisma">Prisma med tak</option></select></label>
-        <div class="vy3d-rad"><label class="vy3d-falt" data-for="block prisma">Bredd, m <input id="ny-b" inputmode="decimal" value="12"></label><label class="vy3d-falt" data-for="block prisma">Djup, m <input id="ny-d" inputmode="decimal" value="8"></label><label class="vy3d-falt" data-for="cylinder">Diameter, m <input id="ny-diam" inputmode="decimal" value="8"></label><label class="vy3d-falt"><span data-for="block cylinder">Höjd, m</span><span data-for="prisma">Vägghöjd, m</span> <input id="ny-h" inputmode="decimal" value="6"></label></div>
-        <div class="vy3d-rad" data-for="prisma"><label class="vy3d-falt">Tak <select id="ny-tak"><option value="sadel">Sadeltak</option><option value="valm">Valmat</option><option value="pulpet">Pulpettak</option></select></label><label class="vy3d-falt">Lutning, ° <input id="ny-lutning" inputmode="decimal" value="27"></label></div>
-        <p class="vy3d-not">Nocken går längs bredden. Klicka i vyn där volymen ska stå. Den snäpper mot andra volymer, hus och fastighetsgränser; håll ned Alt för att slippa.</p>
-        <div class="vy3d-verktyg"><button type="submit" class="knapp liten kd-ok">Placera</button><button type="button" class="knapp liten" id="ny-avbryt">Avbryt</button></div>
-      </form>
+    <aside class="vy3d-panel" id="vy3d-modell" hidden aria-label="Skissa">
+      <div class="vy3d-palett" role="group" aria-label="Ny kropp"><span class="vy3d-palett-rubrik">Ny kropp</span><button type="button" class="vy3d-ikon" data-bas="block" title="Rätblock: klicka i vyn där det ska stå"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8l8-4 8 4v9l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v9"/></svg><span>Block</span></button><button type="button" class="vy3d-ikon" data-bas="cylinder" title="Cylinder"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/></svg><span>Cylinder</span></button><button type="button" class="vy3d-ikon" data-bas="manghorn" title="N-hörning, antalet hörn väljs i panelen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z"/></svg><span>N-hörn</span></button><button type="button" class="vy3d-ikon" data-bas="sfar" title="Sfär (klot), med synlig höjd"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="8" ry="3"/></svg><span>Sfär</span></button></div>
+      <div class="vy3d-palett" role="group" aria-label="Tak" id="vy3d-takpalett"><span class="vy3d-palett-rubrik">Tak</span><button type="button" class="vy3d-ikon" data-tak="platt" title="Platt tak" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16v10H4z"/></svg><span>Platt</span></button><button type="button" class="vy3d-ikon" data-tak="pulpet" title="Pulpettak" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-6v14H4z"/></svg><span>Pulpet</span></button><button type="button" class="vy3d-ikon" data-tak="sadel" title="Sadeltak" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l8-8 8 8v8H4z"/></svg><span>Sadel</span></button><button type="button" class="vy3d-ikon" data-tak="mansard" title="Brutet tak (mansardtak)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20v-7l3-5h12l3 5v7z"/><path d="M6 8l6-4 6 4"/></svg><span>Brutet</span></button><button type="button" class="vy3d-ikon" data-tak="pyramid" title="Pyramidtak" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l8-9 8 9v7H4z"/><path d="M12 4v9M4 13h16"/></svg><span>Pyramid</span></button><button type="button" class="vy3d-ikon" data-tak="valv" title="Tunnvalv" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-8a8 7 0 0116 0v8z"/></svg><span>Valv</span></button><button type="button" class="vy3d-ikon" data-tak="kon" title="Kon (på cylinder)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 13H5z"/><path d="M5 16v4h14v-4"/></svg><span>Kon</span></button><button type="button" class="vy3d-ikon" data-tak="kupol" title="Kupol (på cylinder)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14a7 7 0 0114 0z"/><path d="M5 14v6h14v-6"/></svg><span>Kupol</span></button></div>
+      <div class="vy3d-palett" role="group" aria-label="Verktyg"><span class="vy3d-palett-rubrik">Verktyg</span><button type="button" class="vy3d-ikon" data-verktyg="stapla" title="Ett mindre block ovanpå den valda: klicka på taket" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14l7-3 7 3-7 3z"/><path d="M5 14v4l7 3 7-3v-4M9 9V4h6v5"/></svg><span>Stapla</span></button><button type="button" class="vy3d-ikon" data-verktyg="kopiera" title="Kopia bredvid (Ctrl+D)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="1"/><path d="M4 16V5a1 1 0 011-1h11"/></svg><span>Kopia</span></button><button type="button" class="vy3d-ikon" data-verktyg="spegla" title="Spegla en kopia" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18" stroke-dasharray="2 2"/><path d="M9 6L3 18h6zM15 6l6 12h-6z"/></svg><span>Spegla</span></button><button type="button" class="vy3d-ikon" data-verktyg="forena" title="Sätt ihop med kropparna den rör vid, eller lös upp (J)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h10v6h6v10H10v-6H4z"/></svg><span>Förena</span></button><button type="button" class="vy3d-ikon" data-verktyg="las" title="Lås eller lås upp den valda" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="1.5"/><path d="M8 11V8a4 4 0 018 0v3"/></svg><span>Lås</span></button><button type="button" class="vy3d-ikon" data-verktyg="mat" title="Mät avstånd: klicka två punkter (M). Esc rensar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16l13-13 5 5L8 21z"/><path d="M7 12l2 2M10 9l2 2M13 6l2 2"/></svg><span>Mät</span></button><button type="button" class="vy3d-ikon" data-verktyg="tabort" title="Ta bort (Delete)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg><span>Ta bort</span></button><button type="button" class="vy3d-ikon" id="vy3d-angra" disabled title="Ångra (Ctrl+Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg><span>Ångra</span></button><button type="button" class="vy3d-ikon" id="vy3d-gorom" disabled title="Gör om (Ctrl+Y)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg><span>Gör om</span></button></div>
       <form class="vy3d-form" id="vy3d-valdform" hidden>
         <div class="vy3d-rad"><label class="vy3d-falt vy3d-bred">Namn <input id="vald-namn" maxlength="60"></label></div>
         <p class="vy3d-not" id="vald-typ"></p>
-        <div class="vy3d-rad"><label class="vy3d-falt" data-for="block prisma">Bredd, m <input id="vald-b" inputmode="decimal"></label><label class="vy3d-falt" data-for="block prisma">Djup, m <input id="vald-d" inputmode="decimal"></label><label class="vy3d-falt" data-for="cylinder">Diameter, m <input id="vald-diam" inputmode="decimal"></label><label class="vy3d-falt"><span data-for="block cylinder polygon">Höjd, m</span><span data-for="prisma">Vägghöjd, m</span> <input id="vald-h" inputmode="decimal"></label></div>
+        <div class="vy3d-rad"><label class="vy3d-falt">Roll <select id="vald-roll"><option value="projekt">Projektet</option><option value="omgivning">Omgivning</option></select></label><button type="button" class="knapp liten" id="vald-dela" disabled title="Kommer senare: andra i Höjdkurvor ser din rättade byggnad">Dela med andra i Höjdkurvor</button></div>
+        <div class="vy3d-rad"><label class="vy3d-falt" data-for="block prisma kblock">Bredd, m <input id="vald-b" inputmode="decimal"></label><label class="vy3d-falt" data-for="block prisma kblock">Djup, m <input id="vald-d" inputmode="decimal"></label><label class="vy3d-falt" data-for="cylinder kcyl ksfar">Diameter, m <input id="vald-diam" inputmode="decimal"></label><label class="vy3d-falt" data-for="kcyl">Hörn <input id="vald-n" inputmode="numeric" placeholder="rund"></label><label class="vy3d-falt"><span data-for="block cylinder polygon">Höjd, m</span><span data-for="prisma kblock kcyl">Vägghöjd, m</span><span data-for="ksfar">Synlig höjd, m</span><span data-for="kmur kyta">Höjd, m</span> <input id="vald-h" inputmode="decimal"></label></div>
         <div class="vy3d-rad" data-for="prisma polygon"><label class="vy3d-falt">Tak <select id="vald-tak"><option value="platt" data-for="polygon">Platt</option><option value="sadel">Sadeltak</option><option value="valm">Valmat</option><option value="pulpet">Pulpettak</option></select></label><label class="vy3d-falt">Lutning, ° <input id="vald-lutning" inputmode="decimal"></label></div>
+        <div class="vy3d-rad" id="vald-takrad" data-for="kblock kcyl"><label class="vy3d-falt">Takhöjd, m <input id="vald-th" inputmode="decimal"></label><label class="vy3d-falt">Lutning, ° <input id="vald-klutning" inputmode="decimal"></label></div>
+        <div class="vy3d-rad" id="vald-mansard" data-for="kblock" hidden><label class="vy3d-falt">Nedre lutning, ° <input id="vald-ml" inputmode="decimal"></label><label class="vy3d-falt">Nedre bredd, m <input id="vald-mb" inputmode="decimal"></label></div>
+        <fieldset class="vy3d-andar" id="vald-andar" data-for="kblock" hidden><legend>Ändarna</legend>
+          <div class="vy3d-rad" data-ande="0"><span class="vy3d-andenamn">Ände 1</span><label class="vy3d-falt">Form <select data-af="form"><option value="gavel">Gavel</option><option value="tak">Valm</option><option value="egen">Egen lutning</option></select></label><label class="vy3d-falt" data-af-rad="lutning">Lutning, ° <input data-af="lutning" inputmode="decimal"></label><label class="vy3d-falt" data-af-rad="start" title="Halvvalm: hur högt upp på taket lutningen börjar">Börjar vid, % <input data-af="start" inputmode="decimal"></label><label class="vy3d-falt" title="Änden står snett i plan">Gering, ° <input data-af="gering" inputmode="decimal"></label></div>
+          <div class="vy3d-rad" data-ande="1"><span class="vy3d-andenamn">Ände 2</span><label class="vy3d-falt">Form <select data-af="form"><option value="gavel">Gavel</option><option value="tak">Valm</option><option value="egen">Egen lutning</option></select></label><label class="vy3d-falt" data-af-rad="lutning">Lutning, ° <input data-af="lutning" inputmode="decimal"></label><label class="vy3d-falt" data-af-rad="start" title="Halvvalm: hur högt upp på taket lutningen börjar">Börjar vid, % <input data-af="start" inputmode="decimal"></label><label class="vy3d-falt" title="Änden står snett i plan">Gering, ° <input data-af="gering" inputmode="decimal"></label></div>
+        </fieldset>
+        <div class="vy3d-rad" data-for="kblock kcyl"><label class="vy3d-kryss"><input type="checkbox" id="vald-gard"> Innergård</label><label class="vy3d-falt" id="vald-husdjup-rad" hidden>Husdjup, m <input id="vald-husdjup" inputmode="decimal"></label></div>
+        <div class="vy3d-rad" data-for="block prisma polygon kblock kcyl"><label class="vy3d-falt">Våningar <input id="vald-vaningar" inputmode="numeric"></label></div>
         <div class="vy3d-rad"><label class="vy3d-falt">Vridning, ° <input id="vald-vrid" inputmode="decimal"></label><label class="vy3d-falt">Golv, RH 2000 <input id="vald-golv" inputmode="decimal"></label></div>
         <label class="vy3d-kryss"><input type="checkbox" id="vald-golvauto"> <span id="vald-golvtext">Golvet följer marken</span></label>
         <div class="vy3d-rad" id="vald-snapp" hidden><label class="vy3d-falt vy3d-bred"><span id="vald-snapptext">Avstånd</span> <input id="vald-avstand" inputmode="decimal"></label></div>
         <p class="vy3d-not" id="vald-grupp" hidden></p>
-        <div class="vy3d-verktyg"><button type="button" class="knapp liten" id="vald-kopiera">Kopiera</button><button type="button" class="knapp liten" id="vald-tabort">Ta bort</button></div>
       </form>
-      <p class="vy3d-not" id="vy3d-modellhjalp">Klicka på en volym för att välja den och dra för att flytta den. Dra i <span aria-hidden="true">⟳</span> för att vrida, skift ger steg om 15°. Kedjan där två volymer möts sätter ihop dem. Ctrl+Z ångrar, Delete tar bort. Toppvyn visar planen exakt.</p>
+      <p class="vy3d-not" id="vy3d-modellhjalp">Välj en form ovan och klicka i vyn där den ska stå. Klicka på en kropp för att välja den, dra den för att flytta den och dra i handtagen för att ändra måtten; skriv ett mått och tryck Enter efter att ha klickat på ett handtag. Mitthjulet panorerar och Shift + mitthjulet snurrar. Klicka på ett befintligt hus för att ersätta det. Ctrl+Z ångrar, Delete tar bort, Esc avbryter.</p>
+      <p class="vy3d-not vy3d-area" id="vy3d-area" hidden></p>
     </aside>
     <aside class="vy3d-panel vy3d-takpanel" id="vy3d-tak" hidden aria-label="Takform">
       <div class="vy3d-panelhuvud"><strong id="tak-namn">Hus</strong><button type="button" class="sp-stang" id="tak-stang" aria-label="Stäng">×</button></div>
@@ -550,7 +554,7 @@
       <div class="vy3d-rad"><label class="vy3d-falt">Takform <select id="tak-form"><option value="">Ur laserdatan</option><option value="sadeltak">Sadeltak</option><option value="valmat">Valmat</option><option value="pulpettak">Pulpettak</option><option value="platt">Platt</option></select></label><label class="vy3d-falt">Lutning, ° <input id="tak-lutning" inputmode="decimal" placeholder="ur laserdatan"></label></div>
       <div class="vy3d-rad"><label class="vy3d-falt">Nock <select id="tak-riktning"><option value="">Längs huset</option><option value="tvars">Tvärs huset</option></select></label><label class="vy3d-falt">Nockhöjd, RH 2000 <input id="tak-nock" inputmode="decimal" placeholder="ur laserdatan"></label></div>
       <label class="vy3d-kryss" id="tak-vand-rad" hidden><input type="checkbox" id="tak-vand"> Höga sidan åt andra hållet</label>
-      <div class="vy3d-verktyg"><button type="button" class="knapp liten" id="tak-aterstall">Ur laserdatan</button><button type="button" class="knapp liten" id="hus-dolj" title="Huset tas bort ur 3D-vyn, skuggorna och filerna">Dölj huset</button></div>
+      <div class="vy3d-verktyg"><button type="button" class="knapp liten" id="tak-aterstall">Ur laserdatan</button><button type="button" class="knapp liten" id="hus-dolj" title="Huset tas bort ur 3D-vyn, skuggorna och filerna">Dölj huset</button><button type="button" class="knapp liten" id="hus-ersatt" title="En kropp med husets form och höjd ur laserdatan, som du kan rätta. Huset tonas bort.">Ersätt</button></div>
     </aside>
     <aside class="vy3d-panel vy3d-takpanel" id="vy3d-lassopanel" hidden aria-label="Träd inom lassot">
       <div class="vy3d-panelhuvud"><strong>Lasso</strong><button type="button" class="sp-stang" id="lasso-stang" aria-label="Stäng">×</button></div>
@@ -566,42 +570,42 @@
     </aside>
   </div>
 
-  <script src="config.js?v=0.16.8"></script>
-  <script src="vendor/leaflet/leaflet.js?v=0.16.8"></script>
-  <script src="vendor/proj4.js?v=0.16.8"></script>
-  <script src="vendor/geotiff.js?v=0.16.8"></script>
-  <script src="vendor/jszip.min.js?v=0.16.8"></script>
-  <script src="js/karna.js?v=0.16.8"></script>
-  <script src="js/dxf.js?v=0.16.8"></script>
-  <script src="js/sol.js?v=0.16.8"></script>
-  <script src="js/laser.js?v=0.16.8"></script>
-  <script src="js/ortofoto.js?v=0.16.8"></script>
-  <script src="js/kommunfil.js?v=0.16.8"></script>
-  <script src="js/marktacke.js?v=0.16.8"></script>
-  <script src="js/byggnad.js?v=0.16.8"></script>
-  <script src="js/ifc.js?v=0.16.8"></script>
-  <script src="js/fastighet.js?v=0.16.8"></script>
-  <script src="js/stompunkt.js?v=0.16.8"></script>
-  <script src="js/analys.js?v=0.16.8"></script>
-  <script src="js/vagar.js?v=0.16.8"></script>
-  <script src="js/platsanalys.js?v=0.16.8"></script>
-  <script src="js/geodata.js?v=0.16.8"></script>
-  <script src="js/trad3d.js?v=0.16.8"></script>
-  <script src="js/objektval.js?v=0.16.8"></script>
-  <script src="js/kroppgeo.js?v=0.16.8"></script>
-  <script src="js/volym3d.js?v=0.16.8"></script>
-  <script src="js/kropp.js?v=0.16.8"></script>
-  <script src="js/fasadsol.js?v=0.16.8"></script>
-  <script src="js/situationsplan.js?v=0.16.8"></script>
-  <script src="js/planvy.js?v=0.16.8"></script>
-  <script src="js/projekt.js?v=0.16.8"></script>
-  <script src="js/resultat.js?v=0.16.8"></script>
-  <script src="js/hamtminne.js?v=0.16.8"></script>
-  <script src="js/utbyte.js?v=0.16.8"></script>
-  <script src="js/topowebb.js?v=0.16.8"></script>
-  <script src="js/utskrift.js?v=0.16.8"></script>
-  <script src="js/platsanalysblad.js?v=0.16.8"></script>
-  <script src="js/fasadsolblad.js?v=0.16.8"></script>
-  <script src="js/app.js?v=0.16.8"></script>
+  <script src="config.js?v=0.17.0"></script>
+  <script src="vendor/leaflet/leaflet.js?v=0.17.0"></script>
+  <script src="vendor/proj4.js?v=0.17.0"></script>
+  <script src="vendor/geotiff.js?v=0.17.0"></script>
+  <script src="vendor/jszip.min.js?v=0.17.0"></script>
+  <script src="js/karna.js?v=0.17.0"></script>
+  <script src="js/dxf.js?v=0.17.0"></script>
+  <script src="js/sol.js?v=0.17.0"></script>
+  <script src="js/laser.js?v=0.17.0"></script>
+  <script src="js/ortofoto.js?v=0.17.0"></script>
+  <script src="js/kommunfil.js?v=0.17.0"></script>
+  <script src="js/marktacke.js?v=0.17.0"></script>
+  <script src="js/byggnad.js?v=0.17.0"></script>
+  <script src="js/ifc.js?v=0.17.0"></script>
+  <script src="js/fastighet.js?v=0.17.0"></script>
+  <script src="js/stompunkt.js?v=0.17.0"></script>
+  <script src="js/analys.js?v=0.17.0"></script>
+  <script src="js/vagar.js?v=0.17.0"></script>
+  <script src="js/platsanalys.js?v=0.17.0"></script>
+  <script src="js/geodata.js?v=0.17.0"></script>
+  <script src="js/trad3d.js?v=0.17.0"></script>
+  <script src="js/objektval.js?v=0.17.0"></script>
+  <script src="js/kroppgeo.js?v=0.17.0"></script>
+  <script src="js/volym3d.js?v=0.17.0"></script>
+  <script src="js/kropp.js?v=0.17.0"></script>
+  <script src="js/fasadsol.js?v=0.17.0"></script>
+  <script src="js/situationsplan.js?v=0.17.0"></script>
+  <script src="js/planvy.js?v=0.17.0"></script>
+  <script src="js/projekt.js?v=0.17.0"></script>
+  <script src="js/resultat.js?v=0.17.0"></script>
+  <script src="js/hamtminne.js?v=0.17.0"></script>
+  <script src="js/utbyte.js?v=0.17.0"></script>
+  <script src="js/topowebb.js?v=0.17.0"></script>
+  <script src="js/utskrift.js?v=0.17.0"></script>
+  <script src="js/platsanalysblad.js?v=0.17.0"></script>
+  <script src="js/fasadsolblad.js?v=0.17.0"></script>
+  <script src="js/app.js?v=0.17.0"></script>
 </body>
 </html>

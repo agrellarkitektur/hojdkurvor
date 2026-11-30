@@ -116,6 +116,13 @@
    */
   const SLAG = { huvud: 'Huvudbyggnad (kryss)', komplement: 'Komplementbyggnad (nock)', skarmtak: 'Skärmtak (diagonal)' };
   const slag = v => (v && SLAG[v.slag] ? v.slag : v && v.huvudbyggnad ? 'huvud' : '');
+  /** Omgivning (0.17.0, CS): en kropp som ersätter ett hus i omgivningen. Räknas i analyserna, men inte i BYA eller måtten. */
+  const omgivning = v => !!v && v.roll === 'omgivning';
+  /**
+   * Om kroppen har fasader att räkna sol på (0.17.0): byggnader i projektet. Skärmtak, mur, polygon med höjd
+   * över mark (yta), sfär och omgivningen skuggar men har inga fasader.
+   */
+  const harFasader = v => !!v && !omgivning(v) && slag(v) !== 'skarmtak' && !(v.primitiv && ['mur', 'yta', 'sfar'].includes(v.primitiv.typ));
   function satSlag(v, s) {
     if (SLAG[s]) v.slag = s; else delete v.slag;
     v.huvudbyggnad = s === 'huvud';
@@ -742,7 +749,8 @@
    * som läggs till utöver det befintliga.
    */
   function bya(volymer) {
-    const ytor = f => (volymer || []).filter(v => v.fotavtryck && v.fotavtryck.length >= 3 && f(status(v))).map(v => v.fotavtryck);
+    // omgivningen räknas inte (0.17.0, CS)
+    const ytor = f => (volymer || []).filter(v => v.fotavtryck && v.fotavtryck.length >= 3 && !omgivning(v) && f(status(v))).map(v => v.fotavtryck);
     const a = p => unionArea(p);
     const befintlig = a(ytor(st => st === 'befintlig')), totalt = a(ytor(st => st !== 'rivs'));
     return { tillkommande: Math.max(0, totalt - befintlig), befintlig, rivs: a(ytor(st => st === 'rivs')), totalt };
@@ -756,7 +764,7 @@
    * { lmhus (antal hus som räknas), tomt (fastigheten eller null) }.
    */
   function byaMedHus(volymer, hus, ytor, fastighet) {
-    const vol = (volymer || []).filter(v => v.fotavtryck && v.fotavtryck.length >= 3);
+    const vol = (volymer || []).filter(v => v.fotavtryck && v.fotavtryck.length >= 3 && !omgivning(v));
     const mitt = p => mul(p.reduce((s, q) => add(s, q), [0, 0]), 1 / p.length);
     const iRingar = (ringar, x, y) => ringar.reduce((c, r) => (r && r.length >= 3 && inuti(r, x, y) ? !c : c), false);
     const kand = (ytor || []).filter(y => Array.isArray(y.ringar) && y.ringar.length);
@@ -883,6 +891,26 @@
   }
   /** Arean av unionen (hål dras av). */
   const unionArea = polys => union(polys).reduce((s, r) => s + area(r), 0);
+  /**
+   * Byggnadsarea och bruttoarea för skissens byggnader i projektet (0.17.0, prototypens bta): våning för våning
+   * unionen av kropparna med minst k våningar, så att överlapp räknas en gång. Våningarna är satta eller
+   * uppskattade ur vägghöjden (3 m per våning). Omgivningen, det som rivs och mur, yta och sfär räknas inte;
+   * en innergård dras av. Ger { bya, bta, vaningar (flest) }.
+   */
+  function bta(volymer) {
+    const vol = (volymer || []).filter(v => v.fotavtryck && v.fotavtryck.length >= 3 && !omgivning(v) && status(v) !== 'rivs'
+      && !(v.primitiv && ['mur', 'yta', 'sfar'].includes(v.primitiv.typ)) && slag(v) !== 'skarmtak');
+    const hal = v => (V3.nyForm(v) ? V3.harledd(v).ringar.flatMap(pol => pol.slice(1)).reduce((t, r) => t + Math.abs(area(r)), 0) : 0);
+    const vn = new Map(vol.map(v => [v, V3.vaningar(v)])), max = Math.max(0, ...vn.values());
+    let summa = 0, bya = 0;
+    for (let k = 1; k <= max; k++) {
+      const med = vol.filter(v => vn.get(v) >= k);
+      const a = Math.max(0, unionArea(med.map(v => v.fotavtryck)) - med.reduce((t, v) => t + hal(v), 0));
+      if (k === 1) bya = a;
+      summa += a;
+    }
+    return { bya, bta: summa, vaningar: max };
+  }
   /** Om två fotavtryck går in i varandra eller ligger an mot varandra längs en sida (inte bara i ett hörn). */
   function horIhop(A, B, tol = 0.03) {
     const a = moturs(A), b = moturs(B);
@@ -932,7 +960,7 @@
 
   return {
     STATUS, SLAG, slag, satSlag, planmarke, for3d, gavlar, anslutTak, status, normalisera, forAnalys, ersatta, area, moturs, rensa, sidor, arRektangel, vinkel,
-    medDockade, entrePunkt, entrePunkter, entreer, entrePil, ENTRE_PIL, flyttaEntre, andra, nyRektangel, nyPolygon, franHus, satFotavtryck, satHorn, korsarSig, byaMedHus, satTakform, nockVal, satNock, flytta, vrid,
+    omgivning, harFasader, bta, medDockade, entrePunkt, entrePunkter, entreer, entrePil, ENTRE_PIL, flyttaEntre, andra, nyRektangel, nyPolygon, franHus, satFotavtryck, satHorn, korsarSig, byaMedHus, satTakform, nockVal, satNock, flytta, vrid,
     tal, tolka, strackor, gransmatt, relativaMatt, fogsidor, anliggande, yttermattSidor, hojdText, fgText, bya,
     inuti, union, unionArea, horIhop, skal,
     klippLinje, rivsKryss, dockning, mattMot, beskrivning,

@@ -162,4 +162,36 @@ prov('konturer: in i varandra tas kanterna inuti bort och skärningen läggs til
   assert(ritade(sk, 5, 3, 104) >= 1, 'takets linje mot väggen');
 });
 
+prov('0.17.0: nya kroppar ur paletten, takformer, lutning och omskrivning av dagens kroppar', () => {
+  const b = V.nyKropp({ bas: 'block' }, 100, 200, 10, 'a', 'A');
+  assert(V.nyStil(b.primitiv) && !V.nyForm(b) && b.roll === 'projekt');
+  assert.deepStrictEqual([b.primitiv.b, b.primitiv.d, b.takfot], [12, 8, 6]);
+  // sadel 27°, lutningen exakt med två decimaler
+  V.satTak(b, 'sadel');
+  assert.strictEqual(b.takform, 'sadel'); nara(V.lutningFor(b), 27, 0.05);
+  V.satLutning(b, 35); nara(V.lutningFor(b), 35, 0.005, 'lutningen 35°');
+  // brutet tak, valv och pyramid räknas ur meshen; kon går inte på ett block
+  V.satTak(b, 'mansard'); assert(V.nyForm(b) && b.primitiv.mansard); nara(V.lutningFor(b), 30, 0.1);
+  V.satTak(b, 'valv'); assert(V.nyForm(b)); nara(b.primitiv.th, 2, 1e-6);
+  V.satTak(b, 'kon'); assert.strictEqual(b.primitiv.tak, 'valv', 'kon finns inte för block');
+  assert(V.takFor(b).includes('pyramid') && !V.takFor(b).includes('kon'));
+  // n-hörn och sfär
+  const n = V.nyKropp({ bas: 'manghorn' }, 0, 0, 0, 'n', 'N');
+  assert.strictEqual(n.fotavtryck.length, 6); assert(V.takFor(n).includes('kon'));
+  const sf = V.nyKropp({ bas: 'sfar' }, 0, 0, 0, 's', 'S');
+  nara(V.topp(sf), 10, 1e-6); assert(V.nyForm(sf));
+  // våningar: uppskattade ur vägghöjden, 3 m per våning, eller satta
+  assert.strictEqual(V.vaningar({ takfot: 9.2 }), 3); assert.strictEqual(V.vaningar({ takfot: 9.2, vaningar: 4 }), 4);
+  // ett prisma med valm skrivs om till ett block med ändarna som takfallen, med samma fotavtryck och tak
+  const pr = V.ny({ typ: 'prisma', b: 10, d: 8, hojd: 4, takform: 'valm', taklutning: 30 }, 5, 5, 0, 'p', 'P');
+  const fot = JSON.stringify(pr.fotavtryck), z = V.hojdVid(pr, 5, 5);
+  V.tillNyStil(pr);
+  assert(V.nyStil(pr.primitiv) && pr.primitiv.typ === 'block' && pr.primitiv.gavlar[0].form === 'tak');
+  assert.strictEqual(JSON.stringify(pr.fotavtryck), fot); assert.strictEqual(pr.takform, 'valm'); nara(V.hojdVid(pr, 5, 5), z, 0.01);
+  // pulpet: högsidan på samma sida som förut
+  const pu = V.ny({ typ: 'prisma', b: 10, d: 8, hojd: 4, takform: 'pulpet', taklutning: 20 }, 0, 0, 0, 'q', 'Q');
+  const h1 = V.hojdVid(pu, 0, 3.5);
+  V.tillNyStil(pu); nara(V.hojdVid(pu, 0, 3.5), h1, 0.02, 'pulpetens höga sida');
+});
+
 console.log(`${antal} prov gick igenom`);

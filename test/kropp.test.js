@@ -371,4 +371,19 @@ prov('0.16.4: markering på polygoner, rivningskryss mot norr, dockning och besk
   assert.strictEqual(K.beskrivning([{ status: 'ny', slag: 'komplement', fotavtryck: hus.fotavtryck }], []), 'Ny komplementbyggnad');
 });
 
+prov('0.17.0: omgivningen räknas inte i BYA, BTA eller sol på fasaderna; BTA våning för våning', () => {
+  const a = V.nyKropp({ bas: 'block', b: 20, d: 10, hojd: 9 }, 0, 0, 0, 'a', 'A');
+  const b = V.nyKropp({ bas: 'block', b: 10, d: 10, hojd: 3 }, 5, 0, 0, 'b', 'B');
+  const o = V.nyKropp({ bas: 'block', b: 10, d: 10, hojd: 12, roll: 'omgivning' }, 40, 0, 0, 'o', 'O');
+  const r = K.bta([a, b, o]);
+  assert.deepStrictEqual([r.bya, r.bta, r.vaningar], [200, 600, 3]);
+  nara(K.bya([a, o]).totalt, 200, 1e-6, 'BYA utan omgivningen');
+  assert(K.omgivning(o) && !K.omgivning(a));
+  assert(K.harFasader(a) && !K.harFasader(o) && !K.harFasader(Object.assign({}, a, { slag: 'skarmtak' })));
+  // en innergård dras av
+  const g = V.nyKropp({ bas: 'block', b: 20, d: 20, hojd: 3 }, 100, 0, 0, 'g', 'G');
+  g.primitiv.gard = { husdjup: 5, gavlar: {} }; V.uppdatera(g);
+  nara(K.bta([g]).bya, 400 - 100, 0.5, 'gården');
+});
+
 console.log(`${antal} prov gick igenom`);

@@ -191,11 +191,12 @@ Vanlig JavaScript utan byggsteg. Varje fil lägger ett globalt objekt på `windo
 - `js/vy3d.js` (`Vy3D`) – 3D-förhandsvisning med three.js, laddas först när den
   öppnas; lager som kan slås av och på, panorering, valbar kurvfärg, skuggor
   efter datum och tid, konturer, hus-, kontur-, gräns- och skissfärg, takformer
-  ur laserdatan, ögonhöjd och bilder
+  ur laserdatan, ögonhöjd och bilder; från 0.17.0 lägena Visa och Skissa, kropparna i den nya modellen ritade ur
+  meshen, handtagen (push-pull med inskrivet mått), Spegla, Lås, Förena, Mät och urklipp
 - `js/trad3d.js` (`Trad3D`) – trädmodellerna i 3D (gran, tall, lövträd och björk; enkla och detaljerade i flera varianter), också till cad-apa; laddas med sidan
-- `js/volym3d.js` (`Volym3D`) – volymerna att modellera i 3D: primitiver, takytor, snäpp, kontakter, länkar och konturer; laddas med sidan (takytorna används också i skissens DXF); från 0.16.5 också kropparna i den nya modellen (`nyStil`, `nyForm`, `harledd`, `behallForm`)
-- `js/kroppgeo.js` (`Kroppgeo`, 0.16.5) – geometrin för kropparna i Skissa i 3D, flyttad ur prototypen: basformer, takformer, ändar, gård, mur, yta och sfär som fotavtryck med hål och sluten mesh (förarbete till 0.17.0, ren geometri, testas i Node)
-- `js/kropp.js` (`Kropp`, 0.14.0) – byggnadskropparna: status, huvudbyggnad, källa och entré ovanpå volymerna, inmatningsraden, mått till tomtgräns, yttermått, mått mellan kroppar, FG-text och BYA (från 0.16.3 med Lantmäteriets hus på fastigheten, `byaMedHus`); från 0.16.0 union och yttre skal; från 0.16.4 markering på polygoner, `rivsKryss`, `dockning` och `beskrivning` (ren geometri, testas i Node)
+- `js/volym3d.js` (`Volym3D`) – volymerna att modellera i 3D: primitiver, takytor, snäpp, kontakter, länkar och konturer; laddas med sidan (takytorna används också i skissens DXF); från 0.16.5 också kropparna i den nya modellen (`nyStil`, `nyForm`, `harledd`, `behallForm`); från 0.17.0 `nyKropp` (paletten), `tillNyStil`, `takFor`, `satTak`, `lutningFor`, `satLutning` och `vaningar`
+- `js/kroppgeo.js` (`Kroppgeo`, 0.16.5) – geometrin för kropparna i Skissa i 3D, flyttad ur prototypen: basformer, takformer, ändar, gård, mur, yta och sfär som fotavtryck med hål och sluten mesh (från 0.16.5, i bruk från 0.17.0; ren geometri, testas i Node)
+- `js/kropp.js` (`Kropp`, 0.14.0) – byggnadskropparna: status, huvudbyggnad, källa och entré ovanpå volymerna, inmatningsraden, mått till tomtgräns, yttermått, mått mellan kroppar, FG-text och BYA (från 0.16.3 med Lantmäteriets hus på fastigheten, `byaMedHus`); från 0.16.0 union och yttre skal; från 0.16.4 markering på polygoner, `rivsKryss`, `dockning` och `beskrivning`; från 0.17.0 rollen omgivning (`omgivning`, `harFasader`) och BTA våning för våning (`bta`) (ren geometri, testas i Node)
 - `js/planvy.js` (`Planvy`, 0.14.0) – planvyn *Rita i plan*: SVG-vyn, verktygen, snäpp, panelen och hörnlistan; från 0.16.0 byggnaderna som yttre skal, dolda och flyttade mått, ramen och panelen *Situationsplan*; från 0.16.1 underlaget (ortofoto, höjdkurvor, träd, vägar, skydd), verktygen Vrid mot, Ledare, Träd och Fastighet, koordinatlistan och takanslutningen; från 0.16.4 texter och mått i ritningens storlek, ramen att flytta med det som ritningshuvudet täcker, gränsmått att dra till en annan gräns och dockning av tillbyggnader; från 0.16.6 verktygen Flytta och Rotera, smartmenyn, Lås form och Lås placering, texter och hörnnummer att dra, egna mått, träd och hus att ändra och dölja, och Se dolda; från 0.16.7 hela måttlinjen att dra med snäpp till en måttkedja, träd att dra (och följa med till 3D-vyn), entrépilen att dra med tillfälliga mått och namn, och koordinatkryssen på situationsplanen
 - `js/situationsplan.js` (`Situationsplan`, 0.16.0) – situationsplanen: byggnaderna som yttre skal (enheter), måtten på skalet och hur de ändras, etiketter, skraffering, från 0.16.1 underlag, ledare och koordinatlista; från 0.16.4 etiketter utanför med ledare (`etikettText`), rivningskryss, grupperad koordinatlista och rutorna som ritningshuvudet täcker (`rutor`), och planen som vektor-PDF (A3/A4, 1:400/1:500, ritningshuvud, teckenförklaring) och DXF med ett lager per innehåll (ren, testas i Node)
 - `js/fasadsol.js` (`Fasadsol`, 0.15.0) – sol på fasaderna: fasadpunkter på byggnadskropparna, horisonten framför varje punkt (egen kropp, andra kroppar, omgivningen), klar himmel (ESRA) och Hay–Davies, summa, lokal och samtidig topp, timme × dag och värsta dygnet (ren beräkning, testas i Node, tänkt att kunna tas till cad-apa)
@@ -261,8 +262,10 @@ webbkarta Nedladdning, raster. Platsanalysens kapitel Skydd kräver ingen inlogg
   som KOMMER i panelen tills datakällorna är kontrollerade.
 - Avvaktar: schakt och fyll, solkarta, OBJ/GeoTIFF, IFC för terrängen och skissen, exempelprojekt.
 - Avvaktar: knapparna till cad-apa (Rita i cad-apa, Fortsätt rita i cad-apa) tills cad-apa är i beta (beslut 28 november 2026).
-- Planerat (se `docs/SYNPUNKTER.md` och `docs/SKISSA-I-3D.md`): Skissa i 3D med basformer, takformer och
-  användarskapad omgivning med *Ersätt* på ett hus och val mellan standardhus och egna (0.17.0), förslag och sparade vyer i projektet, utkragning per våning
+- Skissa i 3D, det som återstår efter 0.17.0 (se `docs/SKISSA-I-3D.md`): mur och polygon att rita, Vrid i tre klick,
+  snäpp mot laserdatan, gavelspetsar per hörn på innergården, gårdens fasader i sol på fasaderna, kropparna i den nya
+  modellen i planvyn, och biblioteket med användarskapade hus (val mellan standardhus och egna).
+- Planerat (se `docs/SYNPUNKTER.md`): förslag och sparade vyer i projektet, utkragning per våning
   och verkligt väder (SMHI STRÅNG) i sol på fasaderna, eget bildunderlag som överlagring (projektfilens bilagor), skissvolymer ur
   inskannat underlag, en html-visare i nedladdningsmappen och DXF med inlänkade filer (xref)
   och ortofoto.

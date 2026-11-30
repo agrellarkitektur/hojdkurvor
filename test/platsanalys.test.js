@@ -194,4 +194,19 @@ assert.strictEqual(P.strandKlass({ typ: 'anlagt', yta: true, pts: [[0, 0], [500,
   const d = P.dxfKoordinatkryss({ xmin: 101, ymin: 203, xmax: 451, ymax: 603 }, 0, 0);
   assert(/KOORDINATKRYSS_TEXT/.test(d) && /E 150/.test(d));
 }
+{
+  // 0.17.0: taket på en kropp som bara går att räkna ur meshen (pyramid), och en innergård som inte bränns in
+  const V = require('../js/volym3d.js');
+  const py = V.nyKropp({ bas: 'block', b: 10, d: 10, hojd: 3 }, 0, 0, 100, 'p', 'P');
+  V.satTak(py, 'pyramid');
+  assert(V.nyForm(py));
+  assert(Math.abs(P.takhojd(py, 0, 0) - V.topp(py)) < 0.01, 'pyramidens topp mitt i');
+  assert(P.takhojd(py, 4.9, 0) < 103.2, 'nära takfoten vid kanten');
+  const ga = V.nyKropp({ bas: 'block', b: 20, d: 20, hojd: 6 }, 0, 0, 100, 'g', 'G');
+  ga.primitiv.gard = { husdjup: 4, gavlar: {} }; V.uppdatera(ga);
+  const g = { W: 41, H: 41, s: 1, x0: -20, y1: 20 }, z = new Float32Array(41 * 41).fill(100);
+  const ut = P.branInVolymer(g, z, [ga]);
+  assert.strictEqual(ut[20 * 41 + 20], 100, 'gårdens mitt är mark');
+  assert(Math.abs(ut[20 * 41 + 12] - 106) < 1e-6, 'längan är byggd');
+}
 console.log('platsanalys: alla test godkända');

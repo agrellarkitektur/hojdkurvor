@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   /** Versionen den här filen hör till. Ska vara samma som i version.js (test/version.test.js kontrollerar). */
-  const FILVERSION = '0.16.8';
+  const FILVERSION = '0.17.0';
   const VERSION = window.HOJDKURVOR ? window.HOJDKURVOR.version : FILVERSION;
   /**
    * Säger till när webbläsaren eller webbhotellet har gamla filer kvar, så att sidan blandar versioner.
@@ -2796,7 +2796,9 @@
       // skärmtak har inga fasader men skuggar (0.16.1)
       // Kropparna först och skärmtaken sist i hinderrastret, så att kroppens nummer är samma i punkterna och
       // i rastret (0.16.3, B4: annars räknades en annan kropps skugga som kroppens egen)
-      const kroppar = volA.filter(v => Kropp.slag(v) !== 'skarmtak'), skarmtak = volA.filter(v => Kropp.slag(v) === 'skarmtak');
+      // bara byggnaderna i projektet har fasader (0.17.0: inte omgivningen, muren, polygonen eller sfären)
+      const kroppar = volA.filter(v => Kropp.harFasader(v)), skarmtak = volA.filter(v => !Kropp.harFasader(v));
+      if (!kroppar.length) return;
       const { punkter, fasader } = Fasadsol.punkter(kroppar, { steg: 1, konv, mark: yta ? (x, y) => Analys.nod(yta, yta.dtm, x, y) : null });
       if (!punkter.length) { varningar.push('Sol på fasaderna: byggnaderna har inga fasader ovan mark.'); return; }
       const miljo = { yta, vol: Fasadsol.hinderraster(kroppar.concat(skarmtak)) }, DEL = 150;
@@ -2844,6 +2846,8 @@
       const PN = Fasadsol.PERIODER[period].namn, TN = Fasadsol.TIDER[tid].namn;
       filer[`fasadsol/${namn}_sol_pa_fasader.pdf`] = Fasadsolblad.blad({
         res, fonter, punkter, volymer: volA, titel: { projekt, kommun: kommunText(), system: `${T.zon(epsg).namn}, RH 2000` },
+        // omgivningen som ingick (0.17.0, FJ): träden som kronor och de befintliga husen som inte står under en kropp
+        omgivning: { trad: kronor, hus: (senaste.byggnader || []).filter(b => b.fotavtryck && !volA.some(v => Fasadsol.inuti(v.fotavtryck, ...Byggnad.tyngdpunkt(b.fotavtryck)))) },
         notis: [`Omgivningen: ${kor.laserYta ? `terräng och hus ur laserdata ${kor.laserDatum}${kronor.length ? '; träden räknas för sig (Med träd)' : ''}` : 'bara terrängen (ingen laserdata)'} inom ${MARG_SKUGGA} m, terrängen inom 5 km bortom det. Byggnader som rivs räknas inte.`],
       });
       filer[`fasadsol/${namn}_fasader.csv`] = Fasadsolblad.csv(res);
@@ -3926,7 +3930,8 @@
         const [lat, lon] = tillLatLng(state.epsg)([x, y]);
         return fastigheterVid(x, y, state.epsg, lat, lon);
       },
-      till3d: s && s.rutnat ? () => $('visa-3d').click() : null,
+      // 3D-vyn från planvyn: Stäng i 3D-vyn går tillbaka till planvyn (0.17.0)
+      till3d: s && s.rutnat ? () => { tillbakaTillPlan = true; $('visa-3d').click(); } : null,
       saknas: saknas.length ? `Underlaget saknar ${saknas.join(' och ')}. Välj ${saknas.length > 1 ? 'dem' : 'det'} under 02 Underlag och välj Skapa för att rita mot ${saknas.length > 1 ? 'dem' : 'det'}.` : null,
       stangd: () => {
         document.body.classList.remove('planvy-oppen');
@@ -4842,7 +4847,7 @@
       stangTakpanel(); stangTradpanel();
       objektAndrade = false;
       uppdateraDoldaKnapp();
-      $('vy3d-nyform').hidden = true; vantarPlacering = false;
+      vantarPlacering = false;
       skissFran3d({ typ: 'start', redigera: false, toppvy: false, vald: null, kanAngra: false, kanGoraOm: false });
       visaLage3d({ lage: 'oversikt' });
       if (window.TERRANG_TEST) { window.TERRANG_TEST.vy3d = vy3d; window.TERRANG_TEST.byggnader = s.byggnader; window.TERRANG_TEST.senaste = () => state.senaste; }   // testkrokar: kamerans läge och takformerna i gränssnittstestet
@@ -4872,7 +4877,11 @@
     }
     $('vy3d-stang').focus();
   }
+  // 3D-vyn öppnad från planvyn: Stäng och Esc går tillbaka dit (0.17.0; förut kom man till panelen)
+  let tillbakaTillPlan = false;
+  const stang3dTillbaka = () => { const p = tillbakaTillPlan; stang3d(); if (p) oppnaPlanvy(); };
   const stang3d = () => {
+    tillbakaTillPlan = false;
     stoppaUppspelning(); $('vy3d').hidden = true; document.body.classList.remove('vy3d-oppen');
     satVyBakgrund();
     const andrad = vy3d && vy3d.skissAndrad();
@@ -4889,7 +4898,7 @@
     objektAndrade = false;
     $('visa-3d').focus();
   };
-  $('vy3d-stang').addEventListener('click', stang3d);
+  $('vy3d-stang').addEventListener('click', stang3dTillbaka);
   $('vy3d-plan').addEventListener('click', () => { stang3d(); oppnaPlanvy(); });
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape' || $('vy3d').hidden) return;
@@ -4900,7 +4909,7 @@
     if (!$('vy3d-trad').hidden) { stangTradpanel(); return; }
     // i ögonhöjd går Esc tillbaka till översikten, annars stänger den vyn
     if (vy3d && vy3d.lage() !== 'oversikt') { vy3d.oversikt(); return; }
-    stang3d();
+    stang3dTillbaka();
   });
   /** En knapp per lager som finns i 3D-vyn, i samma ordning varje gång. Valen sparas så länge fliken är öppen. */
   const LAGER3D = [['kurvor', 'Höjdkurvor'], ['trad', 'Träd'], ['byggnader', 'Byggnader'], ['fastigheter', 'Fastighetsgränser'], ['vagar', 'Vägar'], ['gangvagar', 'Gångvägar'], ['skiss', 'Skiss']];
@@ -4995,7 +5004,7 @@
   }
   function visaTakpanel(id) {
     const b = id && hus3d.get(id);
-    if (!b || !vy3d || vy3d.modellera()) { stangTakpanel(); return; }
+    if (!b || !vy3d) { stangTakpanel(); return; }
     husVal = { id, b };
     vy3d.markeraHus(id);
     $('tak-namn').textContent = Byggnad.beteckning(b) || 'Hus';
@@ -5039,6 +5048,53 @@
     uppdateraTak(true);
   });
   $('tak-stang').addEventListener('click', stangTakpanel);
+  /**
+   * Ersätt (0.17.0, CM): en kropp på husets plats med höjden och taket ur laserdatan, som omgivning. Ett hus som
+   * nästan fyller sin omskrivna rektangel blir ett block (med taket som laserdatan säger), annars ett fritt
+   * fotavtryck. Huset tonas bort (kroppen pekar på det med kalla), och kroppen är vald i Skissa.
+   */
+  function ersattHus(id3) {
+    const b = id3 && hus3d.get(id3);
+    if (!b || !vy3d) return null;
+    if ((b.hal || []).some(h => Array.isArray(h) && h.length >= 3)) {
+      $('tak-info').textContent = 'Huset har en innergård. Rita det som ett block med Innergård i Skissa i stället.';
+      return null;
+    }
+    const mark = b.mark != null && isFinite(b.mark) ? b.mark : markhojdVid(...Volym3D.tyngdpunkt(b.fotavtryck));
+    const t = Byggnad.takmodell(b, takval()[husNyckel(b)] || {});
+    const R = Byggnad.omskriven(b.fotavtryck);
+    let v;
+    if (R.fyllnad > 0.92) {
+      const tvars = !!(takval()[husNyckel(b)] || {}).tvars, langs = Math.atan2(R.uy, R.ux) * 180 / Math.PI;
+      const form = t && t.form !== 'platt' ? { sadeltak: 'sadel', valmat: 'sadel', pulpettak: 'pulpet' }[t.form] : null;
+      v = Volym3D.nyKropp({ bas: 'block', b: Math.round(2 * (tvars ? R.B : R.L) * 100) / 100, d: Math.round(2 * (tvars ? R.L : R.B) * 100) / 100,
+        vrid: Math.round(((tvars ? langs + 90 : langs) % 360 + 360) % 360 * 100) / 100, hojd: 3, roll: 'omgivning' }, R.cx, R.cy, mark, null, null);
+      const takfot = t ? (form ? t.takfot : t.nock) : (b.hojd != null ? mark + b.hojd : mark + 3);
+      v.takfot = Math.max(1, Math.round((takfot - mark) * 100) / 100);
+      if (form) {
+        v.primitiv.tak = form; v.primitiv.th = Math.max(0, Math.round((t.nock - t.takfot) * 100) / 100);
+        if (t.form === 'valmat') v.primitiv.gavlar = [{ form: 'tak', lutning: 60, start: 0, gering: 0 }, { form: 'tak', lutning: 60, start: 0, gering: 0 }];
+      }
+      v.primitiv.golvAuto = false;
+      Volym3D.uppdatera(v);
+    } else {
+      v = Kropp.franHus(b, { golv: mark });
+      if (!v) return null;
+      if (t) { v.takfot = Math.max(1, Math.round(((t.form === 'platt' ? t.nock : t.takfot) - mark) * 100) / 100); if (t.form !== 'platt') { v.takform = t.form === 'sadeltak' ? 'sadel' : t.form === 'pulpettak' ? 'pulpet' : 'valm'; v.taklutning = t.lutning; } }
+      Volym3D.franVolym(v); v.primitiv.golvAuto = false; Volym3D.uppdatera(v);
+    }
+    v.roll = 'omgivning'; v.status = 'befintlig'; v.kalla = b.id != null ? String(b.id) : null;
+    v.namn = Byggnad.beteckning(b) || 'Omgivning';
+    stangTakpanel();
+    if (!vy3d.modellera()) satSkissa3d(true);
+    const ny = vy3d.laggTill(v);
+    vy3d.doljHus(id3, true);
+    objektAndrat();
+    $('vy3d-hjalp').textContent = 'Huset är ersatt av en kropp med höjden ur laserdatan. Rätta den med handtagen och taken; Roll avgör om den hör till projektet eller omgivningen.';
+    return ny;
+  }
+  $('hus-ersatt').addEventListener('click', () => { if (husVal) ersattHus(husVal.id); });
+  if (window.TERRANG_TEST) { window.TERRANG_TEST.husIds3d = () => [...hus3d.keys()]; window.TERRANG_TEST.visaHus3d = id => visaTakpanel(id); }   // testkrokar: Ersätt
 
   // ------------------------------------------------------------------
   // Enskilda träd och hus (0.11.0): dölja dem som är uppenbart fel och rätta träden. Valen sparas i
@@ -5371,7 +5427,7 @@
   // Modellera i 3D-vyn (0.10.0): volymer med mått, snäpp och länkar. Skissen går tillbaka till
   // state.volymer (och listan under 04 Skiss) och följer med i analyserna nästa gång man skapar.
   // ------------------------------------------------------------------
-  const TYPNAMN = { block: 'Rätblock', cylinder: 'Cylinder', prisma: 'Prisma med tak', polygon: 'Fotavtryck från cad-apa eller DXF' };
+  const TYPNAMN = { block: 'Rätblock', cylinder: 'Cylinder', prisma: 'Prisma med tak', polygon: 'Fritt fotavtryck', kblock: 'Block', kcyl: 'Cylinder', ksfar: 'Sfär', kmur: 'Mur', kyta: 'Polygon' };
   /** Visar fält som gäller formen (data-for="block prisma …"), döljer de andra. */
   const visaFor = (rot, typ) => rot.querySelectorAll('[data-for]').forEach(el => { el.hidden = !el.dataset.for.split(' ').includes(typ); });
   let vantarPlacering = false;
@@ -5399,21 +5455,69 @@
     $('vy3d-modellera').setAttribute('aria-pressed', String(ut.redigera));
     $('vy3d-toppvy').setAttribute('aria-pressed', String(ut.toppvy));
     $('vy3d-modell').hidden = !ut.redigera;
-    if (ut.redigera) { stangTakpanel(); stangTradpanel(); }
+    // husets panel står kvar i Skissa (Ersätt, 0.17.0) tills en kropp väljs
+    if (ut.redigera && (ut.vald || ut.typ === 'lage')) { stangTakpanel(); stangTradpanel(); }
     $('vy3d-angra').disabled = !ut.kanAngra; $('vy3d-gorom').disabled = !ut.kanGoraOm;
-    if (vantarPlacering && !ut.placerar) { vantarPlacering = false; $('vy3d-nyform').hidden = true; visaLage3d({ lage: vy3d ? vy3d.lage() : 'oversikt' }); }
+    if (vantarPlacering && !ut.placerar) { vantarPlacering = false; visaLage3d({ lage: vy3d ? vy3d.lage() : 'oversikt' }); }
+    $('vy3d-visalage').setAttribute('aria-pressed', String(!ut.redigera));
+    if (ut.typ === 'lage' && vy3d) visaLage3d({ lage: vy3d.lage() });
+    document.querySelectorAll('#vy3d-modell [data-bas]').forEach(b => b.classList.toggle('pa', vantarPlacering && b.dataset.bas === placerarBas));
+    document.querySelector('#vy3d-modell [data-verktyg=mat]').classList.toggle('pa', !!ut.matar);
+    visaArea3d(ut.volymer);
     const v = ut.vald, f = $('vy3d-valdform');
-    f.hidden = !v || !$('vy3d-nyform').hidden;
-    $('vy3d-modellhjalp').hidden = !!v || !$('vy3d-nyform').hidden;
+    f.hidden = !v;
+    $('vy3d-modellhjalp').hidden = !!v;
+    // verktygen och taken som går för den valda (0.17.0)
+    const tak = v ? Volym3D.takFor(v) : [], last = !!(v && v.last), nyK = !!(v && v.primitiv && Volym3D.nyStil(v.primitiv) && v.primitiv.typ !== 'polygon');
+    const takNu = !v ? null : nyK ? v.primitiv.tak || 'platt' : v.takform || 'platt';
+    document.querySelectorAll('#vy3d-takpalett [data-tak]').forEach(b => {
+      // dagens polygon kan bara få de gamla takformerna; valm är en inställning per ände på blocket
+      b.disabled = !v || last || !tak.includes(b.dataset.tak);
+      b.classList.toggle('pa', !!v && takNu === b.dataset.tak);
+    });
+    document.querySelectorAll('#vy3d-modell [data-verktyg]').forEach(b => { if (b.dataset.verktyg !== 'mat') b.disabled = !v || (last && !['las', 'kopiera', 'spegla'].includes(b.dataset.verktyg)); });
+    const lasK = document.querySelector('#vy3d-modell [data-verktyg=las]');
+    lasK.classList.toggle('pa', last); lasK.querySelector('span').textContent = last ? 'Låst' : 'Lås';
     if (!v) return;
     const p = v.primitiv || { typ: 'polygon' }, aktiv = document.activeElement;
-    visaFor(f, p.typ);
+    const slag = nyK ? { block: 'kblock', cylinder: 'kcyl', sfar: 'ksfar', mur: 'kmur', yta: 'kyta' }[p.typ] || p.typ : p.typ;
+    visaFor(f, slag);
     const satt = (id, varde) => { if ($(id) !== aktiv) $(id).value = varde; };
     satt('vald-namn', v.namn || '');
-    $('vald-typ').textContent = `${TYPNAMN[p.typ] || ''}, ${fmt(Math.abs(Platsanalys.area(v.fotavtryck)))} m².`;
-    satt('vald-b', decimal(p.b)); satt('vald-d', decimal(p.d)); satt('vald-diam', decimal(p.diam)); satt('vald-h', decimal(v.takfot));
-    satt('vald-tak', v.takform || 'platt'); satt('vald-lutning', decimal(v.taklutning, 1));
-    satt('vald-vrid', decimal(p.vrid, 1)); satt('vald-golv', decimal(v.golv));
+    const b0 = Kropp.bta([Object.assign({}, v, { roll: 'projekt' })]);
+    $('vald-typ').textContent = `${TYPNAMN[slag] || TYPNAMN[p.typ] || ''}, ${fmt(Math.abs(Platsanalys.area(v.fotavtryck)))} m² i plan${b0.bta > 0 && b0.vaningar > 1 ? `, BTA ${fmt(b0.bta)} m²` : ''}.${last ? ' Låst.' : ''}`;
+    satt('vald-roll', v.roll === 'omgivning' ? 'omgivning' : 'projekt');
+    $('vald-dela').hidden = v.roll !== 'omgivning';
+    satt('vald-b', decimal(p.b)); satt('vald-d', decimal(p.d)); satt('vald-diam', decimal(nyK ? p.b : p.diam)); satt('vald-h', decimal(v.takfot));
+    satt('vald-n', p.n >= 3 ? String(p.n) : '');
+    satt('vald-tak', v.takform || 'platt'); satt('vald-lutning', decimal(v.taklutning, 2));
+    // det nya taket: takhöjd och lutning med två decimaler (0.17.0)
+    const lut = nyK ? Volym3D.lutningFor(v) : null;
+    $('vald-takrad').hidden = !nyK || !(p.tak && p.tak !== 'platt') || !['kblock', 'kcyl'].includes(slag);
+    satt('vald-th', decimal(p.th)); satt('vald-klutning', lut == null ? '' : decimal(lut, 2));
+    $('vald-klutning').disabled = lut == null;
+    $('vald-mansard').hidden = slag !== 'kblock' || p.tak !== 'mansard';
+    if (p.mansard) { satt('vald-ml', decimal(p.mansard.nedreLutning, 2)); satt('vald-mb', decimal(p.mansard.nedreBredd)); }
+    // ändarna på ett block med takfall: gavel, valm (som takfallen) eller egen lutning, halvvalm och gering
+    const andar = slag === 'kblock' && !p.gard && ['sadel', 'pulpet', 'mansard', 'valv'].includes(p.tak);
+    $('vald-andar').hidden = !andar && !(slag === 'kblock' && !p.gard);
+    const vr = (p.vrid || 0) * Math.PI / 180;
+    $('vald-andar').querySelectorAll('[data-ande]').forEach(rad => {
+      const i = +rad.dataset.ande, e = (p.gavlar || [])[i] || { form: 'gavel', lutning: 60, start: 0, gering: 0 };
+      const ut2 = i ? [Math.cos(vr), Math.sin(vr)] : [-Math.cos(vr), -Math.sin(vr)];
+      rad.querySelector('.vy3d-andenamn').textContent = `Ände mot ${Fasadsol.STRECK_NAMN[Fasadsol.vaderstreck((Math.atan2(ut2[0], ut2[1]) * 180 / Math.PI + 360) % 360)]}`;
+      const sel = rad.querySelector('[data-af=form]');
+      if (sel !== aktiv) sel.value = e.form || 'gavel';
+      sel.disabled = !andar;
+      rad.querySelectorAll('input[data-af]').forEach(inp => { if (inp !== aktiv) inp.value = inp.dataset.af === 'start' ? decimal((e.start || 0) * 100, 0) : decimal(e[inp.dataset.af] || 0, 2); });
+      rad.querySelector('[data-af-rad=lutning]').hidden = !andar || e.form !== 'egen';
+      rad.querySelector('[data-af-rad=start]').hidden = !andar || (e.form || 'gavel') === 'gavel';
+    });
+    $('vald-gard').checked = !!p.gard; $('vald-husdjup-rad').hidden = !p.gard;
+    if (p.gard) satt('vald-husdjup', decimal(p.gard.husdjup));
+    $('vald-vaningar').placeholder = String(Volym3D.vaningar(Object.assign({}, v, { vaningar: null })));
+    satt('vald-vaningar', v.vaningar > 0 ? String(v.vaningar) : '');
+    satt('vald-vrid', decimal(p.vrid, 2)); satt('vald-golv', decimal(v.golv));
     $('vald-golvauto').checked = !!p.golvAuto;
     $('vald-golvtext').textContent = p.golvAuto ? (ut.under ? `Står på ${ut.under}` : 'Står på marken') : 'Ställ på marken eller volymen under';
     const sn = ut.snapp && ut.snapp.typ === 'yta' && ut.snapp.avstand != null ? ut.snapp : null;
@@ -5422,48 +5526,87 @@
     $('vald-grupp').hidden = ut.grupp < 2;
     $('vald-grupp').textContent = ut.grupp === 2 ? 'Sitter ihop med en annan volym. De flyttas och vrids tillsammans.' : `Sitter ihop med ${ut.grupp - 1} andra volymer. De flyttas och vrids tillsammans.`;
   }
-  $('vy3d-modellera').addEventListener('click', () => {
+  /** BYA och BTA för skissens byggnader i projektet, under panelen (0.17.0). */
+  function visaArea3d(volymer) {
+    const a = Kropp.bta(volymer || []), el = $('vy3d-area');
+    el.hidden = !(a.bya > 0);
+    if (a.bya > 0) el.textContent = `Byggnaderna i projektet: BYA ${fmt(a.bya)} m², BTA ${fmt(a.bta)} m²${a.vaningar > 1 ? ` (upp till ${a.vaningar} våningar)` : ''}. Våningarna är uppskattade ur vägghöjden, 3 m per våning, där inget är satt. Omgivningen räknas inte.`;
+  }
+  /** Visa och Skissa (0.17.0): i Visa går inget att ändra. */
+  function satSkissa3d(pa) {
     if (!vy3d) return;
-    const pa = vy3d.modellera(!vy3d.modellera());
-    if (pa) stangLasso();
+    pa = vy3d.modellera(!!pa);
+    visaLage3d({ lage: vy3d.lage() });
     if (pa) {
-      // skissen ska synas när man modellerar
+      stangLasso();
+      // skissen ska synas när man skissar
       const b = document.querySelector('[data-lager3d=skiss]');
       if (b) b.setAttribute('aria-pressed', 'true');
       lager.spara('sessionStorage', 'terrang-3d-dolda', (lager.las('sessionStorage', 'terrang-3d-dolda') || []).filter(n => n !== 'skiss'));
-      if (!vy3d.volymer().length) { $('vy3d-nyform').hidden = false; visaFor($('vy3d-nyform'), $('ny-typ').value); $('vy3d-modellhjalp').hidden = true; }
     }
-  });
+  }
+  $('vy3d-modellera').addEventListener('click', () => satSkissa3d(true));
+  $('vy3d-visalage').addEventListener('click', () => satSkissa3d(false));
   $('vy3d-toppvy').addEventListener('click', () => { if (vy3d) vy3d.toppvy(!vy3d.toppvy()); });
-  $('vy3d-ny').addEventListener('click', () => {
-    const f = $('vy3d-nyform');
-    f.hidden = !f.hidden;
-    if (vy3d) vy3d.avbryt(false);
-    visaFor(f, $('ny-typ').value);
-    $('vy3d-valdform').hidden = true; $('vy3d-modellhjalp').hidden = !f.hidden;
-  });
-  $('ny-typ').addEventListener('change', () => visaFor($('vy3d-nyform'), $('ny-typ').value));
-  $('vy3d-nyform').addEventListener('submit', e => {
-    e.preventDefault();
+  // paletten: en ny kropp placeras med ett klick i vyn
+  let placerarBas = null;
+  document.querySelectorAll('#vy3d-modell [data-bas]').forEach(b => b.addEventListener('click', () => {
     if (!vy3d) return;
-    vantarPlacering = true;
-    vy3d.nyVolym({ typ: $('ny-typ').value, b: tal($('ny-b').value), d: tal($('ny-d').value), diam: tal($('ny-diam').value), hojd: tal($('ny-h').value), takform: $('ny-tak').value, taklutning: tal($('ny-lutning').value) });
-    $('vy3d-hjalp').textContent = 'Klicka i vyn där volymen ska stå. Esc avbryter.';
-  });
-  $('ny-avbryt').addEventListener('click', () => { vantarPlacering = false; $('vy3d-nyform').hidden = true; if (vy3d) vy3d.avbryt(false); $('vy3d-modellhjalp').hidden = false; });
+    if (vantarPlacering && placerarBas === b.dataset.bas) { vy3d.avbryt(false); vantarPlacering = false; placerarBas = null; skissFran3d({ typ: 'val', redigera: true, volymer: vy3d.volymer(), vald: null, kanAngra: true, kanGoraOm: false }); return; }
+    vantarPlacering = true; placerarBas = b.dataset.bas;
+    vy3d.nyVolym({ bas: b.dataset.bas });
+    $('vy3d-hjalp').textContent = 'Klicka i vyn där kroppen ska stå. Den snäpper mot andra kroppar, hus och gränser; Alt utan snäpp. Esc avbryter.';
+  }));
+  document.querySelectorAll('#vy3d-takpalett [data-tak]').forEach(b => b.addEventListener('click', () => {
+    if (!vy3d || !vy3d.vald()) return;
+    const v = vy3d.vald();
+    if (v.primitiv && Volym3D.nyStil(v.primitiv) && v.primitiv.typ !== 'polygon') vy3d.andraVald({ tak: b.dataset.tak });
+    else if (v.primitiv && v.primitiv.typ === 'polygon') vy3d.andraVald({ takform: b.dataset.tak });
+    else vy3d.andraVald({ tak: b.dataset.tak });
+  }));
+  document.querySelectorAll('#vy3d-modell [data-verktyg]').forEach(b => b.addEventListener('click', () => {
+    if (!vy3d) return;
+    const vk = b.dataset.verktyg, v = vy3d.vald();
+    if (vk === 'mat') { vy3d.mat(!vy3d.mat()); if (vy3d.mat()) $('vy3d-hjalp').textContent = 'Klicka två punkter. Hörnen på kropparna fäster; Alt utan. M eller Esc slutar.'; else visaLage3d({ lage: vy3d.lage() }); return; }
+    if (!v) return;
+    if (vk === 'kopiera') vy3d.kopieraVald();
+    else if (vk === 'spegla') vy3d.speglaVald();
+    else if (vk === 'las') vy3d.lasVald();
+    else if (vk === 'tabort') vy3d.taBortVald();
+    else if (vk === 'forena') {
+      const n = vy3d.forenaVald();
+      $('vy3d-hjalp').textContent = n > 0 ? `Förenad med ${n === 1 ? 'en kropp' : n + ' kroppar'} som den rör vid. De flyttas och vrids tillsammans.` : n < 0 ? 'Uppdelad igen.' : 'Kroppen rör inte vid någon annan. Lägg dem an mot varandra först.';
+    } else if (vk === 'stapla') {
+      // ett mindre block mitt på den valda; det står på dess tak (golvet följer underlaget)
+      const p = v.primitiv || {}, B = p.b || p.diam || 8, D = p.d || B;
+      const c = v.primitiv ? [p.x, p.y] : Volym3D.tyngdpunkt(v.fotavtryck);
+      vy3d.nyVolym({ bas: 'block', b: Math.max(1, Math.round(B * 0.6 * 10) / 10), d: Math.max(1, Math.round(D * 0.6 * 10) / 10), hojd: 3, vrid: p.vrid || 0 }, { x: c[0], y: c[1] });
+    }
+  }));
   $('vy3d-angra').addEventListener('click', () => vy3d && vy3d.angra());
   $('vy3d-gorom').addEventListener('click', () => vy3d && vy3d.gorOm());
-  const VALDFALT = { 'vald-namn': 'namn', 'vald-b': 'b', 'vald-d': 'd', 'vald-diam': 'diam', 'vald-h': 'hojd', 'vald-tak': 'takform', 'vald-lutning': 'taklutning', 'vald-vrid': 'vrid', 'vald-golv': 'golv' };
+  const VALDFALT = { 'vald-namn': 'namn', 'vald-b': 'b', 'vald-d': 'd', 'vald-diam': 'diam', 'vald-h': 'hojd', 'vald-tak': 'takform', 'vald-lutning': 'lutning', 'vald-vrid': 'vrid', 'vald-golv': 'golv',
+    'vald-th': 'th', 'vald-klutning': 'lutning', 'vald-roll': 'roll' };
   Object.entries(VALDFALT).forEach(([id, falt]) => $(id).addEventListener('change', () => {
     if (!vy3d) return;
-    const el = $(id), varde = falt === 'namn' || falt === 'takform' ? el.value : tal(el.value);
+    const el = $(id), varde = ['namn', 'takform', 'roll'].includes(falt) ? el.value : tal(el.value);
     if (typeof varde === 'number' && !isFinite(varde)) return;
     vy3d.andraVald({ [falt]: varde });
   }));
+  $('vald-n').addEventListener('change', e => { if (vy3d) { const n = tal(e.target.value); vy3d.andraVald({ n: isFinite(n) ? n : 0 }); } });
+  $('vald-vaningar').addEventListener('change', e => { if (vy3d) { const n = tal(e.target.value); vy3d.andraVald({ vaningar: isFinite(n) && n > 0 ? n : null }); } });
+  ['vald-ml', 'vald-mb'].forEach(id => $(id).addEventListener('change', () => { if (vy3d) vy3d.andraVald({ mansard: { nedreLutning: tal($('vald-ml').value), nedreBredd: tal($('vald-mb').value) } }); }));
+  $('vald-gard').addEventListener('change', e => { if (vy3d) vy3d.andraVald({ gard: e.target.checked ? { husdjup: tal($('vald-husdjup').value) } : false }); });
+  $('vald-husdjup').addEventListener('change', e => { if (vy3d) vy3d.andraVald({ gard: { husdjup: tal(e.target.value) } }); });
+  $('vald-andar').querySelectorAll('[data-ande]').forEach(rad => rad.querySelectorAll('[data-af]').forEach(el => el.addEventListener('change', () => {
+    if (!vy3d) return;
+    const g = { i: +rad.dataset.ande }, f = el.dataset.af;
+    if (f === 'form') g.form = el.value;
+    else { const x = tal(el.value); if (!isFinite(x)) return; g[f] = f === 'start' ? x / 100 : x; }
+    vy3d.andraVald({ gavel: g });
+  })));
   $('vald-golvauto').addEventListener('change', e => { if (vy3d && e.target.checked) vy3d.andraVald({ golvAuto: true }); else if (vy3d) vy3d.andraVald({ golv: tal($('vald-golv').value) }); });
   $('vald-avstand').addEventListener('change', e => { const m = tal(e.target.value); if (vy3d && isFinite(m)) vy3d.avstand(m); });
-  $('vald-kopiera').addEventListener('click', () => vy3d && vy3d.kopieraVald());
-  $('vald-tabort').addEventListener('click', () => vy3d && vy3d.taBortVald());
   // Enter i ett fält ändrar direkt utan att skicka formuläret
   $('vy3d-valdform').addEventListener('submit', e => e.preventDefault());
 
@@ -5510,6 +5653,7 @@
     else if (lage === 'ogon') h.textContent = pekskarm()
       ? 'Gå med spaken, längst ut springer du. Dra för att titta runt. Tillbaka tar dig upp igen.'
       : 'Gå med W A S D eller pilarna, skift springer. Dra med musen för att titta runt. Esc eller Tillbaka går upp igen.';
+    else if (vy3d && vy3d.modellera()) h.textContent = 'Skissa: vänster väljer, flyttar och drar i handtagen. Mitthjulet panorerar, Shift + mitthjulet snurrar, scrolla för att zooma. M mäter, J förenar, Ctrl+D kopierar.';
     else h.innerHTML = HJALP3D.replace(/(<span id="vy3d-faktor">)\d+/, `$1${vy3d ? vy3d.overdriv() : 1}`);
   }
   $('vy3d-ogon').addEventListener('click', () => { if (vy3d) vy3d.ogonhojd(); });

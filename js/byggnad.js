@@ -548,5 +548,10 @@
     return ut;
   }
 
-  return { hamta, franObjekt, hojder, takmodell, somVolymer, dxf, csv, perTyp, lagerFor, typInfo, beteckning, andamalText, tyngdpunkt, inuti, avstandTillRing, tradVidByggnader, FALT, arByggnadsyta };
+  /** Den minsta omskrivna rektangeln kring fotavtrycket (0.17.0, Ersätt): { cx, cy, ux, uy, L, B (halva sidorna), fyllnad }. */
+  function omskriven(fot) {
+    const h = holje(fot), R = rektangel(h);
+    return Object.assign(R, { fyllnad: Math.abs(ytaAv(fot)) / (4 * R.L * R.B || 1) });
+  }
+  return { omskriven, hamta, franObjekt, hojder, takmodell, somVolymer, dxf, csv, perTyp, lagerFor, typInfo, beteckning, andamalText, tyngdpunkt, inuti, avstandTillRing, tradVidByggnader, FALT, arByggnadsyta };
 }));

@@ -195,11 +195,13 @@
     volymer.forEach((v, vi) => {
       if (!v.fotavtryck || v.fotavtryck.length < 3) return;
       const pl = V3.plan(v), xs = v.fotavtryck.map(p => p[0]), ys = v.fotavtryck.map(p => p[1]);
+      // innergården (0.17.0) är inget hinder
+      const gard = V3.nyForm && V3.nyForm(v) ? V3.harledd(v).ringar.flatMap(pol => pol.slice(1)) : [];
       const i0 = Math.max(0, Math.floor((Math.min(...xs) - x0) / s)), i1 = Math.min(W - 1, Math.floor((Math.max(...xs) - x0) / s));
       const j0 = Math.max(0, Math.floor((y1 - Math.max(...ys)) / s)), j1 = Math.min(H - 1, Math.floor((y1 - Math.min(...ys)) / s));
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
         const x = x0 + (i + 0.5) * s, y = y1 - (j + 0.5) * s;
-        if (!V3.inuti(v.fotavtryck, x, y)) continue;
+        if (!V3.inuti(v.fotavtryck, x, y) || gard.some(r => V3.inuti(r, x, y))) continue;
         const z = V3.hojdVid(v, x, y, pl), c = j * W + i;
         if (!(h[c] >= z)) { h[c] = z; id[c] = vi; }
         if (z > zmax) zmax = z;

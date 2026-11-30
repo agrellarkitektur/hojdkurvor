@@ -45,6 +45,7 @@
   --sw-kurva: #c98a5e; --sw-trad: #8cc287; --sw-skugga: #8a8f96; --sw-sp: #ff8e8e; --sw-mark: #bfd3b0; --sw-hom: #8db283; --sw-vag: #cfc4b6; --sw-vag-gang: #a99f92;
   --skyfall: #1f6fb2; --natur: #2e7d32; --sw-lutning: #eda25a; --sw-skyfall: #7fb2e0; --sw-natur: #7fbf7f; --sw-lamning: #c3a6e8;
   --strand: #6fe0f0; --sw-strand: #6fe0f0; --strandlinje: #c3d2ff;
+  --skiss-ram: #6fa8ff;
 }
 [data-tema="lugn"] {
   --ui: var(--grotesk);
@@ -64,6 +65,7 @@
   --sw-kurva: #8f4f22; --sw-trad: #3f7a3a; --sw-skugga: #a9a9a6; --sw-sp: #aa1e1e; --sw-mark: #dce6d3; --sw-hom: #8db283; --sw-vag: #8a7f72; --sw-vag-gang: #b3a99c;
   --sw-lutning: #eda25a; --sw-skyfall: #1f6fb2; --sw-natur: #2e7d32; --sw-lamning: #6b3fa0;
   --strand: #0b7fa8; --sw-strand: #0b7fa8; --strandlinje: #0a3d7a;
+  --skiss-ram: #2f6fd6;
 }
 [data-tema="mork"] {
   --bg: #0e0f11; --bg-bild: none;
@@ -85,6 +87,7 @@
   --sw-kurva: #c98a5e; --sw-trad: #7dbb73; --sw-skugga: #6e737a; --sw-sp: #ff6b6b; --sw-mark: #3e4a3a; --sw-hom: #5f8a57; --sw-vag: #b8ad9f; --sw-vag-gang: #8f877d;
   --skyfall: #5aa8f0; --natur: #7dbb73; --sw-lutning: #eda25a; --sw-skyfall: #5aa8f0; --sw-natur: #7dbb73; --sw-lamning: #b48be6;
   --strand: #4fc3e0; --sw-strand: #4fc3e0; --strandlinje: #8fb0ff;
+  --skiss-ram: #5b93f0;
 }
 
 * { box-sizing: border-box; }
@@ -591,6 +594,8 @@ h3.grupp { margin: 22px 0 6px; padding-top: 14px; border-top: 1px solid var(--ru
   .vy3d-tid input[type=range] { flex: 1; width: auto; min-width: 0; }
 }
 .vy3d-yta { flex: 1; min-height: 0; position: relative; }
+/* Skissa i 3D (0.17.0): blå ram runt vyn när kropparna går att ändra */
+.vy3d-yta.skissar::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--skiss-ram); pointer-events: none; z-index: 2; }
 .vy3d-spak { position: absolute; left: 20px; bottom: 20px; width: 120px; height: 120px; border-radius: 50%; border: 2px solid rgba(255,255,255,.85); background: rgba(0,0,0,.25); touch-action: none; display: flex; align-items: center; justify-content: center; }
 .vy3d-spak[hidden] { display: none; }
 .vy3d-spak-knopp { width: 48px; height: 48px; border-radius: 50%; background: rgba(255,255,255,.85); box-shadow: 0 1px 4px rgba(0,0,0,.35); pointer-events: none; }
@@ -614,7 +619,7 @@ h3.grupp { margin: 22px 0 6px; padding-top: 14px; border-top: 1px solid var(--ru
 .vy3d-falt input, .vy3d-falt select { width: 100%; height: 28px; padding: 0 6px; border: 1px solid var(--rule); border-radius: 3px; background: var(--bg); color: var(--ink); font: 13px var(--mono); }
 .vy3d-kryss { display: flex; align-items: center; gap: 6px; font-size: 13px; text-transform: none; letter-spacing: 0; }
 .vy3d-not { margin: 0; font-size: 12px; line-height: 1.45; color: var(--panel-muted); }
-.vy3d-overlagg { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.vy3d-overlagg { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
 .vy3d-overlagg[hidden] { display: none; }
 .vy3d-kedja, .vy3d-vrid { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; padding: 0; display: flex; align-items: center; justify-content: center; pointer-events: auto;
   border: 2px solid var(--annot); border-radius: 50%; background: #fff; color: var(--annot); cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
@@ -622,7 +627,36 @@ h3.grupp { margin: 22px 0 6px; padding-top: 14px; border-top: 1px solid var(--ru
 .vy3d-kedja.lankad { background: var(--annot); color: #fff; }
 .vy3d-vrid { border-color: #17191b; color: #17191b; cursor: grab; touch-action: none; }
 .vy3d-vrid:active { cursor: grabbing; }
-@media (pointer: coarse), (max-width: 700px) { #vy3d-modellera, #vy3d-modell { display: none; } }
+/* Skissa i 3D (0.17.0): paletten med ikoner, handtagen och måttet */
+#vy3d-modell { width: min(360px, calc(100vw - 32px)); }
+.vy3d-palett { display: flex; flex-wrap: wrap; align-items: stretch; gap: 2px; }
+.vy3d-palett-rubrik { flex-basis: 100%; font-family: var(--mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--panel-muted); }
+.vy3d-ikon { width: 50px; min-height: 46px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 3px 2px; border: 0; border-radius: 6px;
+  background: transparent; color: var(--panel-ink); font: 500 10.5px/1.1 var(--mono); cursor: pointer; }
+.vy3d-ikon svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linejoin: round; }
+.vy3d-ikon:hover:not(:disabled) { background: color-mix(in srgb, var(--panel-ink) 10%, transparent); }
+.vy3d-ikon.pa, .vy3d-ikon.pa:hover:not(:disabled) { background: var(--skiss-ram); color: #fff; }
+.vy3d-ikon:disabled { opacity: .3; cursor: default; }
+.vy3d-lage { display: inline-flex; }
+.vy3d-lage .knapp.liten { margin: 0; }
+.vy3d-lage .knapp.liten[aria-pressed="true"] { background: var(--skiss-ram); border-color: var(--skiss-ram); color: #fff; }
+.vy3d-andar { margin: 0; padding: 6px 8px; border: 1px solid var(--rule); display: flex; flex-direction: column; gap: 6px; }
+.vy3d-andar legend { font-family: var(--mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--panel-muted); padding: 0 4px; }
+.vy3d-andenamn { flex-basis: 100%; font-size: 12px; color: var(--panel-ink); }
+.vy3d-area { padding-top: 6px; border-top: 1px solid var(--rule); }
+.vy3d-handtagslager { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
+.vy3d-handtagslager[hidden] { display: none; }
+.vy3d-handtag { position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; padding: 0; pointer-events: auto; touch-action: none; cursor: grab;
+  border: 2px solid var(--skiss-ram); border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
+.vy3d-handtag.upp { border-radius: 3px; }
+.vy3d-handtag.aktivt, .vy3d-handtag:hover { background: var(--skiss-ram); }
+.vy3d-handtag[hidden] { display: none; }
+.vy3d-mattlapp { position: absolute; left: 0; top: 0; z-index: 2; padding: 3px 7px; pointer-events: none; white-space: nowrap;
+  font: 12px var(--mono); color: #fff; background: rgba(23, 25, 27, .82); border-radius: 3px; }
+.vy3d-mattlapp.skriver { background: var(--skiss-ram); }
+.vy3d-mattlapp.matning { transform-origin: center; background: rgba(47, 111, 214, .9); }
+.vy3d-mattlapp[hidden] { display: none; }
+@media (pointer: coarse), (max-width: 700px) { #vy3d-modellera, #vy3d-visalage, #vy3d-modell { display: none; } }
 body.vy3d-oppen { overflow: hidden; }
 
 /* ---------- Planvyn (0.14.0): byggnadskroppar i plan ---------- */

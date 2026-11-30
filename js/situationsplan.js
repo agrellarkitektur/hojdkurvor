@@ -99,6 +99,8 @@
    *   andra hur måttet ändras: { flytta: [dx, dy] per meter, kroppar } eller { kropp, i } (sidans längd), eller null
    */
   function matt(volymer, granser, opt = {}) {
+    // omgivningen måttsätts inte (0.17.0, CS)
+    volymer = (volymer || []).filter(v => !K().omgivning(v));
     const Kr = K(), visa = Object.assign({ grans: true, ytter: true, relativa: true }, opt.visa || {});
     const enh = opt.enheter || enheter(volymer, opt);
     const per = new Map((volymer || []).map(v => [v.id, v]));
@@ -475,8 +477,11 @@
     const pm = K().entrePil(ep.e), n = ep.n, u = perp(n);
     const tip = add(ep.p, mul(n, pm.d * mm)), bas = add(ep.p, mul(n, (pm.d + pm.l) * mm));
     const pil = [tip, add(bas, mul(u, pm.b / 2 * mm)), sub(bas, mul(u, pm.b / 2 * mm))];
-    // läsriktningen: texten har uppåt = -n (mot fasaden), alltså x-led = (-n.y, n.x)
-    return { pil, text: { p: add(ep.p, mul(n, (pm.d + pm.l + 0.8 + h * 0.5) * mm)), vinkel: Math.atan2(n[0], -n[1]), ha: 'center' } };
+    // läsriktningen: texten har uppåt = -n (mot fasaden), alltså x-led = (-n.y, n.x). På en fasad mot
+    // nordväst, norr eller nordost skulle den bli upp och ned; där vänds den ett halvt varv (0.17.0, FH).
+    let vinkel = Math.atan2(n[0], -n[1]);
+    if (Math.cos(vinkel) < -1e-6) vinkel = vinkel > 0 ? vinkel - Math.PI : vinkel + Math.PI;
+    return { pil, text: { p: add(ep.p, mul(n, (pm.d + pm.l + 0.8 + h * 0.5) * mm)), vinkel, ha: 'center' } };
   }
   /** Förr (0.16.7): var namnet står, { p, ha }. Finns kvar för äldre anrop; använder entreGeo. */
   function entreText(ep, mm) { const g = entreGeo(Object.assign({ e: null }, ep), mm); return { p: g.text.p, ha: 'center', vinkel: g.text.vinkel }; }
@@ -492,7 +497,9 @@
   function ritning(data, { skala = 400 } = {}) {
     const Kr = K(), mm = skala / 1000;
     const visa = Object.assign({ matt: true, grans: true, ytter: true, relativa: true, koord: false, koordlista: false, entre: true }, data.visa || {});
-    const vol = (data.volymer || []).filter(v => v.fotavtryck && v.fotavtryck.length >= 3);
+    // omgivningen (0.17.0, CS) ritas som de befintliga husen ur Lantmäteriet: tunn linje, inga mått eller texter
+    const omg = (data.volymer || []).filter(v => v.fotavtryck && v.fotavtryck.length >= 3 && Kr.omgivning(v));
+    const vol = (data.volymer || []).filter(v => v.fotavtryck && v.fotavtryck.length >= 3 && !Kr.omgivning(v));
     const enh = enheter(vol).sort((a, b) => ORDNING[a.status] - ORDNING[b.status]);
     const R = { linjer: [], ytor: [], texter: [], pilar: [], cirklar: [], koordlista: [] };
     const linje = (lager, pts, b, o = {}) => R.linjer.push(Object.assign({ lager, pts, b }, o));
@@ -500,7 +507,7 @@
     // underlaget (0.16.1): höjdkurvor, vägar, skydd och träd under byggnaderna
     underlag(R, data.underlag || {}, visa, mm, linje, text);
     // befintliga hus från Lantmäteriet
-    for (const h of data.hus || []) if (h.fotavtryck && h.fotavtryck.length >= 3) R.ytor.push({ lager: 'LMHUS', ringar: [h.fotavtryck], fyll: 'lmhus', kant: 0.18 });
+    for (const h of (data.hus || []).concat(omg)) if (h.fotavtryck && h.fotavtryck.length >= 3) R.ytor.push({ lager: 'LMHUS', ringar: [h.fotavtryck], fyll: 'lmhus', kant: 0.18 });
     // måtten räknas före etiketterna, så att texterna utanför byggnaderna kan hålla sig borta från dem (0.16.6)
     const alla = visa.matt !== false ? matt(vol, data.granser, { visa, enheter: enh }).filter(m => !m.dold) : [];
     const hinder = mattHinder(alla, mm);
@@ -836,7 +843,12 @@
     const ritaText = t => { const [x, y] = P(t.p); skrift(t.text, x, y, t.h, { ha: t.ha, va: t.va, vinkel: t.vinkel / RAD, fet: t.fet, mono: t.mono, ruta: t.ruta, farg: t.farg ? fargAv(t.farg) : null }); };
 
     doc.saveGraphicsState(); doc.rect(f.x, f.y, f.w, f.h, null); doc.clip(); doc.discardPath();
-    const visaKryss = !opt.visa || opt.visa.kryss !== false, kst = kryssSteg(k, opt.visa && opt.visa.kryssSteg), kr = visaKryss ? kryssLinjer(z, kst) : { xs: [], ys: [] };
+    const visaKryss = !opt.visa || opt.visa.kryss !== false, kst = kryssSteg(k, opt.visa && opt.visa.kryssSteg);
+    // kryss och streck närmare ramen än 4 mm ritas inte, så att kryssen inte går ihop med strecken längs ramen och
+    // texterna inte hamnar i hörnen (0.17.0, FI)
+    const kr = visaKryss ? kryssLinjer(z, kst) : { xs: [], ys: [] }, KANT = 4;
+    kr.xs = kr.xs.filter(x => { const a = P([x, z.ymax])[0]; return a > f.x + KANT && a < f.x + f.w - KANT; });
+    kr.ys = kr.ys.filter(y => { const b = P([z.xmin, y])[1]; return b > f.y + KANT && b < f.y + f.h - KANT; });
     // underlaget först (0.16.1): vägytor, linjer, träd och deras texter, under byggnaderna
     for (const y of R.ytor) if (y.fyll === 'natur') {
       doc.setFillColor(...FARG.naturyta); y.ringar.forEach(r => L(r, true)); doc.fillEvenOdd();
@@ -881,13 +893,31 @@
     }
     doc.restoreGraphicsState();
     doc.setDrawColor(...FARG.blck); doc.setLineWidth(0.35); doc.rect(f.x, f.y, f.w, f.h, 'S');
-    // kryssens värden längs ramen: östvärdena vid överkanten, nordvärdena vid vänsterkanten (som Skriv ut i skala)
-    // strecken svarta (0.16.8, FF: konturen runt texten satte vit färg på alla streck utom det första) och
-    // värdena utan vit kontur
+    // kryssens värden längs ramen, som på Nacka kommuns nybyggnadskarta (0.17.0, FI): östvärdet lodrätt till höger
+    // om strecket vid överkanten, läst uppifrån och ned, och nordvärdet vågrätt ovanför strecket vid vänsterkanten.
+    // Strecken svarta (0.16.8, FF) och värdena utan vit kontur.
     if (visaKryss) {
       const streck = (x1, y1, x2, y2) => { doc.setDrawColor(...FARG.blck); doc.setLineWidth(0.25); doc.setLineDashPattern([], 0); doc.line(x1, y1, x2, y2); };
-      for (const x of kr.xs) { const a = P([x, z.ymax])[0]; if (a > f.x + 3 && a < f.x + f.w - 3) { streck(a, f.y, a, f.y + 2.2); streck(a, f.y + f.h, a, f.y + f.h - 2.2); skrift(fmt(x, 0), a, f.y + 3.2, 0, { pt: 5.5, mono: true, vinkel: 90, ha: 'right' }); } }
-      for (const y of kr.ys) { const b = P([z.xmin, y])[1]; if (b > f.y + 14 && b < f.y + f.h - 3) { streck(f.x, b, f.x + 2.2, b); streck(f.x + f.w, b, f.x + f.w - 2.2, b); skrift(fmt(y, 0), f.x + 3.2, b, 0, { pt: 5.5, mono: true, va: 'middle' }); } }
+      const PT = 5.5, hmm = PT * 0.3528, upptaget = [];
+      doc.setFont(mono, 'normal'); doc.setFontSize(PT);
+      const bredd = t => doc.getTextWidth(t);
+      const norrpil = { x: f.x + f.w - 18, y: f.y, w: 18, h: 22 };
+      const krock = (r, q) => r.x < q.x + q.w && q.x < r.x + r.w && r.y < q.y + q.h && q.y < r.y + r.h;
+      for (const x of kr.xs) {
+        const a = P([x, z.ymax])[0], t = 'E ' + fmt(x, 0), ruta = { x: a, y: f.y + 0.8, w: hmm + 0.8, h: bredd(t) };
+        streck(a, f.y, a, f.y + 2.2); streck(a, f.y + f.h, a, f.y + f.h - 2.2);
+        if (krock(ruta, norrpil)) continue;
+        skrift(t, a + 0.5, f.y + 0.8, 0, { pt: PT, mono: true, vinkel: -90, ha: 'left', va: 'baseline' });
+        upptaget.push(ruta);
+      }
+      for (const y of kr.ys) {
+        const b = P([z.xmin, y])[1], t = 'N ' + fmt(y, 0);
+        streck(f.x, b, f.x + 2.2, b); streck(f.x + f.w, b, f.x + f.w - 2.2, b);
+        // flyttas åt höger förbi ett östvärde som står i vägen (kryssen uppe till vänster)
+        const ruta = { x: f.x + 0.8, y: b - hmm - 0.6, w: bredd(t), h: hmm + 0.4 };
+        for (const q of upptaget) if (krock(ruta, q)) ruta.x = q.x + q.w + 0.6;
+        skrift(t, ruta.x, b - 0.6, 0, { pt: PT, mono: true, ha: 'left', va: 'baseline' });
+      }
     }
 
     rama(doc, skrift, font, opt, R, rm, skala, format);
