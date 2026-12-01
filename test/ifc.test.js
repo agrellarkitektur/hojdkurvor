@@ -182,11 +182,37 @@ assert.ok(Math.abs(B.avstandTillRing(bygg[0].fotavtryck, 539716, 6427625) - 5) <
   const hojd = +sk.text.match(/'Hojd',\$,IFCPOSITIVELENGTHMEASURE\(([\d.]+)\)/)[1];
   assert.ok(Math.abs(hojd - (V.topp(a) - 101)) < 0.01, 'höjden till nocken');
   const md = Ifc.modell({ byggnader: [], volymer: [a, c], trad: [{ x: X0 + 5, y: Y0 + 5, zMark: 101, hojd: 10, krona: 5 }] }, { dx: X0, dy: Y0, dz: Z0, lokal: true, projekt: 'Prov', projektId: 'p1' });
-  assert.deepStrictEqual(md.antal, { byggnader: 0, skiss: 2, trad: 1 });
+  assert.deepStrictEqual(md.antal, { byggnader: 0, skiss: 2, trad: 1, terrang: 0 });
   assert.strictEqual((md.text.match(/IFCPROJECT\(/g) || []).length, 1, 'ett projekt');
   assert.strictEqual((md.text.match(/IFCRELCONTAINEDINSPATIALSTRUCTURE\(/g) || []).length, 1);
   assert.ok(md.text.match(/IFCGEOGRAPHICELEMENT\('([^']+)'/)[1] === Ifc.trad([{ x: X0 + 5, y: Y0 + 5, zMark: 101, hojd: 10, krona: 5 }], { dx: X0, dy: Y0, dz: Z0, lokal: true, projekt: 'Prov', projektId: 'p1' }).text.match(/IFCGEOGRAPHICELEMENT\('([^']+)'/)[1], 'samma id som i trädfilen');
   if (process.env.IFC_UT) { fs.writeFileSync(path.join(process.env.IFC_UT, 'skiss_lokal.ifc'), sk.text); fs.writeFileSync(path.join(process.env.IFC_UT, 'modell_lokal.ifc'), md.text); }
+}
+
+// 0.17.5: terrängen som triangelyta, och ersatta hus i byggnadernas fil
+{
+  const W = 21, H = 11, z = new Float32Array(W * H);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) z[j * W + i] = 100 + i * 0.1 + j * 0.2;
+  z[5 * W + 5] = NaN;
+  const g = { W, H, s: 1, x0: X0, y1: Y0 + 10, z };
+  const te = Ifc.terrang(g, { dx: X0, dy: Y0, dz: Z0, lokal: true, projekt: 'Prov', projektId: 'p1' });
+  assert.strictEqual(te.antal, 1); assert.strictEqual(te.steg, 1);
+  assert.strictEqual(te.trianglar, 2 * 20 * 10 - 6, 'de sex trianglarna runt punkten utan höjd hoppas över');
+  assert.ok(te.text.includes('.TERRAIN.') && te.text.includes("'Hojdkurvor_Terrang'"));
+  // placeringen i mitten på lägsta höjden
+  assert.ok(te.text.includes(`IFCCARTESIANPOINT((10.,5.,${100 - Z0}.))`) || te.text.includes('IFCCARTESIANPOINT((10.,5.,'), 'placeringen');
+  const gles = Ifc.terrang(g, { lokal: true, maxNoder: 100 });
+  assert.ok(gles.steg > 1, 'utglesad');
+  const md2 = Ifc.modell({ byggnader: [], volymer: [], trad: [{ x: X0 + 5, y: Y0 + 5, zMark: 101, hojd: 10, krona: 5 }], terrang: g }, { dx: X0, dy: Y0, dz: Z0, lokal: true, projekt: 'Prov', projektId: 'p1' });
+  assert.strictEqual(md2.antal.terrang, 1);
+  const gid = t => t.match(/IFCGEOGRAPHICELEMENT\('([^']+)',\$,'Terr/)[1];
+  assert.strictEqual(gid(md2.text), gid(te.text), 'samma id i den samlade filen');
+  const c = globalThis.Volym3D.nyKropp({ bas: 'block', hojd: 4 }, X0 + 60, Y0 + 20, 101, 'c', 'C');
+  Object.assign(c, { roll: 'omgivning', kalla: '123', status: 'befintlig' });
+  const by = Ifc.byggnader([], { dx: X0, dy: Y0, dz: Z0, lokal: true, projekt: 'Prov', projektId: 'p1', ersatta: [c] });
+  assert.strictEqual(by.antal, 1); assert.strictEqual(by.ersatta, 1);
+  assert.ok(by.text.includes("IFCIDENTIFIER('123')"));
+  if (process.env.IFC_UT) { fs.writeFileSync(path.join(process.env.IFC_UT, 'terrang_lokal.ifc'), te.text); fs.writeFileSync(path.join(process.env.IFC_UT, 'byggnader_ersatta_lokal.ifc'), by.text); fs.writeFileSync(path.join(process.env.IFC_UT, 'modell_terrang_lokal.ifc'), md2.text); }
 }
 
 console.log('ifc.test.js: allt ok');

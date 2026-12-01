@@ -679,6 +679,8 @@ body.vy3d-oppen { overflow: hidden; }
 .pv-ikonknapp { display: inline-flex; align-items: center; gap: 5px; }
 .pv-ikonknapp svg { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
 .pv-takpalett .vy3d-ikon { width: 46px; min-height: 42px; }
+/* paletten med basformerna i planvyn (0.17.5, HG): samma knappar som i 3D-vyn */
+.pv-palett .vy3d-ikon { width: 46px; min-height: 42px; }
 .pv-takval > span { display: block; margin-bottom: 2px; }
 .planvy-verktyg:last-child { margin-left: auto; }
 .planvy-huvud .knapp.liten { margin: 0; min-height: 30px; padding: 4px 8px; font-size: 12px; }
@@ -816,7 +818,9 @@ body.vy3d-oppen { overflow: hidden; }
 .planvy-smart[hidden] { display: none; }
 .pv-sm-rubrik { margin: 0 0 6px; font-family: var(--mono); font-size: 11px; letter-spacing: .06em; color: var(--panel-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pv-sm-knappar { display: flex; flex-wrap: wrap; gap: 4px; }
-.planvy-yta .pv-sm-knappar .knapp.liten { margin: 0; min-height: 28px; padding: 3px 8px; font-size: 12px; }
+.planvy-yta .pv-sm-knappar .knapp.liten, .vy3d-yta .pv-sm-knappar .knapp.liten { margin: 0; min-height: 28px; padding: 3px 8px; font-size: 12px; }
+/* smartmenyn i 3D-vyn (0.17.5, HF) ligger över handtagen */
+.vy3d-yta .planvy-smart { z-index: 6; }
 .pv-sm-knappar .knapp[aria-pressed="true"] { border-color: var(--pv-vald); color: var(--pv-vald); font-weight: 600; }
 .pv-sm-falt { display: flex; gap: 8px; margin-bottom: 6px; }
 .pv-sm-falt label { display: flex; flex-direction: column; gap: 2px; font: 11px var(--mono); color: var(--panel-muted); white-space: nowrap; }

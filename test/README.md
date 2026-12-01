@@ -232,11 +232,21 @@ kropp i omgivningen ritad som ett befintligt hus (GE).
 python3 test/export_0173_test.py test/ut ritning
 ```
 
+```
+python3 test/skissa_0175_test.py test/ut ritning
+```
+
 `export_0173_test.py` (0.17.3) prövar träd och sektioner i exporterna: trädsymbolen och blocken med attribut i
 DXF:en, träden som IFC och CSV:n med art, en sektion ritad på kartan med siktdjupet draget och inskrivet (och sparat
 i projektet), snittet genom huset och en skissad kropp, solitärträdet bakom snittet, PDF:en och DXF-lagren, och fler
 höjder för soldiagrammet (fel text stoppar Skapa, två höjder ger fyra blad till). Utsnittet är utökat norrut till
 6 427 790 så att testlandskapets solitär vid (539 860, 6 427 765) kommer med.
+
+`skissa_0175_test.py` (0.17.5) prövar resten av Skissa i 3D: att paletten är densamma i 3D-vyn och planvyn, smartmenyn
+på ett hörn (flytta `@2;0`) och på kroppen (vrid 30°), Vrid i tre klick med 45°-steget och vridpunkten still, en mur
+ritad med klick och en inskriven längd (punkterna som handtag, tjockleken i panelen), skiva, polygon och pelare, att
+mur och pelare inte räknas i BYA, och i planvyn en sfär med ett klick, en cylinder med `E;N`, diametern i smartmenyn
+och en mur med två punkter.
 
 `rattelser_test.py` (0.16.3) prövar rättelserna efter granskningen 26 november: panelen är inert
 och ramen saknar handtag under Skapa, och ett ändrat hörn låser inte upp Skapa (C1, C2); Tab når inte

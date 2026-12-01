@@ -7,13 +7,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Om – Höjdkurvor</title>
   <meta name="description" content="Höjdkurvor gör Lantmäteriets öppna geodata till underlag som går att rita på. En gratis betatjänst från Agrell Arkitektur.">
-  <script src="js/version.js?v=0.17.4"></script>
-  <script src="js/kalla.js?v=0.17.4" defer></script>
-  <script src="js/tema.js?v=0.17.4"></script>
-  <script src="js/synpunkter.js?v=0.17.4" defer></script>
-  <script src="js/stod.js?v=0.17.4" defer></script>
+  <script src="js/version.js?v=0.17.5"></script>
+  <script src="js/kalla.js?v=0.17.5" defer></script>
+  <script src="js/tema.js?v=0.17.5"></script>
+  <script src="js/synpunkter.js?v=0.17.5" defer></script>
+  <script src="js/stod.js?v=0.17.5" defer></script>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="app.css?v=0.17.4">
+  <link rel="stylesheet" href="app.css?v=0.17.5">
 </head>
 <body class="sida">
   <header class="toppmeny">
@@ -121,6 +121,7 @@
       <section id="andringar" style="padding-top: 40px; border-top: 1px solid var(--rule)">
         <h2>Ändringar</h2>
         <dl class="par bred">
+          <dt>0.17.5 · 1 dec 2026</dt><dd>Skissa i 3D och Rita i plan har samma palett och samma smartmeny: klicka på ett hörn, en pil eller en kropp i 3D-vyn för att flytta och vrida med inskrivna värden. Sfär, cylinder och pelare går att rita i plan. Nya former: mur, skiva (en polygon med tjocklek) och pelare, och polygonen också i 3D. Vrid i tre klick. Hus utan höjd i laserdatan kan ersättas med en kropp. Terrängen finns som IFC, ersatta hus ligger med byggnaderna i IFC:n, och mappen terrang i zip-filen heter topo.</dd>
           <dt>0.17.4 · 1 dec 2026</dt><dd>Rättelser. Träden i IFC-filen har samma detaljerade modeller som i 3D-vyn, och träden i sektionernas DXF är block som kan bytas mot egna. Soldiagrammet visar punkten i ett format som går att klistra in i en kartsökning, och plushöjden. Sol på fasaderna ritar kanterna mot luften och linjerna där byggnaderna möts. Ersatta hus ritas som befintliga på analysernas kartor, och sammansatta byggnader utan inre linjer. Ett hörn kan få två mått till tomtgräns. Skissade byggnader och träd långt utanför utsnittet kommer inte med i filerna. Skissen finns som IFC, och en samlad IFC har husen, skissen och träden i en fil. Ritningarna säger att träden ur laserdata är ungefärliga.</dd>
           <dt>0.17.3 · 1 dec 2026</dt><dd>Träd och sektioner. Välj trädsymbol: efter art, lövträd, barrträd eller ring. Träden är block i DXF-filerna, med höjd, krona och art som attribut, så att de kan bytas mot egna, och kommer också som IFC med ett objekt per träd för Revit och Archicad. Sektionerna ritar husen, skissen och träden i snittet och bakom det, ut till ett siktdjup som du drar i på kartan, och kommer också som PDF. Soldiagrammet kan göras för fler höjder i samma punkt, till exempel en takterrass.</dd>
           <dt>0.17.2 · 1 dec 2026</dt><dd>Rättelser. Sfärer och andra runda former har konturen mot luften i 3D-vyn. Sol på fasaderna ritar väggen ovanför en lägre byggnad bredvid, har översikterna med och utan träd och en ruta med slutsatser på första sidan och korten från sida två, och räknar bara terrängen, husen och träden som skugga. Ersatta hus ritas som befintliga i planvyn. Runda byggnader har bara mitten numrerad och mått till tomtgränsen från mitten. Välj vilken kropp som ritas hel vid en gräns mellan golvnivåer; byggnadens text står mitt i den och går att dra.</dd>

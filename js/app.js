@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   /** Versionen den här filen hör till. Ska vara samma som i version.js (test/version.test.js kontrollerar). */
-  const FILVERSION = '0.17.4';
+  const FILVERSION = '0.17.5';
   const VERSION = window.HOJDKURVOR ? window.HOJDKURVOR.version : FILVERSION;
   /**
    * Säger till när webbläsaren eller webbhotellet har gamla filer kvar, så att sidan blandar versioner.
@@ -1964,7 +1964,7 @@
     senaste.rutnat = Utbyte.glesa(T.rutnat(mos, r, 1, epsg));
     const infoNamn = Object.keys(res.filer).find(f => f.endsWith('_info.txt')); kor.infoNamn = infoNamn;
     const filer = {}; kor.filer = filer;
-    Object.entries(res.filer).forEach(([f, c]) => { if (f === infoNamn || format[f.split('.').pop() === 'dxf' ? 'dxf' : f.endsWith('.csv') ? 'csv' : 'xyz']) filer[f === infoNamn ? f : 'terrang/' + f] = c; });
+    Object.entries(res.filer).forEach(([f, c]) => { if (f === infoNamn || format[f.split('.').pop() === 'dxf' ? 'dxf' : f.endsWith('.csv') ? 'csv' : 'xyz']) filer[f === infoNamn ? f : 'topo/' + f] = c; });
     const extraInfo = [], sammanExtra = []; kor.extraInfo = extraInfo; kor.sammanExtra = sammanExtra;
 
     // --- Markmodellen för analyserna. Före laserdatan, som räknas in i den del för del.
@@ -2294,8 +2294,8 @@
     if (val.hojdpunkter && kor.dtmZ) {
       const hp = Platsanalys.hojdpunkter(kor.dtmZ, r, Number($('hojdpunkt-steg').value));
       senaste.hojdpunkter = hp;
-      filer[`terrang/${namn}_hojdpunkter_lokal.dxf`] = Platsanalys.dxfHojdpunkter(hp, r, X0, Y0, Z0);
-      filer[`terrang/${namn}_hojdpunkter_sweref.dxf`] = Platsanalys.dxfHojdpunkter(hp, r, 0, 0, 0);
+      filer[`topo/${namn}_hojdpunkter_lokal.dxf`] = Platsanalys.dxfHojdpunkter(hp, r, X0, Y0, Z0);
+      filer[`topo/${namn}_hojdpunkter_sweref.dxf`] = Platsanalys.dxfHojdpunkter(hp, r, 0, 0, 0);
       extraInfo.push('', 'HÖJDPUNKTER',
         `  ${hp.length} punkter var ${$('hojdpunkt-steg').value} m på jämna koordinater, markhöjd ur Markhöjdmodell (1 m).`,
         '  DXF-lager: HOJDPUNKT (punkt på rätt höjd och kryss), HOJDPUNKT_TEXT (höjd' + (Z0 ? ' minus Z0' : ' i RH 2000') + ').');
@@ -2371,19 +2371,46 @@
       filer[`skiss/${namn}_volymer_lokal.dxf`] = Platsanalys.dxfVolymer(senaste.volymer, r, X0, Y0, Z0);
       filer[`skiss/${namn}_volymer_sweref.dxf`] = Platsanalys.dxfVolymer(senaste.volymer, r, 0, 0, 0);
       sammanExtra.push(['Skiss', `${senaste.volymer.length} volymer`]);
-      // skissen som IFC (0.17.4), samma form som i 3D-vyn
+      // skissen som IFC (0.17.4), samma form som i 3D-vyn. Kroppar som ersätter Lantmäteriets hus ligger med de
+      // befintliga byggnaderna i byggnader/ (0.17.5, ägarens synpunkt), inte i skissen.
       try {
         const opt = ifcInst(kor);
-        const il = Ifc.skiss(senaste.volymer, Object.assign({ dx: X0, dy: Y0, dz: Z0, lokal: true, filnamn: `${namn}_volymer_lokal.ifc` }, opt));
+        const ersatt = v => v.kalla != null && (Kropp.omgivning(v) || Kropp.status(v) === 'befintlig');
+        const skissV = senaste.volymer.filter(v => !ersatt(v)), ersV = senaste.volymer.filter(v => ersatt(v) && Kropp.status(v) !== 'rivs');
+        if (ersV.length) {
+          const bygg = (senaste.byggnader || []).filter(b => b.hojd != null && b.mark != null);
+          const bl = Ifc.byggnader(bygg, Object.assign({ dx: X0, dy: Y0, dz: Z0, lokal: true, filnamn: `${namn}_byggnader_lokal.ifc`, ersatta: ersV }, opt));
+          filer[`byggnader/${namn}_byggnader_lokal.ifc`] = bl.text;
+          filer[`byggnader/${namn}_byggnader_sweref.ifc`] = Ifc.byggnader(bygg, Object.assign({ lokal: false, filnamn: `${namn}_byggnader_sweref.ifc`, ersatta: ersV }, opt)).text;
+          extraInfo.push('', 'ERSATTA HUS',
+            `  byggnader/: ${bl.ersatta} ${bl.ersatta === 1 ? 'hus som är ersatt' : 'hus som är ersatta'} av en kropp ligger i byggnadernas IFC med kroppens form (IfcBuildingElementProxy, egenskaperna Hojdkurvor_Skiss),`,
+            '  inte i skissens IFC.');
+        }
+        const il = Ifc.skiss(skissV, Object.assign({ dx: X0, dy: Y0, dz: Z0, lokal: true, filnamn: `${namn}_volymer_lokal.ifc` }, opt));
         if (il.antal) {
           filer[`skiss/${namn}_volymer_lokal.ifc`] = il.text;
-          filer[`skiss/${namn}_volymer_sweref.ifc`] = Ifc.skiss(senaste.volymer, Object.assign({ lokal: false, filnamn: `${namn}_volymer_sweref.ifc` }, opt)).text;
+          filer[`skiss/${namn}_volymer_sweref.ifc`] = Ifc.skiss(skissV, Object.assign({ lokal: false, filnamn: `${namn}_volymer_sweref.ifc` }, opt)).text;
           extraInfo.push('', 'SKISS',
             `  skiss/: kropparna som DXF (fotavtryck, takfot och ytor) och IFC (${il.antal} ${il.antal === 1 ? 'kropp' : 'kroppar'} med samma form som i 3D-vyn, IfcBuildingElementProxy`,
             '  med status, golv och höjd i egenskaperna Hojdkurvor_Skiss). Det som rivs är inte med i IFC:n.');
         }
       } catch (e) { console.error(e); varningar.push('Skissen som IFC: ' + e.message); }
     }
+  }
+  /** Terrängen som IFC i topo/ (0.17.5, ägarens synpunkt): markmodellen som en triangelyta, utglesad vid stora utsnitt. */
+  function skapaTerrangIfc(kor) {
+    const { X0, Y0, Z0, extraInfo, filer, namn, senaste, varningar } = kor;
+    if (!senaste.rutnat) return;
+    try {
+      const opt = ifcInst(kor);
+      const il = Ifc.terrang(senaste.rutnat, Object.assign({ dx: X0, dy: Y0, dz: Z0, lokal: true, filnamn: `${namn}_terrang_lokal.ifc` }, opt));
+      if (!il.antal) return;
+      filer[`topo/${namn}_terrang_lokal.ifc`] = il.text;
+      filer[`topo/${namn}_terrang_sweref.ifc`] = Ifc.terrang(senaste.rutnat, Object.assign({ lokal: false, filnamn: `${namn}_terrang_sweref.ifc` }, opt)).text;
+      extraInfo.push('', 'TERRÄNG SOM IFC',
+        `  topo/: markmodellen som en triangelyta (IfcGeographicElement, TERRAIN) med ${il.trianglar} trianglar, ${fmt(il.steg)} m mellan punkterna.`,
+        '  Samma terräng ligger i den samlade IFC:n i roten.');
+    } catch (e) { console.error(e); varningar.push('Terrängen som IFC: ' + e.message); }
   }
   /** Det som är gemensamt för IFC-filerna. */
   function ifcInst(kor) {
@@ -2392,20 +2419,21 @@
   }
   /**
    * Samlad IFC i roten (0.17.4): befintliga byggnader med höjd, skissen och träden i en fil, med samma id som i de
-   * separata filerna. Bara när minst två av delarna finns.
+   * separata filerna; från 0.17.5 också terrängen. Bara när det finns något utöver terrängen.
    */
   function skapaSamladIfc(kor) {
     const { X0, Y0, Z0, extraInfo, filer, namn, senaste, varningar } = kor;
-    const delar = { byggnader: (senaste.byggnader || []).filter(b => b.hojd != null && b.mark != null), volymer: (senaste.volymer || []).filter(v => Kropp.status(v) !== 'rivs'), trad: senaste.trad || [] };
-    if ([delar.byggnader, delar.volymer, delar.trad].filter(l => l.length).length < 2) return;
+    const delar = { byggnader: (senaste.byggnader || []).filter(b => b.hojd != null && b.mark != null), volymer: (senaste.volymer || []).filter(v => Kropp.status(v) !== 'rivs'), trad: senaste.trad || [],
+      terrang: senaste.rutnat || null };
+    if ([delar.byggnader, delar.volymer, delar.trad].filter(l => l.length).length < 1) return;
     try {
       const opt = ifcInst(kor);
       const il = Ifc.modell(delar, Object.assign({ dx: X0, dy: Y0, dz: Z0, lokal: true, filnamn: `${namn}_samlad_lokal.ifc` }, opt));
       filer[`${namn}_samlad_lokal.ifc`] = il.text;
       filer[`${namn}_samlad_sweref.ifc`] = Ifc.modell(delar, Object.assign({ lokal: false, filnamn: `${namn}_samlad_sweref.ifc` }, opt)).text;
       extraInfo.push('', 'SAMLAD IFC',
-        `  _samlad_lokal.ifc och _samlad_sweref.ifc innehåller ${[il.antal.byggnader && `${il.antal.byggnader} befintliga byggnader`, il.antal.skiss && `${il.antal.skiss} skissade kroppar`, il.antal.trad && `${il.antal.trad} träd`].filter(Boolean).join(', ')} i en fil,`,
-        '  med samma id som i filerna under byggnader/, skiss/ och trad/, så att en ny export kan ersätta en gammal.');
+        `  _samlad_lokal.ifc och _samlad_sweref.ifc innehåller ${[il.antal.byggnader && `${il.antal.byggnader} befintliga byggnader`, il.antal.skiss && `${il.antal.skiss} skissade kroppar`, il.antal.trad && `${il.antal.trad} träd`, il.antal.terrang && 'terrängen'].filter(Boolean).join(', ')} i en fil,`,
+        '  med samma id som i filerna under byggnader/, skiss/, trad/ och topo/, så att en ny export kan ersätta en gammal.');
     } catch (e) { console.error(e); varningar.push('Samlad IFC: ' + e.message); }
   }
 
@@ -3275,11 +3303,11 @@
   const SKAPA_AVBRYTER = new Set([skapaTerrang, skapaLaser, visaKlart]);
   /** Stegen med namn i en varning, när de går fel (0.16.3). */
   const STEG_NAMN = { skapaTerrang: 'Terrängen', skapaLaser: 'Laserdatan', visaKlart: 'Visningen', skapaByggnader: 'Byggnaderna', stallVolymerPaMarken: 'Skissvolymerna', skapaAnalyser: 'Analyserna', skapaMarklager: 'Marklagren',
-    skapaSkissfiler: 'Skissfilerna', skapaKoordinatkryss: 'Koordinatkryssen', skapaSkydd: 'Skydd', skapaSektioner: 'Sektionerna', skapaFastigheter: 'Fastighetsindelningen', skapaMarktacke: 'Marktäcket',
+    skapaSkissfiler: 'Skissfilerna', skapaTerrangIfc: 'Terrängen som IFC', skapaKoordinatkryss: 'Koordinatkryssen', skapaSkydd: 'Skydd', skapaSektioner: 'Sektionerna', skapaFastigheter: 'Fastighetsindelningen', skapaMarktacke: 'Marktäcket',
     skapaStrandskydd: 'Strandskyddet', skapaOrtofoto: 'Ortofotot', skapaStompunkter: 'Stompunkterna', skapaVagar: 'Vägarna', skapaSol: 'Solen',
     skapaFasadsol: 'Sol på fasaderna', skapaLagerPdf: 'Lager-PDF:en', skapaBlad: 'Platsanalysbladet', skrivBildguide: 'Bildguiden',
     skapaProjektfilen: 'Projektfilen', skapaSamladDxf: 'Den samlade DXF:en', skapaSamladIfc: 'Den samlade IFC:n', forberedZip: 'Zip-filen', noteraHamtminne: 'Hämtminnet' };
-  const SKAPA_STEG = [skapaTerrang, skapaLaser, skapaByggnader, stallVolymerPaMarken, skapaAnalyser, skapaMarklager, skapaSkissfiler, skapaKoordinatkryss, skapaSkydd, skapaSektioner, skapaFastigheter, skapaMarktacke, skapaStrandskydd, skapaOrtofoto, skapaStompunkter, skapaVagar, skapaSol, skapaFasadsol, skapaLagerPdf, skapaBlad, skrivBildguide, skapaProjektfilen, skapaSamladDxf, skapaSamladIfc, forberedZip, noteraHamtminne, visaKlart];
+  const SKAPA_STEG = [skapaTerrang, skapaLaser, skapaByggnader, stallVolymerPaMarken, skapaAnalyser, skapaMarklager, skapaSkissfiler, skapaTerrangIfc, skapaKoordinatkryss, skapaSkydd, skapaSektioner, skapaFastigheter, skapaMarktacke, skapaStrandskydd, skapaOrtofoto, skapaStompunkter, skapaVagar, skapaSol, skapaFasadsol, skapaLagerPdf, skapaBlad, skrivBildguide, skapaProjektfilen, skapaSamladDxf, skapaSamladIfc, forberedZip, noteraHamtminne, visaKlart];
 
   // Avbryt (0.16.8): stoppar hämtningarna direkt och körningen före nästa steg
   let skapaStopp = null;
@@ -5018,12 +5046,18 @@
       const ers = Kropp.ersatta(state.volymer), utanErsatta = l => l && l.filter(b => !ers.has(String(b.id)));
       const husAlla = utanErsatta(s.byggnaderAlla || s.byggnader);
       const takm = takmodeller3d(husAlla);
+      // hus utan höjd i laserdatan (0.17.5): valbara i 3D-vyn, så att de kan ersättas med en kropp
+      const fotHus = (utanErsatta(s.byggnader) || []).filter(b => b.hojd == null && b.fotavtryck && b.fotavtryck.length >= 3).map((b, i) => {
+        const id = 'fot-' + (b.id || i);
+        hus3d.set(id, b);
+        return { id, fotavtryck: b.fotavtryck };
+      });
       const vol3d = Kropp.forAnalys(s.volymer);
       const i3d = new Set(vol3d.map(v => v.id));
       utanfor3d = state.volymer.filter(v => !i3d.has(v.id));
       vy3d = await Vy3D.visa($('vy3d-yta'), { rutnat: s.rutnat, utsnitt: s.r, trad: trad3d.length ? trad3d : null, volymer: vol3d, befintliga: husAlla ? Byggnad.somVolymer(husAlla) : null,
         doldaHus: doldaHus3d(),
-        fotavtryck: s.byggnader ? utanErsatta(s.byggnader).filter(b => b.hojd == null).map(b => b.fotavtryck) : null,
+        fotavtryck: s.byggnader ? utanErsatta(s.byggnader).filter(b => b.hojd == null).map(b => b.fotavtryck) : null, fotavtryckHus: fotHus,
         kurvor: s.kurvor, fastigheter: s.fastigheter ? s.fastigheter.granser.map(g => g.pts) : null, vagar: vagar3d(s.vagar, 'bil'), gangvagar: vagar3d(s.vagar, 'gang'),
         kurva: kurvfarg3d(), fastighet: farg('fastighet'), vag: farg('vag'), vagGang: farg('vag-gang'), byggnad: farg('byggnad'),
         befintlig: sparadFarg('terrang-3d-husfarg', '#b9b3aa'), skissfarg: sparadFarg('terrang-3d-skissfarg', farg('annot')),
@@ -5208,6 +5242,9 @@
     husVal = { id, b };
     vy3d.markeraHus(id);
     $('tak-namn').textContent = Byggnad.beteckning(b) || 'Hus';
+    // ett hus utan höjd i laserdatan (0.17.5) har inget tak att ändra; Ersätt ger en kropp med en schablonhöjd
+    const utanHojd = b.hojd == null;
+    document.querySelectorAll('#vy3d-tak .vy3d-rad, #tak-aterstall').forEach(x => { x.hidden = utanHojd; });
     const e = takval()[husNyckel(b)] || {};
     $('tak-form').value = e.form || '';
     $('tak-lutning').value = decimal(e.lutning, 1);
@@ -5215,6 +5252,7 @@
     $('tak-nock').value = decimal(e.nock);
     $('tak-vand').checked = !!e.vand;
     uppdateraTak(false);
+    if (utanHojd) $('tak-info').textContent = 'Huset har ingen höjd i laserdatan. Ersätt ger en kropp med 3 m vägghöjd och platt tak, som du ändrar för hand.';
     $('hus-dolj').textContent = vy3d.husDolt(id) ? 'Visa huset' : 'Dölj huset';
     $('vy3d-tak').hidden = false;
   }
@@ -5290,7 +5328,9 @@
     const ny = vy3d.laggTill(v);
     vy3d.doljHus(id3, true);
     objektAndrat();
-    $('vy3d-hjalp').textContent = 'Huset är ersatt av en kropp med höjden ur laserdatan. Rätta den med handtagen och taken; Roll avgör om den hör till projektet eller omgivningen.';
+    $('vy3d-hjalp').textContent = !t && b.hojd == null
+      ? 'Huset är ersatt av en kropp med en schablonhöjd på 3 m, eftersom laserdatan inte ger någon höjd. Ändra höjden och taket med handtagen och paletten; Roll avgör om den hör till projektet eller omgivningen.'
+      : 'Huset är ersatt av en kropp med höjden ur laserdatan. Rätta den med handtagen och taken; Roll avgör om den hör till projektet eller omgivningen.';
     return ny;
   }
   $('hus-ersatt').addEventListener('click', () => { if (husVal) ersattHus(husVal.id); });
@@ -5627,7 +5667,11 @@
   // Modellera i 3D-vyn (0.10.0): volymer med mått, snäpp och länkar. Skissen går tillbaka till
   // state.volymer (och listan under 04 Skiss) och följer med i analyserna nästa gång man skapar.
   // ------------------------------------------------------------------
-  const TYPNAMN = { block: 'Rätblock', cylinder: 'Cylinder', prisma: 'Prisma med tak', polygon: 'Fritt fotavtryck', kblock: 'Block', kcyl: 'Cylinder', ksfar: 'Sfär', kmur: 'Mur', kyta: 'Polygon' };
+  // paletten är gemensam med planvyn (0.17.5, HG, js/palett.js)
+  document.querySelector('#vy3d-modell [data-palett=bas]').insertAdjacentHTML('beforeend', Palett.knappar(Palett.BAS, 'bas', { tips: x => `${x.tips}${x.ritas === 'klick' ? ': klicka i vyn där den ska stå' : ''}` }));
+  document.querySelector('#vy3d-modell [data-palett=tak]').insertAdjacentHTML('beforeend', Palett.knappar(Palett.TAK, 'tak', { av: () => true }));
+  $('vy3d-angra').insertAdjacentHTML('beforebegin', Palett.knappar(Palett.VERKTYG, 'verktyg', { av: id => id !== 'mat' }));
+  const TYPNAMN = { block: 'Rätblock', cylinder: 'Cylinder', prisma: 'Prisma med tak', polygon: 'Fritt fotavtryck', kblock: 'Block', kcyl: 'Cylinder', ksfar: 'Sfär', kmur: 'Mur', kyta: 'Skiva', kpel: 'Pelare' };
   /** Visar fält som gäller formen (data-for="block prisma …"), döljer de andra. */
   const visaFor = (rot, typ) => rot.querySelectorAll('[data-for]').forEach(el => { el.hidden = !el.dataset.for.split(' ').includes(typ); });
   let vantarPlacering = false;
@@ -5643,6 +5687,8 @@
   }
   $('vy3d-fasadsol').addEventListener('change', () => { lager.spara('sessionStorage', 'terrang-3d-fasadsol', $('vy3d-fasadsol').value); satFasadsol3d($('vy3d-fasadsol').value); });
   function skissFran3d(ut) {
+    // besked från vyn (0.17.5): ritning, vridning och smartmenyn
+    if (ut.typ === 'besked') { $('vy3d-hjalp').textContent = ut.text; return; }
     if (ut.typ === 'andrad') {
       // värdena på fasaderna gäller inte längre (vy3d tar bort dem själv)
       if (state.senaste && state.senaste.fasadsol) state.senaste.fasadsol.inaktuell = true;
@@ -5681,7 +5727,7 @@
     lasK.classList.toggle('pa', last); lasK.querySelector('span').textContent = last ? 'Låst' : 'Lås';
     if (!v) return;
     const p = v.primitiv || { typ: 'polygon' }, aktiv = document.activeElement;
-    const slag = nyK ? { block: 'kblock', cylinder: 'kcyl', sfar: 'ksfar', mur: 'kmur', yta: 'kyta' }[p.typ] || p.typ : p.typ;
+    const slag = v.slag === 'pelare' ? 'kpel' : nyK ? { block: 'kblock', cylinder: 'kcyl', sfar: 'ksfar', mur: 'kmur', yta: 'kyta' }[p.typ] || p.typ : p.typ;
     visaFor(f, slag);
     const satt = (id, varde) => { if ($(id) !== aktiv) $(id).value = varde; };
     satt('vald-namn', v.namn || '');
@@ -5691,6 +5737,7 @@
     $('vald-dela').hidden = v.roll !== 'omgivning';
     satt('vald-b', decimal(p.b)); satt('vald-d', decimal(p.d)); satt('vald-diam', decimal(nyK ? p.b : p.diam)); satt('vald-h', decimal(v.takfot));
     satt('vald-n', p.n >= 3 ? String(p.n) : '');
+    if (p.typ === 'mur') { satt('vald-tjocklek', decimal(p.tjocklek)); satt('vald-topp', p.topp === 'rak' ? 'rak' : 'mark'); }
     satt('vald-tak', v.takform || 'platt'); satt('vald-lutning', decimal(v.taklutning, 2));
     // det nya taket: takhöjd och lutning med två decimaler (0.17.0)
     const lut = nyK ? Volym3D.lutningFor(v) : null;
@@ -5757,7 +5804,10 @@
     if (vantarPlacering && placerarBas === b.dataset.bas) { vy3d.avbryt(false); vantarPlacering = false; placerarBas = null; skissFran3d({ typ: 'val', redigera: true, volymer: vy3d.volymer(), vald: null, kanAngra: true, kanGoraOm: false }); return; }
     vantarPlacering = true; placerarBas = b.dataset.bas;
     vy3d.nyVolym({ bas: b.dataset.bas });
-    $('vy3d-hjalp').textContent = 'Klicka i vyn där kroppen ska stå. Den snäpper mot andra kroppar, hus och gränser; Alt utan snäpp. Esc avbryter.';
+    const ritas = Palett.ritas(b.dataset.bas);
+    $('vy3d-hjalp').textContent = ritas === 'linje' ? 'Klicka murens punkter. Skriv en längd och Enter för en punkt i pekarens riktning. Enter eller dubbelklick avslutar; Esc tar bort senaste punkten. Punkterna fäster mot hörn, kanter (parallellt och vinkelrätt) och 45°; Shift 15°, Alt fritt.'
+      : ritas === 'yta' ? 'Klicka hörnen. Skriv en längd och Enter för ett hörn i pekarens riktning. Klicka på första hörnet eller tryck Enter för att stänga; Esc tar bort senaste hörnet. Hörnen fäster mot hörn, kanter och 45°; Shift 15°, Alt fritt.'
+        : 'Klicka i vyn där kroppen ska stå. Den snäpper mot andra kroppar, hus och gränser; Alt utan snäpp. Esc avbryter.';
   }));
   document.querySelectorAll('#vy3d-takpalett [data-tak]').forEach(b => b.addEventListener('click', () => {
     if (!vy3d || !vy3d.vald()) return;
@@ -5769,6 +5819,7 @@
   document.querySelectorAll('#vy3d-modell [data-verktyg]').forEach(b => b.addEventListener('click', () => {
     if (!vy3d) return;
     const vk = b.dataset.verktyg, v = vy3d.vald();
+    if (vk === 'vrid') { if (v && vy3d.vrid()) $('vy3d-hjalp').textContent = 'Vrid: klicka vridpunkten. Hörnen fäster. Esc avbryter.'; return; }
     if (vk === 'mat') { vy3d.mat(!vy3d.mat()); if (vy3d.mat()) $('vy3d-hjalp').textContent = 'Klicka två punkter. Hörnen på kropparna fäster; Alt utan. M eller Esc slutar.'; else visaLage3d({ lage: vy3d.lage() }); return; }
     if (!v) return;
     if (vk === 'kopiera') vy3d.kopieraVald();
@@ -5788,10 +5839,10 @@
   $('vy3d-angra').addEventListener('click', () => vy3d && vy3d.angra());
   $('vy3d-gorom').addEventListener('click', () => vy3d && vy3d.gorOm());
   const VALDFALT = { 'vald-namn': 'namn', 'vald-b': 'b', 'vald-d': 'd', 'vald-diam': 'diam', 'vald-h': 'hojd', 'vald-tak': 'takform', 'vald-lutning': 'lutning', 'vald-vrid': 'vrid', 'vald-golv': 'golv',
-    'vald-th': 'th', 'vald-klutning': 'lutning', 'vald-roll': 'roll' };
+    'vald-th': 'th', 'vald-klutning': 'lutning', 'vald-roll': 'roll', 'vald-tjocklek': 'tjocklek', 'vald-topp': 'topp' };
   Object.entries(VALDFALT).forEach(([id, falt]) => $(id).addEventListener('change', () => {
     if (!vy3d) return;
-    const el = $(id), varde = ['namn', 'takform', 'roll'].includes(falt) ? el.value : tal(el.value);
+    const el = $(id), varde = ['namn', 'takform', 'roll', 'topp'].includes(falt) ? el.value : tal(el.value);
     if (typeof varde === 'number' && !isFinite(varde)) return;
     vy3d.andraVald({ [falt]: varde });
   }));

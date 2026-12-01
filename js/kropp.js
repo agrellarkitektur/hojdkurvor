@@ -105,7 +105,7 @@
     const d = v.takutdrag;
     if (Array.isArray(d) && d.length === 2 && d.every(x => typeof x === 'number' && x >= 0 && x <= 100) && (d[0] > 0 || d[1] > 0)) v.takutdrag = d.map(x => avrunda(x, 3));
     else delete v.takutdrag;
-    if (!SLAG[v.slag]) delete v.slag;
+    if (!SLAG[v.slag] && v.slag !== 'pelare') delete v.slag;
     if (v.slag === 'huvud') v.huvudbyggnad = true;
     else if (v.slag) v.huvudbyggnad = false;
     return v;
@@ -118,11 +118,18 @@
   const slag = v => (v && SLAG[v.slag] ? v.slag : v && v.huvudbyggnad ? 'huvud' : '');
   /** Omgivning (0.17.0, CS): en kropp som ersätter ett hus i omgivningen. Räknas i analyserna, men inte i BYA eller måtten. */
   const omgivning = v => !!v && v.roll === 'omgivning';
+  /** Pelare eller stolpe (0.17.5): en egen objektstyp, en smal cylinder eller ett smalt block. Ingen byggnad. */
+  const pelare = v => !!v && v.slag === 'pelare';
+  /**
+   * Det som inte är en byggnad (0.17.5): mur, polygon med höjd över mark (yta) och pelare. Räknas inte i BYA och slås
+   * inte ihop med byggnaderna till ett skal.
+   */
+  const ejByggnad = v => pelare(v) || !!(v && v.primitiv && ['mur', 'yta'].includes(v.primitiv.typ));
   /**
    * Om kroppen har fasader att räkna sol på (0.17.0): byggnader i projektet. Skärmtak, mur, polygon med höjd
    * över mark (yta), sfär och omgivningen skuggar men har inga fasader.
    */
-  const harFasader = v => !!v && !omgivning(v) && slag(v) !== 'skarmtak' && !(v.primitiv && ['mur', 'yta', 'sfar'].includes(v.primitiv.typ));
+  const harFasader = v => !!v && !omgivning(v) && slag(v) !== 'skarmtak' && !pelare(v) && !(v.primitiv && ['mur', 'yta', 'sfar'].includes(v.primitiv.typ));
   function satSlag(v, s) {
     if (SLAG[s]) v.slag = s; else delete v.slag;
     v.huvudbyggnad = s === 'huvud';
@@ -751,7 +758,7 @@
    */
   function bya(volymer) {
     // omgivningen räknas inte (0.17.0, CS)
-    const ytor = f => (volymer || []).filter(v => v.fotavtryck && v.fotavtryck.length >= 3 && !omgivning(v) && f(status(v))).map(v => v.fotavtryck);
+    const ytor = f => (volymer || []).filter(v => v.fotavtryck && v.fotavtryck.length >= 3 && !omgivning(v) && !ejByggnad(v) && f(status(v))).map(v => v.fotavtryck);
     const a = p => unionArea(p);
     const befintlig = a(ytor(st => st === 'befintlig')), totalt = a(ytor(st => st !== 'rivs'));
     return { tillkommande: Math.max(0, totalt - befintlig), befintlig, rivs: a(ytor(st => st === 'rivs')), totalt };
@@ -765,7 +772,7 @@
    * { lmhus (antal hus som räknas), tomt (fastigheten eller null) }.
    */
   function byaMedHus(volymer, hus, ytor, fastighet) {
-    const vol = (volymer || []).filter(v => v.fotavtryck && v.fotavtryck.length >= 3 && !omgivning(v));
+    const vol = (volymer || []).filter(v => v.fotavtryck && v.fotavtryck.length >= 3 && !omgivning(v) && !ejByggnad(v));
     const mitt = p => mul(p.reduce((s, q) => add(s, q), [0, 0]), 1 / p.length);
     const iRingar = (ringar, x, y) => ringar.reduce((c, r) => (r && r.length >= 3 && inuti(r, x, y) ? !c : c), false);
     const kand = (ytor || []).filter(y => Array.isArray(y.ringar) && y.ringar.length);
@@ -900,7 +907,7 @@
    */
   function bta(volymer) {
     const vol = (volymer || []).filter(v => v.fotavtryck && v.fotavtryck.length >= 3 && !omgivning(v) && status(v) !== 'rivs'
-      && !(v.primitiv && ['mur', 'yta', 'sfar'].includes(v.primitiv.typ)) && slag(v) !== 'skarmtak');
+      && !(v.primitiv && ['mur', 'yta', 'sfar'].includes(v.primitiv.typ)) && slag(v) !== 'skarmtak' && !pelare(v));
     const hal = v => (V3.nyForm(v) ? V3.harledd(v).ringar.flatMap(pol => pol.slice(1)).reduce((t, r) => t + Math.abs(area(r)), 0) : 0);
     const vn = new Map(vol.map(v => [v, V3.vaningar(v)])), max = Math.max(0, ...vn.values());
     let summa = 0, bya = 0;
@@ -949,6 +956,8 @@
     for (let i = 0; i < lista.length; i++) for (let j = i + 1; j < lista.length; j++) {
       // omgivningen slås inte ihop med byggnaderna i projektet (0.17.2)
       if (status(lista[i]) !== status(lista[j]) || omgivning(lista[i]) !== omgivning(lista[j]) || rot(i) === rot(j)) continue;
+      // mur, yta och pelare är inga byggnader och blir egna enheter (0.17.5)
+      if (ejByggnad(lista[i]) || ejByggnad(lista[j])) continue;
       if (horIhop(lista[i].fotavtryck, lista[j].fotavtryck)) far[rot(j)] = rot(i);
     }
     const grupper = new Map();
@@ -975,7 +984,7 @@
   return {
     kartytor,
     STATUS, SLAG, slag, satSlag, planmarke, for3d, gavlar, anslutTak, status, normalisera, forAnalys, ersatta, area, moturs, rensa, sidor, arRektangel, vinkel,
-    omgivning, harFasader, bta, medDockade, entrePunkt, entrePunkter, entreer, entrePil, ENTRE_PIL, flyttaEntre, andra, nyRektangel, nyPolygon, franHus, satFotavtryck, satHorn, korsarSig, byaMedHus, satTakform, nockVal, satNock, flytta, vrid,
+    omgivning, pelare, ejByggnad, harFasader, bta, medDockade, entrePunkt, entrePunkter, entreer, entrePil, ENTRE_PIL, flyttaEntre, andra, nyRektangel, nyPolygon, franHus, satFotavtryck, satHorn, korsarSig, byaMedHus, satTakform, nockVal, satNock, flytta, vrid,
     tal, tolka, strackor, gransmatt, relativaMatt, fogsidor, anliggande, yttermattSidor, hojdText, fgText, bya,
     inuti, union, unionArea, horIhop, skal,
     klippLinje, rivsKryss, dockning, mattMot, beskrivning,

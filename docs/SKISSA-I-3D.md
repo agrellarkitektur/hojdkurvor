@@ -104,10 +104,29 @@ mot kameran; konturerna ur meshen (`Kroppgeo.kanter`, krökta ytor bara med silh
 tillval (`v.slag = 'skarmtak'`, taket på stolpar); valm som tak i paletten (sadel med båda ändarna som takfall);
 fasadsolbladet ur meshen och gårdens fasader. Se *0.17.1* i `docs/OVERLAMNING.md`.
 
-**Inte byggt** (står under *0.17.x* i `docs/SYNPUNKTER.md`): mur och polygon att rita, Vrid i tre klick, snäpp mot
-laserdatan och Ersätt ur ytmodellen, gavelspetsar per hörn och de andra handtagen (nockände, var lutningen börjar,
-gering, husdjup), planvyn och situationsplanen för de nya kropparna, och valet
-mellan standardhus och användarskapade (biblioteket).
+**0.17.5** (1 december, ägaren: funktionerna och utseendet ska vara gemensamma i 2D och 3D):
+- **Paletten** i `js/palett.js` (`Palett.BAS`, `TAK`, `VERKTYG`, `knappar`, `ritas`): 3D-vyns panel fylls ur den i
+  `app.js` (`[data-palett]` i `index.html`), och planvyn ritar samma knappar överst i panelen (`.pv-palett`, `valjBas`).
+  I planvyn är block och polygon verktygen Rektangel och Polygon; cylinder, N-hörn, sfär och pelare verktyget `form`
+  (`klarForm`), mur och skiva verktyget `linje` (`klarLinje`).
+- **Smartmenyn** i `js/smartmeny.js` (`Smartmeny.skapa(behallare)`): planvyn och 3D-vyn har var sin meny men samma kod
+  och utseende. I 3D-vyn öppnar `slutaDra` (klick utan drag på hörn eller kropp) och `slutaHandtag` (klick på en pil)
+  menyn; innehållet i `meny3d`, samma upplägg som planvyns `menyFor`. Inskrivna värden tolkas med `Kropp.tolka`.
+- **Ritning med punkter** (`startaRitning`, `ritPunkt`, `ritKlick`, `ritLangd`, `klarRitning` i `vy3d.js`): prototypens
+  `ritPunkt` och `parallellKant`. Kroppen blir `Volym3D.nyKropp({ bas, pts })` (mitten i punkternas omskrivna
+  rektangel, punkterna lokalt). Pelaren är `nyKropp({ bas: 'pelare' })`: en cylinder med `slag: 'pelare'`.
+- **Vrid i tre klick** (`startaVrid`, `vridKlick`, `vridTill`; R) och **Flytta härifrån** (`startaMalFlytt`).
+  `ritning`, `vridOp` och `malFlytt` är deklarerade vid handtagen, så att `byggHandtag` kan dölja handtagen medan de
+  pågår. `avbrytOp` avbryter allt; Esc tar först bort senaste punkten.
+- **Punkterna som handtag** för mur, skiva och polygon (`typ: 'pt'` i `handtagFor`), och höjden.
+- **Hus utan laserhöjd**: osynliga plattor (`data.fotavtryckHus`, `userData.utanHojd`) så att de går att klicka på;
+  `hus3d` har dem med id `fot-…`, och Ersätt ger 3 m vägghöjd.
+- `Kropp.ejByggnad` (mur, skiva, pelare): inte i BYA eller skalen, inga fasader.
+
+**Inte byggt** (står under *0.17.5* i `docs/SYNPUNKTER.md`): snäpp mot laserdatan och Ersätt ur ytmodellen,
+gavelspetsar per hörn och de andra handtagen (nockände, var lutningen börjar, gering, husdjup), gården i
+situationsplanens skal, de nya kropparna att ändra med hörnen i planvyn (muren ritas som sitt fotavtryck), en fylld
+symbol för pelaren på situationsplanen, och valet mellan standardhus och användarskapade (biblioteket).
 
 ## Datamodellen (byggd i 0.16.5)
 

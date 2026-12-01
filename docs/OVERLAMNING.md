@@ -1,9 +1,24 @@
 # Överlämning
 
 Läget när en session slutar, så att nästa kan ta vid. Skrivs om vid varje
-överlämning; historiken finns i git. Senast: 1 december 2026, 0.17.4.
+överlämning; historiken finns i git. Senast: 1 december 2026, 0.17.5.
 
 ## Läget
+
+- **0.17.5** 1 december (grenen `v0.17.5`): **resten av Skissa i 3D, första delen**. Ägaren bad om att köra 0.17.5 och
+  publicera, med sina testsvar på 0.17.4. Svaren kom i ett andra meddelande medan versionen byggdes (GÅ, GÖ, HA, HB
+  godkända) och är inarbetade: GÄ (det skymda strecket i sol på fasaderna), mappen `terrang` → `topo`, ersatta hus i
+  byggnadernas IFC i stället för skissens, och terrängen som IFC (`Ifc.terrang`, steget `skapaTerrangIfc`, och i den
+  samlade IFC:n). HC–HE fick inget svar och står kvar under *Bra*. Byggt: gemensam smartmeny (`js/smartmeny.js`)
+  och palett (`js/palett.js`) för planvyn och 3D-vyn (HF, HG), smartmenyn i 3D-vyn på hörn, pil och kropp med
+  inskrivna värden och Flytta härifrån, sfär, cylinder, N-hörn och pelare i planvyn, mur, polygon och skiva ritade med
+  punkter i båda vyerna, pelare som egen objektstyp, Vrid i tre klick (R), punkterna som handtag, hus utan laserhöjd
+  att ersätta i 3D-vyn och texten om att skissandet hålls enkelt. Mur, skiva och pelare räknas inte i BYA och slås
+  inte ihop med byggnaderna (`Kropp.ejByggnad`). **Kvar** av Skissa i 3D: snäpp mot laserdatan och Ersätt ur
+  ytmodellen, gavelspetsar och de andra handtagen, gården i situationsplanens skal, de nya kropparna att ändra med
+  hörnen i planvyn, fylld pelare på situationsplanen. Testpunkter HH–HL och HO–HQ (Måste) och HM–HN (Bra). Se *0.17.5* nedan.
+  Körda: alla 26 enhetstester (utökat `kropp`), nya `skissa_0175_test.py` i alla tre teman och gränssnittstesterna i
+  listan under *0.17.5*. **Inte provat**: iPhone, riktig mus med mitthjulet, mur och skiva i AutoCAD och Archicad.
 
 - **0.17.4** 1 december (grenen `v0.17.4`): **rättelser efter ägarens test samma dag** av 0.17.2 och 0.17.3 (GM, GP,
   GQ och GU godkända; GN, GO, GV, GW, GX och sex övriga synpunkter). Ägaren bad om att köra 0.17.4 och publicera.
@@ -503,6 +518,39 @@ Läget när en session slutar, så att nästa kan ta vid. Skrivs om vid varje
   generellt bra ut.
 - **0.8.1** godkänd på Windows 27 oktober. iPhone (två fingrar i 3D) är
   fortfarande inte testad.
+
+## 0.17.5
+
+- **Paletten** (`js/palett.js`): `BAS` (block, cylinder, manghorn, sfar, polygon, mur, pelare, yta; `ritas` = klick,
+  linje eller yta), `TAK`, `VERKTYG` (med `vrid`), `knappar(lista, attr, { av, pa, tips })`, `ikon`, `mall`. 3D-vyns
+  panel har bara behållarna `[data-palett=bas|tak|verktyg]` i `index.html`; `app.js` fyller dem före lyssnarna.
+  Planvyns takpalett tar ikonerna ur `Palett.ikon` (förut ur 3D-vyns DOM).
+- **Smartmenyn** (`js/smartmeny.js`): `Smartmeny.skapa(behallare)` → `{ el, oppna(meny, sx, sy), stang, oppen, meny }`.
+  `andrat(el)` anropas vid `change` och vid Enter i ett fält (inte båda: `hanterad`). `data-fokus` på ett fält ger det
+  fokus när menyn öppnas. Planvyn använder den sedan 0.17.5 (förut egen kod i `oppnaMeny`).
+- **3D-vyn** (`vy3d.js`, blocket *0.17.5* före kortkommandona): `startaRitning(bas)` / `klarRitning()`,
+  `startaVrid(id, c)` / `vridKlick`, `startaMalFlytt(id, bas)`, `meny3d(kx)` med `kx = { typ: 'horn'|'sida'|'kropp', id,
+  i, h, axel }`, `flyttaText`, `vridText`. Pekarens flöde: `skissNed` släpper klicket när något pågår, `skissFlytt` →
+  `opFlytt`, `skissKlick` → `opKlick`, dubbelklick → `skissDubbel` (avslutar ritningen; dubbelklicket som avslutade
+  återställer inte vyn). Tangenterna: `opTangent` (siffror, Enter) i fångstfasen; R startar Vrid. `api`: `vrid(id, c,
+  ref, mal)`, `pagar()`, `smartmeny(kx, sx, sy)`, `flyttaText(id, bas, text)`; `nyVolym({ bas: 'mur'|'yta'|'polygon',
+  pts })` skapar direkt. `meddelaSkiss` skickar `{ typ: 'besked', text }` som `app.js` visar i `#vy3d-hjalp`.
+- **Volym3D.nyKropp**: `BASFORMER` har `pelare` (cylinder 0,3 m, 3 m, `slag: 'pelare'`, `form: 'fyrkant'` ger block),
+  `mur` (1,2 m, 0,2 m), `yta` (0,3 m) och `polygon` (3 m). Mur, yta och polygon tar `mall.pts` i zonen.
+- **Kropp**: `pelare(v)`, `ejByggnad(v)`; `normalisera` behåller `slag: 'pelare'`; `bya`, `byaMedHus`, `bta`,
+  `harFasader` och `skal` hoppar över dem.
+- **Planvyn**: `valjBas`, `aktivBas`, verktygen `form` och `linje` (inte i verktygsraden), `klarForm`, `klarLinje`;
+  smartmenyn på en rund kropp har Diameter och Höjd (`data-kf`).
+- **Panelen i 3D**: `vald-tjocklek` och `vald-topp` för muren (`data-for="kmur"`); pelaren har slaget `kpel`.
+- **Hus utan laserhöjd**: `fotavtryckHus` till `Vy3D.visa`, `hus3d` med id `fot-…`; `visaTakpanel` döljer takvalen.
+- **Efter testet av 0.17.4**: `Fasadsolblad` hoppar över bitar av skärningslinjerna som skyms (`skyms`, en stråle mot
+  betraktaren mot alla kroppars mesh; bitar om 0,25 m). `Ifc.terrang(g, opt)` / `delTerrang` (glesas ut till
+  `maxNoder`, 150 000; GlobalId `…:terrang:mark`, samma i den samlade filen), `Ifc.byggnader(lista, { ersatta })`
+  skriver kroppar som ersätter hus med `delSkiss` i byggnadernas fil. I `skapaSkissfiler`: kroppar med `kalla` och
+  roll omgivning eller status befintlig går till `byggnader/`, resten till `skiss/`. Mappen `topo/` (förut `terrang/`).
+- Gränssnittstester körda för 0.17.5: `skissa_0175_test.py` (alla tre teman), `skissa3d_test.py`, `smartmeny_test.py`,
+  `planverktyg_test.py`, `planvy_test.py`, `situationsplan_test.py`, `rattelser_0172_test.py`, `export_0173_test.py`,
+  `projekt_test.py`, `fasadsol_test.py`, `mobil_test.py`, `ui_test.py` (temat ritning).
 
 ## 0.17.4
 
@@ -1658,7 +1706,8 @@ november). Besluten 1 december står under *Besked 1 december 2026* i `docs/SYNP
 | 0.17.2 | Rättelser efter testet av 0.17.1 (byggd 1 december; testas som GM–GR) |
 | 0.17.3 | Träd och sektioner i exporterna (DZ, EA, ED steg 1, EC) och soldiagram på höjd (DY) (byggd 1 december; testas som GU–GZ) |
 | 0.17.4 | Rättelser efter ägarens test av 0.17.2–0.17.3 (byggd 1 december; testas som GÅ–HE) |
-| 0.17.5 | Resten av Skissa i 3D: smartmenyn och flytta numeriskt i 3D (HF), samma palett och kroppar i planvyn (HG), mur och polygon, pelare/stolpe, Vrid i tre klick, snäpp mot laserdatan, planvyn för de nya kropparna, gavelspetsar, höjd för hus utan laserhöjd, texten om att skissandet hålls enkelt |
+| 0.17.5 | Resten av Skissa i 3D, första delen: smartmenyn och palett gemensamma i 2D och 3D (HF, HG), mur, polygon, skiva, pelare, Vrid i tre klick, hus utan laserhöjd, texten om enkelheten (byggd 1 december; testas som HH–HN) |
+| ej bestämd (före 0.17.6?) | Resten av Skissa i 3D: snäpp mot laserdatan och Ersätt ur ytmodellen, gavelspetsar och handtagen för nockände, halvvalm och gering, gården i situationsplanens skal, de nya kropparna i planvyn, fylld pelare; och rättelser efter testet av 0.17.4–0.17.5 |
 | 0.17.6 | Redovisning enligt HMK – Kartografi 2025 (FS), fältet anteckning, ortofoto i platsanalysbladet, IfcMapConversion |
 | 0.17.7 | Omgivningen etapp 3, biblioteket (CÅ, CT–CV); beror på svaret från Lantmäteriet (BÅ, CF) |
 | 0.18.0 | Arbetsgången (CD, CC, BK; Skapa delas i Hämta underlag och Skapa analys) och ikonbaserat gränssnitt (BL) |
@@ -1668,17 +1717,13 @@ november). Besluten 1 december står under *Besked 1 december 2026* i `docs/SYNP
 | 0.22.0 → | Geologi (etapp 0–4), bilagor (AM, AN, DS) och resten; nya analyser omgång 2 |
 | ej bestämd | Omgivningen etapp 4 (CÄ, efter juristgranskning); sol på fasaderna: pagoda, STRÅNG, reflexer, krökta ytor, parametrar per träd, åtgärder (CW–CY, GS, FQ, FR; inte prioriterat) |
 
-1. För in ägarens testresultat av 0.17.4 (GÅ, GÄ, GÖ, HA, HB under *Måste testas före nästa version* i
-   `docs/SYNPUNKTER.md`; HC–HE och de äldre under *Bra att testa vid tillfälle*). Rättelser tas först i 0.17.5, eller
-   som en egen version med planen ett steg framåt (fråga ägaren). Nya testpunkter sorteras när de skrivs: det som kan ge fel underlag eller som nästa version bygger
-   på är *Måste*, bekvämlighet, utseende och mobilen är *Bra*.
-2. Sedan 0.17.5, resten av Skissa i 3D. Ägaren 1 december: funktionerna och utseendet ska vara gemensamma i 2D och
-   3D, så börja med smartmenyn i 3D-vyn (klick på hörn eller sida, Flytta härifrån och Rotera med inskrivet mått, HF)
-   och planvyns palett som 3D-vyns med sfär och cylinder (HG). Bygg en gemensam smartmeny och palett, inte två. Sedan
-   mur och polygon (med pelare/stolpe som egen objektstyp), Vrid i
-   tre klick, snäpp mot laserdatan, planvyn för de nya kropparna. Geometrin finns i `Kroppgeo`, prototypens
-   `startaRita`, `ritKlick`, `klarRita` och `parallellKant`. Planvyn låter de nya kropparna vara (`Kropp.satHorn` m.fl.
-   gör inget med `nyForm`) tills det steget är gjort. Lägg till texten om att skissandet medvetet hålls enkelt.
+1. För in ägarens svar på 0.17.5 (HH–HL och HO–HQ under *Måste testas före nästa version* i `docs/SYNPUNKTER.md`;
+   HM–HN och HC–HE under *Bra*).
+   Rättelserna blir nästa version. Nya testpunkter sorteras när de skrivs: det som kan ge fel underlag eller som nästa
+   version bygger på är *Måste*, bekvämlighet, utseende och mobilen är *Bra*.
+2. Fråga ägaren om resten av Skissa i 3D (snäpp mot laserdatan, gavelspetsar och handtagen, gården i skalet, de nya
+   kropparna i planvyn, fylld pelare) blir en egen version före HMK (0.17.6) eller tas senare. Planvyn låter de nya
+   kropparna vara (`Kropp.satHorn` m.fl. gör inget med `nyForm`); muren ritas som sitt fotavtryck.
 3. 0.17.6 (HMK m.m.) och 0.17.7 (biblioteket) enligt *0.17.6* och *0.17.7* under *Önskemål*. Fråga ägaren om
    Lantmäteriet har svarat innan 0.17.7 börjar.
 4. AX-tillägget (föreslå fastigheten när fältet är tomt) är avböjt: fältet får vara tomt.

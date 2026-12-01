@@ -47,6 +47,7 @@
   const K = () => (typeof Kropp !== 'undefined' ? Kropp : globalThis.Kropp);
   const V3 = () => (typeof Volym3D !== 'undefined' ? Volym3D : globalThis.Volym3D);
   const SP = () => (typeof Situationsplan !== 'undefined' ? Situationsplan : globalThis.Situationsplan);
+  const PL = () => (typeof Palett !== 'undefined' ? Palett : globalThis.Palett);
   const RAD = Math.PI / 180;
   const add = (a, b) => [a[0] + b[0], a[1] + b[1]], sub = (a, b) => [a[0] - b[0], a[1] - b[1]], mul = (a, s) => [a[0] * s, a[1] * s];
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1], len = a => Math.hypot(a[0], a[1]);
@@ -110,6 +111,10 @@
     ledare: s => (s.ritar.length ? 'Klicka där texten ska stå.' : 'Ledare: klicka där pilen ska peka.'),
     trad: 'Klicka för att lägga till ett träd. Klicka på ett träd för att dölja det (eller ta bort ett eget), igen för att visa det. Med Välj (V) går träden att dra till ett nytt läge.',
     fast: 'Klicka på fastigheten för att hämta beteckningen till ritningshuvudet.',
+    // paletten (0.17.5, HG): samma basformer som i 3D-vyn
+    form: s => `${(PL().BAS.find(x => x.id === s.bas) || {}).namn || 'Kropp'}: klicka där den ska stå, eller skriv E;N. Ändra måtten i smartmenyn, panelen eller 3D-vyn.`,
+    linje: s => (s.bas === 'mur' ? (s.ritar.length ? 'Klicka nästa punkt eller skriv längd, längd<vinkel eller @dx;dy. Enter eller dubbelklick avslutar muren.' : 'Mur: klicka första punkten eller skriv E;N.')
+      : (s.ritar.length ? 'Klicka nästa hörn eller skriv längd, längd<vinkel eller @dx;dy. Enter eller klick på första hörnet stänger skivan.' : 'Skiva: klicka första hörnet eller skriv E;N.')),
   };
 
   function oppna(rot, opt) {
@@ -142,7 +147,7 @@
         <div class="planvy-verktyg"><button type="button" class="knapp liten" data-pv="matt" aria-pressed="true" title="Visa eller dölj alla mått, också på ritningen">Mått</button><button type="button" class="knapp liten" data-pv="ortho" aria-pressed="true" title="Bara längs ritriktningen (F8)">Ortho</button><button type="button" class="knapp liten" data-pv="snapp" aria-pressed="true" title="Snäpp mot hörn, mittpunkter och linjer (F3)">Snäpp</button><button type="button" class="knapp liten" data-pv="angra" title="Ctrl+Z" disabled>Ångra</button><button type="button" class="knapp liten" data-pv="gorom" title="Ctrl+Y" disabled>Gör om</button><button type="button" class="knapp liten" data-pv="passa" title="Växlar mellan hela utsnittet och byggnaderna">Passa</button><button type="button" class="knapp liten" data-pv="sedolda" aria-pressed="false" title="Visa dolda hus och träd utgråade, så att de går att visa igen">Se dolda</button>${opt.till3d ? '<button type="button" class="knapp liten" data-pv="3d">3D</button>' : ''}<button type="button" class="knapp liten" data-pv="stang">Stäng</button></div>
       </div>
       <div class="planvy-kropp">
-        <div class="planvy-yta"><svg class="planvy-svg" aria-label="Planvy"><g class="pv-under"></g><g class="pv-dyn"></g></svg><input class="planvy-textin" hidden autocomplete="off" aria-label="Ledarens text" placeholder="Text, Enter"><input class="planvy-mattin" hidden autocomplete="off" inputmode="decimal" aria-label="Nytt mått"><button type="button" class="planvy-mattdolj knapp liten" hidden title="Dölj måttet på planen">Dölj</button><div class="planvy-besked" aria-live="polite"></div><div class="planvy-smart" role="menu" hidden></div></div>
+        <div class="planvy-yta"><svg class="planvy-svg" aria-label="Planvy"><g class="pv-under"></g><g class="pv-dyn"></g></svg><input class="planvy-textin" hidden autocomplete="off" aria-label="Ledarens text" placeholder="Text, Enter"><input class="planvy-mattin" hidden autocomplete="off" inputmode="decimal" aria-label="Nytt mått"><button type="button" class="planvy-mattdolj knapp liten" hidden title="Dölj måttet på planen">Dölj</button><div class="planvy-besked" aria-live="polite"></div></div>
         <aside class="planvy-panel" aria-label="Byggnadskroppar"></aside>
       </div>
       <div class="planvy-fot">
@@ -151,7 +156,7 @@
         <span class="planvy-status"></span>
       </div>`;
     const $ = s => rot.querySelector(s);
-    const smart = $('.planvy-smart'), svg = $('.planvy-svg'), under = $('.pv-under'), dyn = $('.pv-dyn'), textin = $('.planvy-textin'), yta = $('.planvy-yta'), panel = $('.planvy-panel'), kommando = $('.planvy-kommando'), mattin = $('.planvy-mattin'), mattdolj = $('.planvy-mattdolj');
+    const svg = $('.planvy-svg'), under = $('.pv-under'), dyn = $('.pv-dyn'), textin = $('.planvy-textin'), yta = $('.planvy-yta'), panel = $('.planvy-panel'), kommando = $('.planvy-kommando'), mattin = $('.planvy-mattin'), mattdolj = $('.planvy-mattdolj');
     let W = 800, H = 600;
 
     // ------------------------------------------------------------------
@@ -534,7 +539,7 @@
         const m = rektMatt(S.ritar[0], S.markor);
         o += text(add(S.markor, [px(12), px(-12)]), `${fmt(m[0], 2)} × ${fmt(m[1], 2)}`, 11, 'pv-hjalptext', 0, 'start');
       }
-      if (S.verktyg === 'poly' && S.ritar.length) {
+      if ((S.verktyg === 'poly' || S.verktyg === 'linje') && S.ritar.length) {
         o += `<polyline class="pv-gummi" fill="none" points="${S.ritar.concat([S.markor]).map(P).join(' ')}"/>`;
         const sista = S.ritar[S.ritar.length - 1], d = sub(S.markor, sista), l = len(d);
         if (l > 0.01) { const a = ((Math.atan2(d[1], d[0]) / RAD - S.riktning) % 360 + 360) % 360; o += text(add(S.markor, [px(12), px(-12)]), `${fmt(l, 2)} m  ${fmt(a, 1)}°`, 11, 'pv-hjalptext', 0, 'start'); }
@@ -692,16 +697,27 @@
       return !!e && e.kroppar.length > 1 && e.volymer.some(v => v !== k && Math.abs((v.golv || 0) - (k.golv || 0)) >= 0.005) && SP().nivagranser(e).length > 0
         || !!k.nivaHel;
     }
+    /** Paletten med basformerna överst i panelen (0.17.5, HG): samma knappar som i 3D-vyn. */
+    const BAS_VERKTYG = { block: 'rekt', polygon: 'poly' };
+    const aktivBas = () => (S.verktyg === 'form' || S.verktyg === 'linje' ? S.bas : S.verktyg === 'rekt' ? 'block' : S.verktyg === 'poly' ? 'polygon' : null);
+    function valjBas(id) {
+      if (aktivBas() === id) { satVerktyg('valj'); return; }
+      const ritas = PL().ritas(id);
+      if (BAS_VERKTYG[id]) satVerktyg(BAS_VERKTYG[id]);
+      else { satVerktyg(ritas === 'klick' ? 'form' : 'linje'); S.bas = id; prompt(); }
+      S.vald = null; allt();
+    }
     function ritaPanel() {
       const k = vald();
-      let o = '';
+      let o = `<section class="pv-palett"><div class="vy3d-palett" role="group" aria-label="Ny kropp"><span class="vy3d-palett-rubrik">Ny kropp</span>${PL().knappar(PL().BAS, 'bas', { pa: id => id === aktivBas(),
+        tips: x => (x.id === 'block' ? 'Rätblock: klicka två hörn eller skriv bredd x djup (R)' : x.id === 'polygon' ? 'Fritt fotavtryck: klicka hörnen (P)' : x.ritas === 'klick' ? `${x.tips}: klicka där den ska stå` : x.tips) })}</div></section>`;
       if (k) {
         const st = Kr.status(k), nv = Kr.nockVal(k);
         // taken som i 3D-vyn (0.17.1): samma former och samma ikoner; ett tak som bara finns i den nya modellen ritas
         // ur meshen och ändras vidare i 3D-vyn
         const nyF = V.nyForm(k), gt = V.gammaltTak(k), nu = gt && gt.takform ? gt.takform : (k.primitiv && k.primitiv.tak) || k.takform || 'platt';
         const form = nyF ? 'ny' : k.takform || 'platt', tillatna = V.takFor(k);
-        const ikon = t => { const s0 = document.querySelector(`#vy3d-takpalett [data-tak="${t}"] svg`); return s0 ? s0.outerHTML : ''; };
+        const ikon = t => PL().ikon(t);
         o += `<section><h3>Byggnadskropp</h3>
           <label class="pv-falt">Namn <input data-f="namn" maxlength="60" value="${esc(k.namn)}"></label>
           <label class="pv-falt">Status <select data-f="status">${Object.entries(Kr.STATUS).map(([s, t]) => `<option value="${s}"${s === st ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
@@ -859,6 +875,7 @@
     panel.addEventListener('click', e => {
       const b = e.target.closest('button');
       if (!b) return;
+      if (b.dataset.bas) { valjBas(b.dataset.bas); return; }
       if (b.dataset.tak) {
         const k = vald();
         if (!k || b.disabled) return;
@@ -973,6 +990,29 @@
       });
       S.ritar = []; satVerktyg('valj');
     }
+    /** En kropp ur paletten med mitten i p (0.17.5, HG), som ett klick i 3D-vyn. */
+    function klarForm(p) {
+      const m = PL().mall(S.bas);
+      andra(() => {
+        const v = V.nyKropp(m, Math.round(p[0] * 1000) / 1000, Math.round(p[1] * 1000) / 1000, golvVid(p), opt.nyttId(), nyttNamn());
+        v.status = 'ny'; Kr.normalisera(v);
+        S.volymer.push(v); S.vald = v.id;
+      });
+      satVerktyg('valj');
+      besked('Kroppen står där. Ändra måtten i smartmenyn (klicka på den), i panelen eller i 3D-vyn.');
+    }
+    /** Mur eller skiva ur punkterna som ritats (0.17.5, HG). */
+    function klarLinje() {
+      const min = S.bas === 'mur' ? 2 : 3;
+      if (S.ritar.length < min) { besked(S.bas === 'mur' ? 'Minst två punkter.' : 'Minst tre hörn.'); return; }
+      const pts = S.ritar.slice();
+      andra(() => {
+        const v = V.nyKropp({ bas: S.bas, pts }, 0, 0, golvVid(tyngd(pts)), opt.nyttId(), S.bas === 'mur' ? 'Mur' : 'Skiva');
+        v.status = 'ny'; Kr.normalisera(v);
+        S.volymer.push(v); S.vald = v.id;
+      });
+      S.ritar = []; satVerktyg('valj');
+    }
     function franHus(h, roll) {
       if ((h.hal || []).some(r => r && r.length >= 3)) {
         besked('Huset har en innergård. Hus med gård går inte att göra om till kropp än, eftersom gården då skulle räknas som byggd.');
@@ -1029,30 +1069,14 @@
     // Smartmenyn (0.16.6, BN): ett klick på ett hörn, en sida, en byggnad, ett träd, ett hus eller en gräns
     // visar verktygen för just det, bredvid klicket (som smartmenyn i cad-apa)
     // ------------------------------------------------------------------
-    let meny = null;
-    function stangMeny() { if (!smart.hidden) { smart.hidden = true; smart.innerHTML = ''; } meny = null; }
+    // gemensam med 3D-vyn sedan 0.17.5 (HF, js/smartmeny.js)
+    const SM = (typeof Smartmeny !== 'undefined' ? Smartmeny : globalThis.Smartmeny).skapa(yta), smart = SM.el;
+    const stangMeny = () => SM.stang();
     function oppnaMeny(kx, sx, sy) {
       const m = kx && menyFor(kx);
       if (!m || !m.lista.length) { stangMeny(); return; }
-      meny = m;
-      smart.innerHTML = `<div class="pv-sm-rubrik">${esc(m.titel)}</div>${m.falt || ''}<div class="pv-sm-knappar">${m.lista.map((b, i) =>
-        `<button type="button" class="knapp liten" data-sm="${i}"${b.av ? ' disabled' : ''}${b.tryckt != null ? ` aria-pressed="${!!b.tryckt}"` : ''}${b.tips ? ` title="${esc(b.tips)}"` : ''}>${esc(b.text)}</button>`).join('')}</div>${m.not ? `<p class="pv-sm-not">${esc(m.not)}</p>` : ''}`;
-      smart.hidden = false;
-      const bw = smart.offsetWidth || 220, bh = smart.offsetHeight || 80;
-      let x = sx + 16, y = sy + 12;
-      if (x + bw > W - 6) x = Math.max(6, sx - bw - 16);
-      if (y + bh > H - 6) y = Math.max(6, H - bh - 6);
-      smart.style.left = x + 'px'; smart.style.top = y + 'px';
+      SM.oppna(m, sx, sy);
     }
-    smart.addEventListener('click', e => {
-      const b = e.target.closest('[data-sm]');
-      if (!b || !meny) return;
-      const f = meny.lista[+b.dataset.sm];
-      stangMeny();
-      if (f && f.fn) f.fn();
-    });
-    smart.addEventListener('change', e => { if (meny && meny.andrat) meny.andrat(e.target); });
-    smart.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') stangMeny(); if (e.key === 'Enter' && e.target.matches('input') && meny && meny.andrat) { meny.andrat(e.target); stangMeny(); } });
     /** Den stängda enheten (skalet) som kroppen hör till. */
     const skalFor = id => SP().enheter(S.volymer).find(e => e.kroppar.includes(id)) || null;
     const nara = (a, b, tol = 0.002) => len(sub(a, b)) < tol;
@@ -1113,6 +1137,16 @@
       }
       if (kx.typ === 'kropp' && k) {
         ut.titel = `${k.namn || 'Byggnad'} · ${Kr.STATUS[st]}`;
+        // runda kroppar och pelare (0.17.5, HG): diametern och höjden direkt i menyn, som handtagen i 3D-vyn
+        const pr = k.primitiv || {};
+        if (V.nyStil(pr) && (pr.typ === 'cylinder' || pr.typ === 'sfar') && !last(k) && !k.lastForm) {
+          ut.falt = `<div class="pv-sm-falt"><label>Diameter, m <input data-kf="b" inputmode="decimal" value="${decimal(pr.b)}"></label><label>${pr.typ === 'sfar' ? 'Synlig höjd' : 'Höjd'}, m <input data-kf="h" inputmode="decimal" value="${decimal(k.takfot)}"></label></div>`;
+          ut.andrat = el => {
+            const x = tal(el.value);
+            if (!(x > 0)) return;
+            andra(() => { if (el.dataset.kf === 'b') { pr.b = x; if (pr.typ === 'sfar') k.takfot = Math.min(k.takfot, x); } else k.takfot = pr.typ === 'sfar' ? Math.min(pr.b, x) : x; V.uppdatera(k); });
+          };
+        }
         L.push({ text: 'Flytta', av: lastP, tips: 'Baspunkt och målpunkt (M)', fn: () => startaOp('flytta', k.id) });
         L.push({ text: 'Rotera', av: lastP, tips: 'Rotationspunkt, referens och mål (O)', fn: () => startaOp('rotera', k.id) });
         L.push({ text: 'Kopiera', fn: () => kopieraKropp(k) });
@@ -1332,6 +1366,11 @@
         if (S.ritar.length >= 3) { const s0 = w2s(S.ritar[0]); if (Math.hypot(s0[0] - sx, s0[1] - sy) < 11) { klarPoly(); return; } }
         S.ritar.push(plocka(sx, sy, S.ritar[S.ritar.length - 1])); rita(); prompt(); return;
       }
+      if (S.verktyg === 'form') { klarForm(plocka(sx, sy, null)); return; }
+      if (S.verktyg === 'linje') {
+        if (S.bas !== 'mur' && S.ritar.length >= 3) { const s0 = w2s(S.ritar[0]); if (Math.hypot(s0[0] - sx, s0[1] - sy) < 11) { klarLinje(); return; } }
+        S.ritar.push(plocka(sx, sy, S.ritar[S.ritar.length - 1])); rita(); prompt(); return;
+      }
       if (S.verktyg === 'riktn') {
         const k2 = narmasteKant(sx, sy, () => true);
         if (!k2) { besked('Klicka närmare en linje.'); return; }
@@ -1477,7 +1516,7 @@
         rita(); ritaHarlett(); status(p);
         return;
       }
-      const bas = S.verktyg === 'poly' ? S.ritar[S.ritar.length - 1] : null;
+      const bas = S.verktyg === 'poly' || S.verktyg === 'linje' ? S.ritar[S.ritar.length - 1] : null;
       S.hovKant = null; S.hovHus = null;
       const op = S.op;
       if (S.pilVal) S.markor = plocka(sx, sy, null);
@@ -1492,7 +1531,7 @@
           if (op.steg === 'mal') op.hov = ri;
         }
       }
-      else if (S.verktyg === 'rekt' || S.verktyg === 'poly' || S.verktyg === 'ledare') S.markor = plocka(sx, sy, S.verktyg === 'ledare' ? (S.ritar[0] || null) : bas);
+      else if (['rekt', 'poly', 'ledare', 'form', 'linje'].includes(S.verktyg)) S.markor = plocka(sx, sy, S.verktyg === 'ledare' ? (S.ritar[0] || null) : bas);
       else { S.markor = s2w(sx, sy); S.traff = null; }
       if (S.verktyg === 'riktn') S.hovKant = narmasteKant(sx, sy, () => true);
       if (S.verktyg === 'entre') S.hovKant = narmasteKant(sx, sy, x => x.typ === 'kropp', 16);
@@ -1558,7 +1597,7 @@
         meddela(); allt();
       }
     });
-    svg.addEventListener('dblclick', () => { if (S.verktyg === 'poly' && S.ritar.length >= 3) klarPoly(); });
+    svg.addEventListener('dblclick', () => { if (S.verktyg === 'poly' && S.ritar.length >= 3) klarPoly(); if (S.verktyg === 'linje') klarLinje(); });
     svg.addEventListener('wheel', e => {
       e.preventDefault();
       const [sx, sy] = evPunkt(e), w = s2w(sx, sy), f = Math.exp(-e.deltaY * 0.0015);
@@ -1765,8 +1804,17 @@
       if (e.key !== 'Enter') return;
       const s = kommando.value.trim();
       kommando.value = '';
-      const bas = S.verktyg === 'poly' ? S.ritar[S.ritar.length - 1] : S.verktyg === 'rekt' ? S.ritar[0] : null;
+      const bas = S.verktyg === 'poly' || S.verktyg === 'linje' ? S.ritar[S.ritar.length - 1] : S.verktyg === 'rekt' ? S.ritar[0] : null;
       const r = Kr.tolka(s, { bas: bas || null, axel: S.riktning, mot: bas ? markorRiktning(bas) : null });
+      if (S.verktyg === 'form') {
+        if (r && r.typ === 'punkt') { klarForm(r.p); return; }
+        besked('Skriv E;N för mitten, eller klicka.'); return;
+      }
+      if (S.verktyg === 'linje') {
+        if (!s) { klarLinje(); return; }
+        if (!r || r.typ !== 'punkt') { besked(S.ritar.length ? 'Förstod inte. Prova 6, 6<90 eller @3;4.' : 'Första punkten: skriv E;N eller klicka.'); return; }
+        S.ritar.push(r.p); S.markor = r.p; rita(); prompt(); return;
+      }
       if (S.verktyg === 'poly') {
         if (!s || /^[sc]$/i.test(s)) { if (S.ritar.length >= 3) klarPoly(); return; }
         if (!r || r.typ !== 'punkt') { besked(S.ritar.length ? 'Förstod inte. Prova 6, 6<90 eller @3;4.' : 'Första hörnet: skriv E;N eller klicka.'); return; }
@@ -1823,6 +1871,7 @@
       }
       if (tradFore !== (t === 'trad')) byggUnderlag();
       rot.querySelectorAll('[data-verktyg]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.verktyg === t)));
+      rot.querySelectorAll('.pv-palett [data-bas]').forEach(b => b.classList.toggle('pa', b.dataset.bas === aktivBas()));
       yta.dataset.verktyg = t;
       prompt(); rita();
     }
@@ -1873,6 +1922,7 @@
       }
       if ((e.key === 'Delete' || e.key === 'Backspace') && vald()) { e.preventDefault(); taBort(); return; }
       if (e.key === 'Enter' && S.verktyg === 'poly' && S.ritar.length >= 3) { e.preventDefault(); klarPoly(); return; }
+      if (e.key === 'Enter' && S.verktyg === 'linje') { e.preventDefault(); klarLinje(); return; }
       const v = { v: 'valj', r: 'rekt', p: 'poly', d: 'riktn', e: 'entre', l: 'lm', m: 'flytta', o: 'rotera', a: 'vridmot', t: 'ledare', g: 'trad', f: 'fast' }[e.key.toLowerCase()];
       if (!ctrl && !e.altKey && v) { satVerktyg(v); e.preventDefault(); return; }
       if (!ctrl && /^[0-9@.,\-<]$/.test(e.key)) kommando.focus();
@@ -1923,7 +1973,7 @@
       stang,
       volymer: () => S.volymer.map(kopia),
       /** För testerna: tillståndet och vyns omräkning. */
-      _test: { S, w2s, s2w, rita, byggUnderlag, hus: allaHus, meny: () => meny },
+      _test: { S, w2s, s2w, rita, byggUnderlag, hus: allaHus, meny: () => SM.meny() },
     };
   }
 

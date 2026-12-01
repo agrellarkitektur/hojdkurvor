@@ -310,7 +310,7 @@
     };
     const befAvId = new Map();
     let husLager = null;
-    if ((data.befintliga && data.befintliga.length) || (data.fotavtryck && data.fotavtryck.length)) {
+    if ((data.befintliga && data.befintliga.length) || (data.fotavtryck && data.fotavtryck.length) || (data.fotavtryckHus && data.fotavtryckHus.length)) {
       const l = husLager = nyttLager('byggnader');
       const former = new Map((data.takmodeller || []).map(t => [t.id, t]));
       (data.befintliga || []).forEach(v => {
@@ -331,6 +331,20 @@
         fotMat = fl.material;
         l.add(fl);
       }
+      // hus utan höjd i laserdatan går att klicka på (0.17.5), så att de kan ersättas med en kropp: en osynlig
+      // platta på marken med husets id
+      const valjbar = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
+      (data.fotavtryckHus || []).forEach(f => {
+        if (!f || !f.id || !Array.isArray(f.fotavtryck) || f.fotavtryck.length < 3) return;
+        const z0 = Math.min(...f.fotavtryck.map(q => markZ(q[0], q[1])).filter(isFinite));
+        if (!isFinite(z0)) return;
+        const shape = new THREE.Shape(f.fotavtryck.map(q => new THREE.Vector2(q[0] - cx, q[1] - cy)));
+        const geo = new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false });
+        geo.rotateX(-Math.PI / 2);
+        const m = new THREE.Mesh(geo, valjbar);
+        m.position.y = z0 - zmin; m.userData.hus = f.id; m.userData.utanHojd = true;
+        l.add(m);
+      });
     }
     /** Byter taket på ett befintligt hus (0.10.0, egen takform). t = null tar bort takformen. */
     const bytTak = (id, t) => {
@@ -789,7 +803,7 @@
     };
 
     // modelleringen (längre ner) får se pekarhändelserna först
-    let skissNed = null, skissFlytt = null, skissUpp = null, skissKlick = null;
+    let skissNed = null, skissFlytt = null, skissUpp = null, skissKlick = null, skissDubbel = null;
     const pekare = new Map();
     let pinch = null, mitt = null, panLage = false, dragLage = 'snurra', nedVid = null, anvandTouch = false, mittKnapp = false, vansterStilla = false;
     const el = renderer.domElement;
@@ -857,7 +871,8 @@
       if (lage === 'ogon') return;
       avst = Math.max(storlek * 0.05, Math.min(storlek * 8, avst * Math.exp(e.deltaY * 0.001))); placera();
     }, { passive: false });
-    el.addEventListener('dblclick', () => aterstall());
+    // dubbelklick avslutar en mur eller polygon som ritas (0.17.5), annars återställs vyn
+    el.addEventListener('dblclick', () => { if (skissDubbel && skissDubbel()) return; aterstall(); });
     const aterstall = () => {
       if (lage !== 'oversikt') tillOversikt();
       azimut = START.azimut; lutning = START.lutning; avst = START.avst; mal.set(...START.mal); mal.y *= faktor; placera(); placeraTrad();
@@ -958,7 +973,7 @@
     const meddelaSkiss = typ => {
       if (typ === 'andrad' && fasadData) { fasadData = null; fasadLage = null; ritaFasadsol(); }
       const v = valdId && perId(valdId);
-      const ut = { typ, redigera, toppvy, volymer: volymer.map(kopia), vald: v ? kopia(v) : null, placerar: !!placering, matar: !!matning,
+      const ut = { typ, redigera, toppvy, volymer: volymer.map(kopia), vald: v ? kopia(v) : null, placerar: !!placering || !!ritning, ritar: ritning ? ritning.bas : null, vrider: !!vridOp, matar: !!matning,
         grupp: v ? V3.komponent(volymer, v.id).size : 0, under: v && v.primitiv && v.primitiv.pa ? (perId(v.primitiv.pa) || {}).namn || null : null,
         snapp: senasteSnapp && v && senasteSnapp.id === v.id ? { typ: senasteSnapp.typ, mot: senasteSnapp.mot, avstand: aktuelltAvstand() } : null,
         kanAngra: historik.length > 0, kanGoraOm: framat.length > 0, andrad: skissAndrad };
@@ -1119,16 +1134,28 @@
     mattLapp.className = 'vy3d-mattlapp'; mattLapp.hidden = true; mattLapp.setAttribute('aria-live', 'polite');
     yta.append(mattLapp);
     let handtag = [], hDrag = null, aktivt = null, skriv = '';
-    const HNAMN = { 'b+': 'Bredd', 'b-': 'Bredd', 'd+': 'Djup', 'd-': 'Djup', r: 'Diameter', h: 'Vägghöjd', th: 'Takhöjd', sh: 'Höjd', horn: 'Hörn' };
+    // 0.17.5: det som pågår av ritning (mur, polygon, skiva), Vrid i tre klick och Flytta härifrån (se längre ner)
+    let ritning = null, vridOp = null, malFlytt = null;
+    const HNAMN = { pt: 'Punkt', 'b+': 'Bredd', 'b-': 'Bredd', 'd+': 'Djup', 'd-': 'Djup', r: 'Diameter', h: 'Vägghöjd', th: 'Takhöjd', sh: 'Höjd', horn: 'Hörn' };
     // pilen på push-pull-handtagen (0.17.1, FT): pekar åt höger i ritningen och vrids efter axeln på skärmen
     const PIL = '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M2 10h11M9 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     const tal2 = x => (Math.round(x * 100) / 100).toLocaleString('sv-SE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const axlar = v => { const a = (v.primitiv.vrid || 0) * RAD; return { u: [Math.cos(a), Math.sin(a)], w: [-Math.sin(a), Math.cos(a)] }; };
-    const kanHandtag = v => !!v && !!v.primitiv && ['block', 'cylinder', 'prisma', 'sfar'].includes(v.primitiv.typ) && !V3.komponentLast(volymer, v.id) && !v.lastForm;
+    const kanHandtag = v => !!v && !!v.primitiv && ['block', 'cylinder', 'prisma', 'sfar', 'mur', 'yta', 'polygon'].includes(v.primitiv.typ) && !V3.komponentLast(volymer, v.id) && !v.lastForm;
+    /** Punkterna i mur, skiva och polygon (0.17.5) i zonen. */
+    const punkterI = v => { const p = v.primitiv, r = (p.vrid || 0) * RAD, c = Math.cos(r), s2 = Math.sin(r); return (p.pts || []).map(([u, w]) => [p.x + u * c - w * s2, p.y + u * s2 + w * c]); };
     /** Handtagen för kroppen: { typ, punkt (zon, RH 2000), axel ([x, y] eller 'z') }. */
     const handtagFor = v => {
       if (!kanHandtag(v)) return [];
       const p = v.primitiv, { u, w } = axlar(v), c = [p.x, p.y], ut = [];
+      // mur, skiva och polygon (0.17.5): ett grepp per punkt och höjden
+      if (['mur', 'yta', 'polygon'].includes(p.typ)) {
+        if (!Array.isArray(p.pts) || p.pts.length > 40) return ut;
+        punkterI(v).forEach((q, i) => ut.push({ typ: 'pt', i, punkt: [q[0], q[1], p.typ === 'mur' ? markZ(q[0], q[1]) : v.golv], axel: null }));
+        const t = p.typ === 'mur' ? (() => { const q = punkterI(v)[0]; return [q[0], q[1], markZ(q[0], q[1]) + v.takfot]; })() : [c[0], c[1], v.golv + v.takfot];
+        ut.push({ typ: 'h', punkt: t, axel: 'z' });
+        return ut;
+      }
       const pa = (d, s0, z) => [c[0] + d[0] * s0, c[1] + d[1] * s0, z];
       // sidornas handtag mitt på väggen (0.17.1, FT), så att pilen sitter på ytan den drar i
       const topp = V3.topp(v), hm = v.golv + v.takfot / 2;
@@ -1181,15 +1208,17 @@
     const byggHandtag = () => {
       if (hDrag) return;
       handtagLager.innerHTML = ''; handtag = [];
-      const v = redigera && lage === 'oversikt' && valdId ? perId(valdId) : null;
+      const v = redigera && lage === 'oversikt' && valdId && !ritning && !vridOp && !malFlytt ? perId(valdId) : null;
       if (!v) { mattLapp.hidden = true; return; }
       if (aktivt && aktivt.id !== v.id) { aktivt = null; skriv = ''; }
       for (const h of handtagFor(v)) {
         const b = document.createElement('button');
-        b.type = 'button'; b.className = 'vy3d-handtag' + (h.typ === 'horn' ? ' horn' : ' pil') + (aktivt && aktivt.typ === h.typ ? ' aktivt' : '');
-        if (h.typ !== 'horn') b.innerHTML = PIL;
-        b.title = h.typ === 'horn' ? 'Hörn: dra för att flytta kroppen. Hörnet fäster mot andra hörn. Alt utan snäpp.'
-          : `${HNAMN[h.typ]}: dra, eller klicka och skriv ett mått och Enter. Alt utan snäpp.`;
+        const grepp = h.typ === 'horn' || h.typ === 'pt';
+        b.type = 'button'; b.className = 'vy3d-handtag' + (grepp ? ' horn' : ' pil') + (aktivt && aktivt.typ === h.typ ? ' aktivt' : '');
+        if (!grepp) b.innerHTML = PIL;
+        b.title = h.typ === 'horn' ? 'Hörn: dra för att flytta kroppen, klicka för smartmenyn. Hörnet fäster mot andra hörn. Alt utan snäpp.'
+          : h.typ === 'pt' ? 'Punkt: dra för att flytta den. Den fäster mot hörn och 45°; Alt utan snäpp.'
+            : `${HNAMN[h.typ]}: dra, eller klicka och skriv ett mått och Enter. Alt utan snäpp.`;
         b.setAttribute('aria-label', HNAMN[h.typ]);
         b.addEventListener('pointerdown', e => startaHandtag(e, h, b));
         b.addEventListener('pointermove', e => { if (hDrag && e.pointerId === hDrag.pekare) draHandtag(e); else if (skissDrag && skissDrag.horn != null) flyttDrag(e); });
@@ -1224,6 +1253,7 @@
           vinkel = Math.atan2(s3.y - s2.y, s3.x - s2.x) / RAD;
         }
         const dras = hDrag && hDrag.typ === h.typ && hDrag.i === h.i;
+        if (h.typ === 'pt') { h.el.hidden = !s2.syns || (!!hDrag && !dras) || !!skissDrag; h.el.style.transform = `translate(${s2.x.toFixed(1)}px, ${s2.y.toFixed(1)}px)`; continue; }
         h.el.hidden = !s2.syns || (!!skissDrag && !(h.typ === 'horn' && skissDrag.horn === h.i)) || (!vetter && !dras) || (!!hDrag && !dras && h.typ === 'horn');
         h.el.style.transform = `translate(${s2.x.toFixed(1)}px, ${s2.y.toFixed(1)}px)` + (h.typ === 'horn' ? '' : ` rotate(${vinkel.toFixed(1)}deg)`);
       }
@@ -1231,6 +1261,7 @@
     }
     function visaMattLapp() {
       const v = valdId && perId(valdId), a = hDrag || aktivt;
+      if (a && a.typ === 'pt') { mattLapp.hidden = true; return; }
       const h = a && handtag.find(x => x.typ === a.typ);
       if (!v || !h || !redigera) { mattLapp.hidden = true; return; }
       const s2 = tillSkarm(h.punkt);
@@ -1262,6 +1293,10 @@
       // ett fält i panelen ska inte få måttet som skrivs efteråt
       if (document.activeElement && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) document.activeElement.blur();
       sparaHistorik();
+      if (h.typ === 'pt') {
+        hDrag = { typ: 'pt', i: h.i, id: v.id, s0: kopia(v), pekare: e.pointerId, flyttat: false, ned: [e.clientX, e.clientY], punkt: h.punkt, axel: null };
+        return;
+      }
       if (!V3.nyStil(v.primitiv) && v.primitiv.typ !== 'polygon') { V3.tillNyStil(v); }
       const P0 = scenPunkt(h.punkt), D = h.axel === 'z' ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(h.axel[0], 0, -h.axel[1]);
       const t0 = axelParam(e.clientX, e.clientY, P0, D);
@@ -1275,6 +1310,23 @@
       if (!v) return;
       if (!d.flyttat && Math.hypot(e.clientX - d.ned[0], e.clientY - d.ned[1]) < 3) return;
       d.flyttat = true;
+      if (d.typ === 'pt') {
+        // en punkt i mur, skiva eller polygon (0.17.5): i planet där den ligger, fäster mot hörn
+        const p = v.primitiv, hh = !e.altKey && hornNara(e, new Set([v.id]));
+        let q = hh ? [hh.p[0], hh.p[1]] : (() => { const m = markPunkt(e); return m && [m[0], m[1]]; })();
+        if (!q) return;
+        if (!hh && !e.altKey) q = q.map(x => Math.round(x * 10) / 10);
+        const r = (p.vrid || 0) * RAD, dx = q[0] - p.x, dy = q[1] - p.y;
+        p.pts = d.s0.primitiv.pts.map(x => x.slice());
+        p.pts[d.i] = [Math.round((dx * Math.cos(r) + dy * Math.sin(r)) * 1000) / 1000, Math.round((-dx * Math.sin(r) + dy * Math.cos(r)) * 1000) / 1000];
+        V3.uppdatera(v);
+        ritaSkiss({ kanter: false });
+        const ny = handtagFor(v);
+        for (const h of handtag) { const n = ny.find(x => x.typ === h.typ && x.i === h.i); if (n) h.punkt = n.punkt; }
+        placeraHandtag();
+        meddelaSkiss('drar');
+        return;
+      }
       const t = axelParam(e.clientX, e.clientY, d.P0, d.D);
       if (t == null) return;
       let delta = t - d.t0;
@@ -1312,7 +1364,13 @@
       const d = hDrag;
       hDrag = null;
       if (!d) return;
-      if (!d.flyttat) { historik.pop(); byggHandtag(); return; }
+      if (!d.flyttat) {
+        historik.pop(); byggHandtag();
+        // klick på en pil (0.17.5, HF): smartmenyn med måttet
+        const b = el.getBoundingClientRect();
+        if (d.typ !== 'pt') oppnaMeny3d({ typ: 'sida', id: d.id, h: d.typ, axel: d.axel }, d.ned[0] - b.left, d.ned[1] - b.top);
+        return;
+      }
       andring();
     }
     /** Ett inskrivet mått på det aktiva handtaget: siffror, komma, Backspace, Enter och Esc. true om tangenten togs. */
@@ -1324,6 +1382,7 @@
       else if (e.key === 'Enter' && skriv) {
         const v = perId(aktivt.id), x = Number(skriv.replace(',', '.'));
         skriv = '';
+        if (SM3) SM3.stang();
         if (v && isFinite(x) && x > 0) {
           sparaHistorik();
           if (!V3.nyStil(v.primitiv) && v.primitiv.typ !== 'polygon') V3.tillNyStil(v);
@@ -1389,13 +1448,21 @@
     const slutaDra = () => {
       const d = skissDrag;
       skissDrag = null;
-      if (d && d.flyttat) andring(); else { bygOverlagg(); }
+      if (d && d.flyttat) { andring(); return; }
+      bygOverlagg();
+      // ett klick utan att dra (0.17.5, HF): smartmenyn för hörnet eller kroppen, som i planvyn
+      if (d && d.typ === 'flytta' && d.ned) {
+        const b = el.getBoundingClientRect();
+        oppnaMeny3d(d.horn != null ? { typ: 'horn', id: d.id, i: d.horn } : { typ: 'kropp', id: d.id }, d.ned[0] - b.left, d.ned[1] - b.top);
+      }
     };
 
     // --- pekaren
     skissNed = e => {
       if (!redigera || lage !== 'oversikt' || e.pointerType !== 'mouse' || e.button !== 0 || placering || matning) return false;
+      if (ritning || vridOp || malFlytt) return false;   // klicket sätter en punkt (0.17.5)
       if (e.shiftKey || e.ctrlKey || e.metaKey) return false;
+      if (SM3) SM3.stang();
       const t = traffA(e.clientX, e.clientY, skiss.children, 'volym');
       if (!t) return false;
       if (valdId !== t.id) { valdId = t.id; senasteSnapp = null; ritaSkiss(); bygOverlagg(); meddelaSkiss('val'); }
@@ -1407,6 +1474,7 @@
     };
     skissFlytt = e => {
       if (placering && !pekare.size && !skissDrag) { visaSpoke(e.clientX, e.clientY, !e.altKey); return false; }
+      if ((ritning || vridOp || malFlytt) && !pekare.size && !skissDrag) { opFlytt(e); return false; }
       const d = skissDrag;
       if (!d || d.typ !== 'flytta' || e.pointerId !== d.pekare) return false;
       if (!d.flyttat && Math.hypot(e.clientX - d.ned[0], e.clientY - d.ned[1]) < 4) return true;
@@ -1429,6 +1497,8 @@
       if (lage !== 'oversikt' || (e.pointerType === 'mouse' && e.button !== 0)) return false;
       if (redigera && matning) { matKlick(e); return true; }
       if (redigera) {
+        if (opKlick(e)) return true;
+        if (SM3 && SM3.oppen()) { SM3.stang(); return true; }
         if (placering) { const v = visaSpoke(e.clientX, e.clientY, !e.altKey); if (v) placeraVolym(v); return true; }
         if (valdId) { valdId = null; senasteSnapp = null; aktivt = null; skriv = ''; ritaSkiss(); bygOverlagg(); meddelaSkiss('val'); }
         // ett befintligt hus går att välja också när man skissar, för att ersätta det (0.17.0, CM)
@@ -1501,6 +1571,9 @@
       if (tal(f.golv) != null) { p.golvAuto = false; p.pa = null; v.golv = tal(f.golv); }
       // Skissa i 3D (0.17.0): takformerna, lutningen, ändarna, gården, roll och våningar
       if (f.roll === 'projekt' || f.roll === 'omgivning') v.roll = f.roll;
+      // muren (0.17.5): tjocklek och överkant
+      if (p.typ === 'mur' && tal(f.tjocklek) > 0) p.tjocklek = Math.min(5, Math.max(0.02, tal(f.tjocklek)));
+      if (p.typ === 'mur' && (f.topp === 'mark' || f.topp === 'rak')) p.topp = f.topp;
       // skärmtak (0.17.1): taket på stolpar, utan väggar; samma som Redovisas i plan: Skärmtak
       if (typeof f.skarmtak === 'boolean') { if (f.skarmtak) { v.slag = 'skarmtak'; v.huvudbyggnad = false; } else if (v.slag === 'skarmtak') delete v.slag; }
       if ('vaningar' in f) { if (tal(f.vaningar) > 0) v.vaningar = Math.min(200, Math.round(tal(f.vaningar))); else delete v.vaningar; }
@@ -1707,6 +1780,371 @@
       for (const o of matGrupp.children.slice()) { matGrupp.remove(o); o.geometry.dispose(); }
       meddelaSkiss('mat');
     }
+    // ------------------------------------------------------------------
+    // 0.17.5: rita med punkter (mur, polygon och skiva), Vrid i tre klick, Flytta härifrån och smartmenyn (HF)
+    // ------------------------------------------------------------------
+    const KR = () => (typeof Kropp !== 'undefined' ? Kropp : globalThis.Kropp);
+    const PAL = () => (typeof Palett !== 'undefined' ? Palett : globalThis.Palett);
+    const SMx = () => (typeof Smartmeny !== 'undefined' ? Smartmeny : globalThis.Smartmeny);
+    const hjalpGrupp = new THREE.Group(); hjalpGrupp.renderOrder = 9; grupp.add(hjalpGrupp);
+    const hjalpMat = new THREE.LineBasicMaterial({ color: '#2f6fd6', depthTest: false, transparent: true });
+    const ledMat = new THREE.LineDashedMaterial({ color: '#2f6fd6', depthTest: false, transparent: true, opacity: 0.6, dashSize: 0.6, gapSize: 0.4 });
+    const ritLapp = document.createElement('div');
+    ritLapp.className = 'vy3d-mattlapp'; ritLapp.hidden = true; ritLapp.setAttribute('aria-live', 'polite');
+    yta.append(ritLapp);
+    const rensaHjalp = () => { for (const o of hjalpGrupp.children.slice()) { hjalpGrupp.remove(o); o.geometry.dispose(); } };
+    const hjalpLinje = (pts, mat = hjalpMat) => {
+      if (pts.length < 2) return;
+      const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.map(q => scenPunkt([q[0], q[1], (q[2] != null ? q[2] : markZ(q[0], q[1])) + 0.15]))), mat);
+      if (mat === ledMat) l.computeLineDistances();
+      l.renderOrder = 10; hjalpGrupp.add(l);
+    };
+    const visaLapp = (q, text) => {
+      if (!q || !text) { ritLapp.hidden = true; return; }
+      const s2 = tillSkarm([q[0], q[1], q[2] != null ? q[2] : markZ(q[0], q[1])]);
+      ritLapp.hidden = !s2.syns; ritLapp.textContent = text;
+      ritLapp.style.transform = `translate(${s2.x + 14}px, ${s2.y - 30}px)`;
+    };
+    const beskedSkiss = text => skissLyssnare.forEach(f => { try { f({ typ: 'besked', text }); } catch (err) { console.error(err); } });
+    const pixel = e => { const b = el.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+    /** Ett hörn på en kropp (golvet) inom 12 bildpunkter från pekaren, utom kropparna i utom. */
+    const hornNara = (e, utom = new Set()) => {
+      const [px, py] = pixel(e);
+      let bast = null;
+      for (const v of volymer) {
+        if (utom.has(v.id)) continue;
+        for (const q of v.fotavtryck || []) {
+          const s2 = tillSkarm([q[0], q[1], v.golv]), d = Math.hypot(s2.x - px, s2.y - py);
+          if (s2.syns && d < 12 && (!bast || d < bast.d)) bast = { d, p: [q[0], q[1], v.golv], namn: v.namn };
+        }
+      }
+      return bast;
+    };
+    /** Var pekaren träffar marken, i zonen [x, y, z]. */
+    const markPunkt = e => { const m = traffMark(e.clientX, e.clientY); return m ? [m.x + cx, -m.z + cy, markZ(m.x + cx, -m.z + cy)] : null; };
+    /** Raka kanter att rikta in sig mot: andra kroppars sidor och de egna ritade sträckorna. */
+    const raka = (egna = []) => {
+      const ut = [];
+      for (const v of volymer) {
+        const p = v.primitiv || {};
+        if (p.typ === 'sfar' || (p.typ === 'cylinder' && !(p.n >= 3))) continue;
+        const f = v.fotavtryck || [];
+        for (let i = 0; i < f.length; i++) ut.push([f[i], f[(i + 1) % f.length]]);
+      }
+      for (let i = 0; i + 1 < egna.length; i++) ut.push([egna[i], egna[i + 1]]);
+      return ut;
+    };
+    /** Parallellt eller vinkelrätt mot en kant (inom 1,7°), som prototypens parallellKant. */
+    const parallellKant = (a, egna) => {
+      let bast = null;
+      for (const [p, q] of raka(egna)) {
+        if (Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.5) continue;
+        const ek = Math.atan2(q[1] - p[1], q[0] - p[0]);
+        let d = ((a - ek) % (Math.PI / 2) + Math.PI) % (Math.PI / 2);
+        if (d > Math.PI / 4) d -= Math.PI / 2;
+        if (Math.abs(d) < 0.03 && (!bast || Math.abs(d) < Math.abs(bast.d))) bast = { d, p, q, e: ek };
+      }
+      if (bast) bast.namn = Math.abs(Math.sin(a - bast.d - bast.e)) < 0.5 ? 'parallell med kant' : 'vinkelrät mot kant';
+      return bast;
+    };
+
+    // --- rita med punkter: mur (linje), polygon och skiva (sluten)
+    // ritning = { bas, ritas, pts: [[x, y]], pek: { p, namn, stang }, skriv, t }
+    const ritPunkt = e => {
+      const R = ritning, sist = R.pts[R.pts.length - 1];
+      if (R.ritas === 'yta' && R.pts.length >= 3) {
+        const s0 = tillSkarm([R.pts[0][0], R.pts[0][1], markZ(R.pts[0][0], R.pts[0][1])]), [px, py] = pixel(e);
+        if (Math.hypot(s0.x - px, s0.y - py) < 14) return { p: R.pts[0].slice(), namn: 'stäng', stang: true };
+      }
+      const h = !e.altKey && hornNara(e);
+      if (h) return { p: [h.p[0], h.p[1]], namn: `hörn på ${h.namn}` };
+      const m = markPunkt(e);
+      if (!m) return null;
+      let x = m[0], y = m[1], namn = '', led = null;
+      if (sist && !e.altKey) {
+        let a = Math.atan2(y - sist[1], x - sist[0]);
+        const L = Math.round(Math.hypot(x - sist[0], y - sist[1]) * 10) / 10, st = e.shiftKey ? Math.PI / 12 : Math.PI / 4, q = Math.round(a / st) * st;
+        const pk = !e.shiftKey ? parallellKant(a, R.pts) : null;
+        if (pk) { a -= pk.d; namn = pk.namn; const ux = Math.cos(pk.e), uy = Math.sin(pk.e); led = [[pk.p[0] - ux * 6, pk.p[1] - uy * 6], [pk.q[0] + ux * 6, pk.q[1] + uy * 6]]; }
+        else if (e.shiftKey || Math.abs(a - q) < 0.06) { a = q; namn = e.shiftKey ? '15°-steg' : '45°-steg'; }
+        x = sist[0] + Math.cos(a) * L; y = sist[1] + Math.sin(a) * L;
+      } else if (!e.altKey) { x = Math.round(x * 10) / 10; y = Math.round(y * 10) / 10; }
+      return { p: [x, y], namn, led };
+    };
+    const ritVisa = () => {
+      rensaHjalp();
+      const R = ritning;
+      if (!R) { ritLapp.hidden = true; return; }
+      const pts = R.pts.slice();
+      if (R.pek) pts.push(R.pek.p);
+      if (R.ritas === 'yta' && pts.length > 2) pts.push(pts[0]);
+      hjalpLinje(pts);
+      if (R.pek && R.pek.led) hjalpLinje(R.pek.led, ledMat);
+      const sist = R.pts[R.pts.length - 1];
+      if (R.skriv) visaLapp(R.pek ? R.pek.p : sist, `Längd ${R.skriv} ▍ m`);
+      else if (R.pek && sist) visaLapp(R.pek.p, `${tal2(Math.hypot(R.pek.p[0] - sist[0], R.pek.p[1] - sist[1]))} m${R.pek.namn ? ' · ' + R.pek.namn : ''}`);
+      else visaLapp(R.pek && R.pek.p, R.pek && R.pek.namn);
+    };
+    const startaRitning = bas => {
+      avbrytOp();
+      ritning = { bas, ritas: PAL().ritas(bas), pts: [], pek: null, skriv: '', t: 0 };
+      valdId = null; senasteSnapp = null; el.style.cursor = 'crosshair';
+      ritaSkiss(); bygOverlagg(); meddelaSkiss('placerar');
+    };
+    const avbrytRitning = () => { ritning = null; rensaHjalp(); ritLapp.hidden = true; el.style.cursor = ''; meddelaSkiss('val'); };
+    const ritLagg = p => { ritning.pts.push([Math.round(p[0] * 1000) / 1000, Math.round(p[1] * 1000) / 1000]); ritning.t = performance.now(); ritVisa(); };
+    function ritKlick(e) {
+      const R = ritning, q = ritPunkt(e);
+      if (!q) return;
+      if (q.stang) { klarRitning(); return; }
+      const sist = R.pts[R.pts.length - 1], nu = performance.now();
+      if (sist && Math.hypot(q.p[0] - sist[0], q.p[1] - sist[1]) < 0.05) { if (nu - R.t < 450) klarRitning(); return; }
+      ritLagg(q.p);
+    }
+    /** Lägger nästa punkt längd meter bort i pekarens riktning (inskrivet mått). */
+    const ritLangd = L => {
+      const R = ritning, sist = R.pts[R.pts.length - 1];
+      if (!sist || !(L > 0)) return;
+      const p = R.pek ? R.pek.p : [sist[0] + 1, sist[1]], d = Math.hypot(p[0] - sist[0], p[1] - sist[1]);
+      const u = d > 0.01 ? [(p[0] - sist[0]) / d, (p[1] - sist[1]) / d] : [1, 0];
+      ritLagg([sist[0] + u[0] * L, sist[1] + u[1] * L]);
+    };
+    const klarRitning = () => {
+      const R = ritning, min = R.ritas === 'linje' ? 2 : 3;
+      if (!R || R.pts.length < min) { beskedSkiss(R && R.ritas === 'linje' ? 'Muren behöver minst två punkter.' : 'Polygonen behöver minst tre hörn.'); return null; }
+      const v = V3.nyKropp({ bas: R.bas, pts: R.pts }, 0, 0, 0, 'ny', 'ny');
+      const g0 = golvFor(v, new Set());
+      v.golv = g0.golv; v.primitiv.pa = g0.pa;
+      if (R.bas === 'polygon') { v.status = 'ny'; }
+      ritning = null; rensaHjalp(); ritLapp.hidden = true; el.style.cursor = ''; senastKlar = performance.now();
+      placering = { mall: { bas: R.bas } }; placeraVolym(v);
+      beskedSkiss(R.bas === 'mur' ? 'Muren är 0,2 m tjock och 1,2 m hög och följer marken. Ändra i panelen eller dra i punkterna.'
+        : R.bas === 'yta' ? 'Skivan är 0,3 m tjock och ligger på marken. Ändra golvet och tjockleken i panelen, eller dra i punkterna.'
+          : 'Polygonen är 3 m hög. Ändra höjden och taket i panelen, eller dra i punkterna.');
+      return kopia(v);
+    };
+
+    // --- Vrid i tre klick: vridpunkt, referens och mål; 45° i taget, Shift 15° (som Rotera i planvyn)
+    // vridOp = { id, steg: 'punkt'|'ref'|'mal', c, a0, start, grader, skriv }
+    const startaVrid = (id, c) => {
+      if (!id || !perId(id) || V3.komponentLast(volymer, id)) { beskedSkiss('Välj en kropp som inte är låst först.'); return false; }
+      avbrytOp();
+      vridOp = { id, steg: c ? 'ref' : 'punkt', c: c || null, a0: null, start: ogonblick(id), grader: 0, skriv: '' };
+      el.style.cursor = 'crosshair'; byggHandtag();
+      beskedSkiss(c ? 'Vrid: klicka referensen (en punkt i riktningen som ska vridas).' : 'Vrid: klicka vridpunkten. Hörnen fäster.');
+      meddelaSkiss('placerar');
+      return true;
+    };
+    const vridPunkt = e => { const h = !e.altKey && hornNara(e); return h ? h.p : markPunkt(e); };
+    const vridVinkel = (e, q) => {
+      const V = vridOp;
+      let g = (Math.atan2(q[1] - V.c[1], q[0] - V.c[0]) - V.a0) / RAD;
+      g = ((g + 180) % 360 + 360) % 360 - 180;
+      if (!e.altKey) { const st = e.shiftKey ? 15 : 45, r = Math.round(g / st) * st; if (e.shiftKey || Math.abs(r - g) < 4) g = r; else g = Math.round(g * 10) / 10; }
+      return g;
+    };
+    const vridTill = g => {
+      const V = vridOp;
+      aterstallFran(V.start);
+      V.start.forEach((s0, id) => V3.vrid(perId(id), g, V.c[0], V.c[1]));
+      V.grader = g;
+    };
+    const vridVisa = q => {
+      rensaHjalp();
+      const V = vridOp;
+      if (!V) { ritLapp.hidden = true; return; }
+      if (V.c && q) hjalpLinje([V.c, q]);
+      if (V.c && V.ref) hjalpLinje([V.c, V.ref], ledMat);
+      if (V.steg === 'mal') visaLapp(q || V.c, V.skriv ? `Vinkel ${V.skriv} ▍°` : `${tal2(V.grader)}° moturs`);
+      else visaLapp(q, V.steg === 'punkt' ? 'vridpunkt' : 'referens');
+    };
+    function vridKlick(e) {
+      const V = vridOp, q = vridPunkt(e);
+      if (!q) return;
+      if (V.steg === 'punkt' && V.refRiktning != null) {
+        // sidan är referensen (smartmenyn): bara vridpunkt och mål
+        V.c = q; V.a0 = V.refRiktning; V.ref = [q[0] + Math.cos(V.a0) * 5, q[1] + Math.sin(V.a0) * 5, q[2]]; V.steg = 'mal'; sparaHistorik();
+        beskedSkiss('Klicka målet, eller skriv vinkeln i grader och Enter. 45° i taget, Shift 15°, Alt fritt.');
+        vridVisa(q); return;
+      }
+      if (V.steg === 'punkt') { V.c = q; V.steg = 'ref'; beskedSkiss('Klicka referensen: en punkt i riktningen som ska vridas.'); vridVisa(q); return; }
+      if (V.steg === 'ref') {
+        if (Math.hypot(q[0] - V.c[0], q[1] - V.c[1]) < 0.05) return;
+        V.ref = q; V.a0 = Math.atan2(q[1] - V.c[1], q[0] - V.c[0]); V.steg = 'mal'; sparaHistorik();
+        beskedSkiss('Klicka målet, eller skriv vinkeln i grader och Enter. 45° i taget, Shift 15°, Alt fritt.');
+        vridVisa(q); return;
+      }
+      vridTill(vridVinkel(e, q));
+      klarVrid();
+    }
+    const klarVrid = () => { vridOp = null; rensaHjalp(); ritLapp.hidden = true; el.style.cursor = ''; andring(); };
+    const avbrytVrid = () => {
+      const V = vridOp;
+      if (!V) return;
+      if (V.steg === 'mal') { aterstallFran(V.start); historik.pop(); }
+      vridOp = null; rensaHjalp(); ritLapp.hidden = true; el.style.cursor = ''; ritaSkiss(); bygOverlagg(); meddelaSkiss('val');
+    };
+
+    // --- Flytta härifrån: kroppen följer pekaren med baspunkten, tills nästa klick (hörnen fäster)
+    // malFlytt = { id, bas: [x, y, z], start }
+    const startaMalFlytt = (id, bas) => {
+      if (!perId(id) || V3.komponentLast(volymer, id)) return false;
+      avbrytOp();
+      sparaHistorik();
+      malFlytt = { id, bas, start: ogonblick(id) };
+      el.style.cursor = 'crosshair'; byggHandtag();
+      beskedSkiss('Klicka målpunkten. Hörnen fäster; Alt utan. Esc avbryter.');
+      return true;
+    };
+    const malPunkt = e => {
+      const h = !e.altKey && hornNara(e, V3.komponent(volymer, malFlytt.id));
+      if (h) return { p: h.p, namn: h.namn };
+      const y = (malFlytt.bas[2] - zmin) * faktor, q = iPlan(e.clientX, e.clientY, y);
+      return q ? { p: [q.x, q.y, malFlytt.bas[2]], namn: '' } : null;
+    };
+    const malFlyttTill = q => {
+      const M = malFlytt;
+      flyttaGrupp(M.start, M.id, q[0] - M.bas[0], q[1] - M.bas[1], { snappa: false });
+      ritaSkiss({ kanter: false });
+    };
+    const avbrytMalFlytt = () => { if (!malFlytt) return; aterstallFran(malFlytt.start); historik.pop(); malFlytt = null; rensaHjalp(); ritLapp.hidden = true; el.style.cursor = ''; ritaSkiss(); bygOverlagg(); };
+    /** Avbryter det som pågår av ritning, vridning, flytt och smartmenyn. */
+    function avbrytOp() {
+      if (ritning) avbrytRitning();
+      if (vridOp) avbrytVrid();
+      if (malFlytt) avbrytMalFlytt();
+      if (SM3) SM3.stang();
+      if (placering) { placering = null; taBortSpoke(); }
+      if (matning) avslutaMat();
+    }
+    /** Pekaren när något av det ovan pågår (utan knapp nere). true om den togs. */
+    const opFlytt = e => {
+      if (ritning) { ritning.pek = ritPunkt(e); ritVisa(); return true; }
+      if (vridOp) {
+        const q = vridPunkt(e);
+        if (q && vridOp.steg === 'mal') { vridTill(vridVinkel(e, q)); ritaSkiss({ kanter: false }); }
+        vridVisa(q); return true;
+      }
+      if (malFlytt) {
+        const q = malPunkt(e);
+        if (q) { malFlyttTill(q.p); rensaHjalp(); hjalpLinje([malFlytt.bas, q.p], ledMat); visaLapp(q.p, `${tal2(Math.hypot(q.p[0] - malFlytt.bas[0], q.p[1] - malFlytt.bas[1]))} m${q.namn ? ' · ' + q.namn : ''}`); }
+        return true;
+      }
+      return false;
+    };
+    const opKlick = e => {
+      if (ritning) { ritKlick(e); return true; }
+      if (vridOp) { vridKlick(e); return true; }
+      if (malFlytt) {
+        const q = malPunkt(e);
+        if (q) malFlyttTill(q.p);
+        malFlytt = null; rensaHjalp(); ritLapp.hidden = true; el.style.cursor = ''; andring();
+        return true;
+      }
+      return false;
+    };
+    let senastKlar = 0;
+    skissDubbel = () => { if (ritning) { klarRitning(); return true; } return performance.now() - senastKlar < 800; };
+    /** Siffror, komma, Backspace och Enter medan man ritar eller vrider. true om tangenten togs. */
+    const opTangent = e => {
+      const O = ritning || (vridOp && vridOp.steg === 'mal' ? vridOp : null);
+      if (!O || /^(INPUT|SELECT|TEXTAREA)$/.test((e.target && e.target.tagName) || '') || e.ctrlKey || e.metaKey || e.altKey) return false;
+      const minus = O === vridOp && e.key === '-' && !O.skriv;
+      if (/^[0-9]$/.test(e.key) || minus || ((e.key === ',' || e.key === '.') && !/[,.]/.test(O.skriv))) O.skriv += e.key === '.' ? ',' : e.key;
+      else if (e.key === 'Backspace' && O.skriv) O.skriv = O.skriv.slice(0, -1);
+      else if (e.key === 'Enter') {
+        const x = Number(O.skriv.replace(',', '.'));
+        if (O === ritning) { if (O.skriv) { O.skriv = ''; ritLangd(x); } else klarRitning(); }
+        else if (O.skriv && isFinite(x)) { O.skriv = ''; vridTill(x); klarVrid(); e.preventDefault(); e.stopPropagation(); return true; }
+      } else return false;
+      e.preventDefault(); e.stopPropagation();
+      if (ritning) ritVisa(); else if (vridOp) vridVisa(null);
+      return true;
+    };
+    window.addEventListener('keydown', e => { if (redigera) opTangent(e); }, true);
+
+    // --- smartmenyn (HF): ett klick utan att dra på ett hörn, en sida eller en kropp, som i planvyn
+    const SM3 = SMx() ? SMx().skapa(yta) : null;
+    const decimalT = (x, d = 2) => (x == null || !isFinite(x) ? '' : String(Math.round(x * 10 ** d) / 10 ** d).replace('.', ','));
+    /** Flyttar den valda (med gruppen) så att punkten bas hamnar där texten säger (@dx;dy, längd<vinkel eller E;N). */
+    const flyttaText = (id, bas, text) => {
+      const s0 = String(text || '').trim();
+      if (!s0) return true;
+      if (/^[-−\d\s,.]+$/.test(s0)) { beskedSkiss('Skriv @dx;dy, längd<vinkel (vinkeln moturs från öster) eller E;N.'); return false; }
+      const r2 = KR().tolka(s0, { bas: [bas[0], bas[1]], axel: 0, mot: null });
+      if (!r2 || r2.typ !== 'punkt') { beskedSkiss('Förstod inte. Skriv @dx;dy, längd<vinkel eller E;N.'); return false; }
+      if (V3.komponentLast(volymer, id)) { beskedSkiss('Kroppen har låst placering.'); return false; }
+      sparaHistorik();
+      flyttaGrupp(ogonblick(id), id, r2.p[0] - bas[0], r2.p[1] - bas[1], { snappa: false });
+      andring();
+      beskedSkiss('Flyttad.');
+      return true;
+    };
+    const vridText = (id, c, text) => {
+      const g = Number(String(text || '').trim().replace(',', '.').replace('−', '-'));
+      if (!String(text || '').trim()) return true;
+      if (!isFinite(g)) { beskedSkiss('Skriv vinkeln i grader, moturs (negativ medurs).'); return false; }
+      if (V3.komponentLast(volymer, id)) { beskedSkiss('Kroppen har låst placering.'); return false; }
+      sparaHistorik();
+      const st = ogonblick(id);
+      aterstallFran(st);
+      st.forEach((s0, i) => V3.vrid(perId(i), g, c[0], c[1]));
+      andring();
+      return true;
+    };
+    const FLYTT_FALT = '<label>Flytta, m <input data-m3="flytta" data-fokus autocomplete="off" placeholder="@3;4 · 5<90 · E;N" style="width: 130px"></label>';
+    /** Smartmenyns innehåll i 3D-vyn för { typ: 'horn'|'sida'|'kropp', id, i, punkt }. Samma upplägg som planvyns menyFor. */
+    const meny3d = kx => {
+      const v = perId(kx.id);
+      if (!v) return null;
+      const lastP = V3.komponentLast(volymer, v.id), ut = { titel: '', lista: [] }, L = ut.lista, p = v.primitiv || {};
+      const c = [p.x != null ? p.x : V3.mitt(v)[0], p.y != null ? p.y : V3.mitt(v)[1]];
+      if (kx.typ === 'horn') {
+        const q = v.fotavtryck[kx.i];
+        ut.titel = `Hörn ${kx.i + 1} · ${v.namn || 'Kropp'}`;
+        ut.falt = `<div class="pv-sm-falt">${FLYTT_FALT}<label>Vrid, ° <input data-m3="vrid" inputmode="decimal" autocomplete="off" placeholder="moturs" style="width: 60px"></label></div>`;
+        ut.andrat = el2 => (el2.dataset.m3 === 'flytta' ? flyttaText(v.id, [q[0], q[1]], el2.value) : el2.dataset.m3 === 'vrid' ? vridText(v.id, q, el2.value) : true);
+        L.push({ text: 'Flytta härifrån', av: lastP, tips: 'Hörnet är baspunkten; klicka sedan målpunkten', fn: () => startaMalFlytt(v.id, [q[0], q[1], v.golv]) });
+        L.push({ text: 'Vrid kring hörnet', av: lastP, tips: 'Hörnet är vridpunkten; klicka sedan referens och mål', fn: () => { valdId = v.id; startaVrid(v.id, [q[0], q[1], v.golv]); } });
+        ut.not = 'Flytta: @dx;dy från hörnet, längd<vinkel eller koordinaten E;N dit hörnet ska. Vrid: grader moturs kring hörnet.';
+        return ut;
+      }
+      if (kx.typ === 'sida') {
+        const namn = HNAMN[kx.h] || 'Mått';
+        ut.titel = `${namn} · ${v.namn || 'Kropp'}`;
+        ut.falt = `<div class="pv-sm-falt"><label>${namn}, m <input data-m3="matt" inputmode="decimal" autocomplete="off" value="${decimalT(vardeFor(v, kx.h))}" style="width: 70px"></label></div>`;
+        ut.andrat = el2 => {
+          const x = Number(String(el2.value).replace(',', '.'));
+          if (!(x > 0)) { beskedSkiss('Skriv ett mått större än noll.'); return false; }
+          sparaHistorik();
+          if (!V3.nyStil(v.primitiv) && v.primitiv.typ !== 'polygon') V3.tillNyStil(v);
+          satHandtag(v, kx.h, x, kopia(v));
+          aktivt = null; skriv = '';
+          andring();
+          return true;
+        };
+        if (kx.axel && kx.axel !== 'z') L.push({ text: 'Vrid, sidan som referens', av: lastP, tips: 'Klicka vridpunkten och sedan målet', fn: () => { if (startaVrid(v.id, null)) { vridOp.refRiktning = Math.atan2(kx.axel[0], -kx.axel[1]); } } });
+        L.push({ text: 'Klar', fn: () => { aktivt = null; skriv = ''; byggHandtag(); } });
+        ut.not = 'Skriv måttet direkt och Enter, eller i fältet. Motsatta sidan står still. Du kan också dra i pilen.';
+        return ut;
+      }
+      ut.titel = `${v.namn || 'Kropp'}${v.roll === 'omgivning' ? ' · omgivning' : ''}`;
+      ut.falt = `<div class="pv-sm-falt">${FLYTT_FALT}<label>Vrid, ° <input data-m3="vrid" inputmode="decimal" autocomplete="off" placeholder="moturs" style="width: 60px"></label></div>`;
+      ut.andrat = el2 => (el2.dataset.m3 === 'flytta' ? flyttaText(v.id, c, el2.value) : el2.dataset.m3 === 'vrid' ? vridText(v.id, c, el2.value) : true);
+      L.push({ text: 'Vrid', av: lastP, tips: 'Vridpunkt, referens och mål (R)', fn: () => startaVrid(v.id, null) });
+      L.push({ text: 'Kopiera', fn: () => kopieraVald() });
+      L.push({ text: 'Spegla', fn: () => speglaVald() });
+      L.push({ text: 'Lås form', tryckt: !!v.lastForm, av: !!v.last, tips: 'Storleken och formen ligger fast', fn: () => { sparaHistorik(); if (v.lastForm) delete v.lastForm; else v.lastForm = true; andring(); } });
+      L.push({ text: 'Lås placering', tryckt: !!v.last, tips: 'Kroppen går inte att flytta, vrida eller ändra', fn: () => lasVald() });
+      L.push({ text: 'Ta bort', av: !!v.last, fn: () => taBortVald() });
+      ut.not = 'Flytta: @dx;dy, längd<vinkel (moturs från öster) eller E;N för mitten. Vrid: grader moturs kring mitten.';
+      return ut;
+    };
+    const oppnaMeny3d = (kx, sx, sy) => {
+      if (!SM3) return;
+      const m = meny3d(kx);
+      if (m) SM3.oppna(m, sx, sy); else SM3.stang();
+    };
     // kortkommandon i Skissa (0.17.0): Ctrl+C/X/V/D, M mäter, J förenar
     window.addEventListener('keydown', e => {
       if (!redigera || /^(INPUT|SELECT|TEXTAREA)$/.test((e.target && e.target.tagName) || '')) return;
@@ -1717,6 +2155,7 @@
       else if (ctrl && e.code === 'KeyD') { e.preventDefault(); kopieraVald(); }
       else if (!ctrl && !e.altKey && e.code === 'KeyM') { e.preventDefault(); if (matning) avslutaMat(); else startaMat(); }
       else if (!ctrl && !e.altKey && e.code === 'KeyJ') { e.preventDefault(); forenaVald(); }
+      else if (!ctrl && !e.altKey && e.code === 'KeyR' && valdId && !vridOp) { e.preventDefault(); startaVrid(valdId, null); }
     });
     const satRedigera = pa => {
       pa = !!pa;
@@ -2118,6 +2557,13 @@
        */
       nyVolym(mall, punkt) {
         if (!redigera) satRedigera(true);
+        // mur, polygon och skiva ritas med punkter (0.17.5); med mall.pts skapas den direkt
+        if (mall && mall.bas && PAL() && PAL().ritas(mall.bas) !== 'klick') {
+          if (Array.isArray(mall.pts)) { startaRitning(mall.bas); ritning.pts = mall.pts.map(q => q.slice()); return klarRitning(); }
+          startaRitning(mall.bas);
+          return null;
+        }
+        avbrytOp();
         if (punkt) {
           const v = skapaFranMall(mall, punkt.x, punkt.y, 'ny'), g = golvFor(v, new Set());
           v.golv = g.golv; v.primitiv.pa = g.pa;
@@ -2131,6 +2577,10 @@
       /** Avbryter en placering, tar bort markeringen eller går ur modelleringen; true om något avbröts (Esc). */
       avbryt(urModell = true) {
         // först ett mått som håller på att skrivas, sedan det aktiva handtaget (0.17.0)
+        if (SM3 && SM3.oppen()) { SM3.stang(); return true; }
+        if (ritning) { if (ritning.skriv) { ritning.skriv = ''; ritVisa(); } else if (ritning.pts.length) { ritning.pts.pop(); ritVisa(); } else avbrytRitning(); return true; }
+        if (vridOp) { avbrytVrid(); return true; }
+        if (malFlytt) { avbrytMalFlytt(); return true; }
         if (skriv) { skriv = ''; visaMattLapp(); return true; }
         if (aktivt) { aktivt = null; byggHandtag(); return true; }
         if (matning) { avslutaMat(); return true; }
@@ -2153,6 +2603,25 @@
       kopieraVald: kopieraVald,
       /** Skissa i 3D (0.17.0): spegla en kopia, lås, förena (J), mät (M), klistra in och lägga till en färdig kropp. */
       speglaVald, lasVald, forenaVald, laggTill,
+      /**
+       * 0.17.5: Vrid i tre klick för den valda (eller id); med c, ref och mal ([x, y] i zonen) vrids den direkt
+       * (för testerna). Ger true om vridningen startade eller gjordes.
+       */
+      vrid(id, c, ref, mal) {
+        id = id || valdId;
+        if (!c) return startaVrid(id, null);
+        if (!perId(id) || V3.komponentLast(volymer, id)) return false;
+        sparaHistorik();
+        const st = ogonblick(id), g = (Math.atan2(mal[1] - c[1], mal[0] - c[0]) - Math.atan2(ref[1] - c[1], ref[0] - c[0])) / RAD;
+        aterstallFran(st); st.forEach((s0, i) => V3.vrid(perId(i), g, c[0], c[1]));
+        andring(); return true;
+      },
+      /** Pågår en vridning, ritning eller flytt (0.17.5)? */
+      pagar() { return ritning ? 'ritar' : vridOp ? 'vrider' : malFlytt ? 'flyttar' : placering ? 'placerar' : null; },
+      /** Smartmenyn (0.17.5, HF) för { typ: 'horn'|'sida'|'kropp', id, i, h } vid skärmpunkten (sx, sy) i vyn; ger menyns element. */
+      smartmeny(kx, sx = 200, sy = 200) { if (kx) oppnaMeny3d(kx, sx, sy); return SM3 ? SM3.el : null; },
+      /** Flyttar kroppen id så att punkten bas hamnar där texten säger (@dx;dy, längd<vinkel, E;N), som smartmenyn. */
+      flyttaText(id, bas, text) { return flyttaText(id, bas, text); },
       mat(pa) { if (pa === undefined) return !!matning; if (pa && !matning) startaMat(); else if (!pa && matning) avslutaMat(); return !!matning; },
       /** Avståndet (m) från den senast snäppta sidan till det den snäppte mot. */
       avstand(m) { return m == null ? aktuelltAvstand() : avstand(m); },
@@ -2213,5 +2682,5 @@
     };
   }
   /** version: ska vara samma som i version.js (test/version.test.js kontrollerar). */
-  window.Vy3D = { visa, version: '0.17.4' };
+  window.Vy3D = { visa, version: '0.17.5' };
 }());

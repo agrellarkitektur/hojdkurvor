@@ -146,7 +146,8 @@
 
   /**
    * Bygger IFC-filen. byggnader: som från Byggnad.hamta + Byggnad.hojder.
-   * opt: { dx, dy, dz, projekt, projektId, filnamn, kalla, systemNamn, lokal }
+   * opt: { dx, dy, dz, projekt, projektId, filnamn, kalla, systemNamn, lokal, ersatta }
+   *   ersatta: kroppar som ersätter hus (0.17.5), skrivs som i skissen men i den här filen.
    *   lokal: true för filen relativt nollpunkten (vriden som DXF-filerna), annars SWEREF.
    * Returnerar { text, antal, utanHojd } där utanHojd är antalet byggnader som inte kom med.
    */
@@ -154,7 +155,10 @@
     const nyckel = basNyckel(opt);
     const f = nyFil(opt, nyckel, `Befintliga byggnader från ${opt.kalla || 'Höjdkurvor'}`);
     const r = delByggnader(f, lista, opt);
-    return { text: slutfor(f, opt, 'byggnader.ifc', r.delar, nyckel), antal: r.delar.length, utanHojd: r.utanHojd };
+    // ersatta hus (0.17.5, ägarens synpunkt): kropparna som ersätter Lantmäteriets hus hör till de befintliga
+    // byggnaderna, med samma form och id som i skissens fil förut och i den samlade filen
+    const ers = opt.ersatta && opt.ersatta.length ? delSkiss(f, opt.ersatta, opt) : [];
+    return { text: slutfor(f, opt, 'byggnader.ifc', r.delar.concat(ers), nyckel), antal: r.delar.length + ers.length, ersatta: ers.length, utanHojd: r.utanHojd };
   }
   /** Byggnaderna i en fil f (nyFil). Ger { delar, utanHojd }. */
   function delByggnader(f, lista, opt) {
@@ -409,6 +413,66 @@
   }
 
   /**
+   * Terrängen (0.17.5, ägarens synpunkt): markmodellen som ett IfcGeographicElement (TERRAIN) med en triangelyta,
+   * placerad i rutnätets mitt på lägsta höjden. g = rutnätet { W, H, s, x0, y1, z } (rad 0 norr). Glesas ut till högst
+   * opt.maxNoder noder (150 000) så att filen går att läsa in; rutor utan höjd hoppas över. Ger { text, antal, steg }.
+   */
+  function terrang(g, opt = {}) {
+    const nyckel = basNyckel(opt) + ':terrang';
+    const f = nyFil(opt, nyckel, `Terräng från ${opt.kalla || 'Höjdkurvor'}`);
+    const r = delTerrang(f, g, opt);
+    return { text: slutfor(f, opt, 'terrang.ifc', r.delar, nyckel), antal: r.delar.length, steg: r.steg, trianglar: r.trianglar };
+  }
+  function delTerrang(f, g, opt) {
+    const ut = { delar: [], steg: null, trianglar: 0 };
+    if (!g || !g.z || !(g.W >= 2) || !(g.H >= 2)) return ut;
+    const { dz = 0 } = opt, e = f.e, { body, platsPl } = f.g, t = omvandling(opt);
+    const max = opt.maxNoder || 150000;
+    let k = 1;
+    while (Math.ceil(g.W / k) * Math.ceil(g.H / k) > max) k++;
+    const W = Math.floor((g.W - 1) / k) + 1, H = Math.floor((g.H - 1) / k) + 1;
+    const zv = (i, j) => { const z = g.z[j * k * g.W + i * k]; return Number.isFinite(z) && z > -1000 ? z : NaN; };
+    let zmin = Infinity;
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const z = zv(i, j); if (z < zmin) zmin = z; }
+    if (!Number.isFinite(zmin)) return ut;
+    const [cx, cy] = t(g.x0 + (W - 1) * k * g.s / 2, g.y1 - (H - 1) * k * g.s / 2);
+    const nr = new Int32Array(W * H).fill(0), pts = [];
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const z = zv(i, j);
+      if (!Number.isFinite(z)) continue;
+      const [x, y] = t(g.x0 + i * k * g.s, g.y1 - j * k * g.s);
+      pts.push(`(${tal(x - cx)},${tal(y - cy)},${tal(z - zmin)})`);
+      nr[j * W + i] = pts.length;
+    }
+    const tri = [];
+    for (let j = 0; j + 1 < H; j++) for (let i = 0; i + 1 < W; i++) {
+      const a = nr[j * W + i], b = nr[j * W + i + 1], c = nr[(j + 1) * W + i], d = nr[(j + 1) * W + i + 1];
+      // rad 0 är norr: a nordväst, b nordost, c sydväst, d sydost; moturs sett uppifrån
+      if (a && c && d) tri.push(`(${a},${c},${d})`);
+      if (a && d && b) tri.push(`(${a},${d},${b})`);
+    }
+    if (!tri.length) return ut;
+    const pl = e(`IFCCARTESIANPOINTLIST3D((${pts.join(',')}),$)`);
+    const fs = e(`IFCTRIANGULATEDFACESET(${pl},$,$,(${tri.join(',')}),$)`);
+    const stil = e(`IFCSURFACESTYLE(${text('Terräng')},.BOTH.,(${e(`IFCSURFACESTYLESHADING(${e('IFCCOLOURRGB($,0.72,0.7,0.62)')},0.)`)}))`);
+    e(`IFCSTYLEDITEM(${fs},(${stil}),$)`);
+    const form = e(`IFCPRODUCTDEFINITIONSHAPE($,$,(${e(`IFCSHAPEREPRESENTATION(${body},'Body','Tessellation',(${fs}))`)}))`);
+    const lage = e(`IFCAXIS2PLACEMENT3D(${e(`IFCCARTESIANPOINT((${tal(cx)},${tal(cy)},${tal(zmin - dz)}))`)},$,$)`);
+    const plc = e(`IFCLOCALPLACEMENT(${platsPl},${lage})`);
+    const gid = guid(basNyckel(opt) + ':terrang:mark');
+    const objekt = e(`IFCGEOGRAPHICELEMENT('${gid}',$,${text('Terräng')},${text('Markmodell ur Lantmäteriets höjddata')},${text('Terräng')},${plc},${form},$,.TERRAIN.)`);
+    const eg = [
+      ['Rutstorlek', `IFCPOSITIVELENGTHMEASURE(${tal(k * g.s)})`],
+      ['Lagsta_RH2000', `IFCLENGTHMEASURE(${tal(zmin)})`],
+      ['Kalla', `IFCLABEL(${text('Lantmäteriets höjdmodell via Höjdkurvor')})`],
+    ].map(([n, x]) => e(`IFCPROPERTYSINGLEVALUE(${text(n)},$,${x},$)`));
+    const pset = e(`IFCPROPERTYSET('${guid(gid + ':pset')}',$,'Hojdkurvor_Terrang',$,(${eg.join(',')}))`);
+    e(`IFCRELDEFINESBYPROPERTIES('${guid(gid + ':relpset')}',$,$,$,(${objekt}),${pset})`);
+    ut.delar.push(objekt); ut.steg = k * g.s; ut.trianglar = tri.length;
+    return ut;
+  }
+
+  /**
    * Allt i en fil (0.17.4): befintliga byggnader, skissen och träden, med samma id som i de separata filerna.
    * delar: { byggnader, volymer, trad }. Ger { text, antal: { byggnader, skiss, trad } }.
    */
@@ -416,8 +480,10 @@
     const nyckel = basNyckel(opt) + ':modell';
     const f = nyFil(opt, nyckel, `Byggnader, skiss och träd från ${opt.kalla || 'Höjdkurvor'}`);
     const b = delByggnader(f, delar.byggnader || [], opt), sk = delSkiss(f, delar.volymer || [], opt), tr = delTrad(f, delar.trad || [], opt);
-    return { text: slutfor(f, opt, 'modell.ifc', b.delar.concat(sk, tr), nyckel), antal: { byggnader: b.delar.length, skiss: sk.length, trad: tr.length } };
+    // terrängen (0.17.5) med samma id som i topo/
+    const te = delar.terrang ? delTerrang(f, delar.terrang, Object.assign({}, opt, { projektId: opt.projektId })) : { delar: [] };
+    return { text: slutfor(f, opt, 'modell.ifc', b.delar.concat(sk, tr, te.delar), nyckel), antal: { byggnader: b.delar.length, skiss: sk.length, trad: tr.length, terrang: te.delar.length } };
   }
 
-  return { byggnader, trad, skiss, modell, guid, text, tal };
+  return { byggnader, trad, skiss, terrang, modell, guid, text, tal };
 }));

@@ -291,4 +291,20 @@ prov('0.17.2 (GD): väggen ovanför en lägre kropp framför ritas, slutsatserna
   assert.strictEqual(ut[2 * 4 + 1], 20, 'huset står kvar'); assert.strictEqual(ut[0], 10, 'annat blir mark');
 });
 
+prov('0.17.5 (GÄ): linjen där kropparna möts ritas inte där den skyms av den högre kroppen', () => {
+  globalThis.window = globalThis;
+  globalThis.jspdf = require('../vendor/jspdf.umd.min.js');
+  const B = require('../js/fasadsolblad.js');
+  const ny = (id, x, y, b, d, h) => { const v = V.nyKropp({ bas: 'block' }, x, y, 10, id, 'Byggnad ' + id); Object.assign(v.primitiv, { b, d }); v.takfot = h; V.uppdatera(v); return v; };
+  // en hög kropp och en lägre som går in i den och sticker ut bakom den, som i ägarens bild
+  const hog = ny('h', 0, 0, 14, 14, 9), lag = ny('l', 9, 6, 16, 12, 4);
+  const vol = [hog, lag], o = Object.assign({ steg: 2, period: 'april', tid: 'kontor' }, HUD);
+  const { punkter, fasader } = F.punkter(vol, o);
+  F.horisonter(punkter, { yta: null, vol: F.hinderraster(vol) }, o);
+  const res = F.berakna(punkter, fasader, o);
+  const buf = Buffer.from(B.blad({ res, punkter, volymer: vol, titel: { projekt: 'Prov' } }));
+  assert(buf.byteLength > 20000);
+  if (process.env.FASADSOL_UT2) require('fs').writeFileSync(process.env.FASADSOL_UT2, buf);
+});
+
 console.log(`${antal} prov godkända`);

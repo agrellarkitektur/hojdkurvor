@@ -399,4 +399,32 @@ prov('0.17.4 (GO): kartytor — befintliga och omgivningen för sig, skissen som
   nara(Math.abs(K.area(ky.skiss[0][0])), 200 + 100 - 30, 0.01, 'unionens area');
 });
 
+prov('0.17.5: mur, skiva, polygon och pelare ur paletten; mur, skiva och pelare är inga byggnader', () => {
+  const mur = V.nyKropp({ bas: 'mur', pts: [[100, 0], [110, 0], [110, 5]] }, 0, 0, 0, 'm', 'Mur');
+  assert.strictEqual(mur.primitiv.typ, 'mur');
+  assert.deepStrictEqual([mur.primitiv.x, mur.primitiv.y], [105, 2.5], 'mitten är den omskrivna rektangelns');
+  assert.deepStrictEqual(mur.primitiv.pts, [[-5, -2.5], [5, -2.5], [5, 2.5]], 'punkterna lokalt');
+  nara(mur.primitiv.tjocklek, 0.2, 1e-9, 'tjockleken');
+  const yta = V.nyKropp({ bas: 'yta', pts: [[0, 20], [4, 20], [4, 23], [0, 23]] }, 0, 0, 0, 'y', 'Skiva');
+  nara(Math.abs(K.area(yta.fotavtryck)), 12, 1e-6, 'skivans fotavtryck');
+  const pol = V.nyKropp({ bas: 'polygon', pts: [[0, 40], [8, 40], [8, 46], [0, 46]] }, 0, 0, 0, 'p', 'Polygon');
+  assert.strictEqual(pol.primitiv.typ, 'polygon');
+  nara(Math.abs(K.area(pol.fotavtryck)), 48, 1e-6, 'polygonens fotavtryck');
+  const pel = V.nyKropp({ bas: 'pelare' }, 50, 50, 0, 'q', 'Pelare');
+  assert.strictEqual(pel.slag, 'pelare'); assert.strictEqual(pel.primitiv.typ, 'cylinder');
+  nara(pel.primitiv.b, 0.3, 1e-9, 'pelarens diameter');
+  const fyr = V.nyKropp({ bas: 'pelare', form: 'fyrkant' }, 60, 50, 0, 'r', 'Pelare');
+  assert.strictEqual(fyr.primitiv.typ, 'block');
+  [mur, yta, pol, pel, fyr].forEach(v => K.normalisera(v));
+  assert.strictEqual(pel.slag, 'pelare', 'normalisera behåller pelaren');
+  assert.ok(K.pelare(pel) && K.ejByggnad(pel) && K.ejByggnad(mur) && K.ejByggnad(yta) && !K.ejByggnad(pol));
+  assert.ok(!K.harFasader(pel) && !K.harFasader(mur) && K.harFasader(pol));
+  nara(K.bya([mur, yta, pol, pel, fyr]).totalt, 48, 1e-6, 'BYA bara för polygonen');
+  nara(K.bta([mur, yta, pol, pel, fyr]).bya, 48, 1e-6, 'BTA:s BYA bara för polygonen');
+  // en pelare under ett tak slås inte ihop med byggnaden till ett skal
+  const tak = V.nyKropp({ bas: 'block', b: 10, d: 10, hojd: 3 }, 50, 50, 0, 't', 'Tak');
+  const sk = K.skal([K.normalisera(tak), pel]);
+  assert.strictEqual(sk.length, 2, 'pelaren är en egen enhet');
+});
+
 console.log(`${antal} prov gick igenom`);

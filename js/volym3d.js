@@ -658,19 +658,42 @@
     cylinder: { typ: 'cylinder', b: 8, hojd: 6 },
     manghorn: { typ: 'cylinder', b: 10, n: 6, hojd: 6 },
     sfar: { typ: 'sfar', b: 10, hojd: 10 },
+    // 0.17.5: pelaren är en smal cylinder (eller ett smalt block) som redovisas som pelare; mur, yta och polygon ritas
+    // med punkter (mall.pts i zonen)
+    pelare: { typ: 'cylinder', b: 0.3, hojd: 3, slag: 'pelare' },
+    mur: { typ: 'mur', hojd: 1.2, tjocklek: 0.2 },
+    yta: { typ: 'yta', hojd: 0.3 },
+    polygon: { typ: 'polygon', hojd: 3 },
   };
   /**
    * En ny kropp i den nya modellen (0.17.0) ur en mall { bas | typ, b, d, n, hojd, tak, th, vrid }, mitten i (x, y).
-   * Golvet följer marken (golvAuto) tills det sätts.
+   * Golvet följer marken (golvAuto) tills det sätts. Mur, yta och polygon (0.17.5) tar mall.pts, punkterna i zonen;
+   * mitten blir då mitten av punkternas omskrivna rektangel, och (x, y) används inte. Pelaren (mall.bas 'pelare')
+   * får slag 'pelare', och mall.form 'fyrkant' gör den till ett block.
    */
   function nyKropp(mall, x, y, golv, id, namn) {
     const m = Object.assign({}, BASFORMER[mall.bas] || BASFORMER[mall.typ] || BASFORMER.block, mall);
-    const typ = ['block', 'cylinder', 'sfar'].includes(m.typ) ? m.typ : 'block';
-    const p = { typ, x, y, vrid: +m.vrid || 0, b: Math.max(0.1, +m.b || 10), tak: m.tak || 'platt', th: Math.max(0, +m.th || 0), lankar: [], golvAuto: true, pa: null };
-    if (typ === 'block') p.d = Math.max(0.1, +m.d || 8);
-    if (typ === 'cylinder') p.n = Math.round(+m.n || 0);
-    const v = { id, namn, golv, takfot: Math.max(0.1, +m.hojd || 3), takform: 'platt', taklutning: 0, nockriktning: null, roll: m.roll === 'omgivning' ? 'omgivning' : 'projekt', primitiv: p };
+    if (m.slag === 'pelare' && m.form === 'fyrkant') { m.typ = 'block'; m.d = m.b; }
+    const medPunkter = ['mur', 'yta', 'polygon'].includes(m.typ) && Array.isArray(m.pts) && m.pts.length >= (m.typ === 'mur' ? 2 : 3);
+    const typ = ['block', 'cylinder', 'sfar'].includes(m.typ) || medPunkter ? m.typ : 'block';
+    if (medPunkter) {
+      const xs = m.pts.map(q => q[0]), ys = m.pts.map(q => q[1]);
+      x = avrunda((Math.min(...xs) + Math.max(...xs)) / 2); y = avrunda((Math.min(...ys) + Math.max(...ys)) / 2);
+    }
+    const p = { typ, x, y, vrid: +m.vrid || 0, lankar: [], golvAuto: true, pa: null };
+    if (medPunkter) {
+      p.pts = m.pts.map(q => [avrunda(q[0] - x), avrunda(q[1] - y)]);
+      if (typ === 'mur') { p.tjocklek = Math.max(0.02, +m.tjocklek || 0.2); p.topp = m.topp === 'rak' ? 'rak' : 'mark'; p.tak = 'platt'; }
+      if (typ === 'yta') { p.tak = 'platt'; p.th = 0; }
+      if (typ === 'polygon') { p.nock0 = null; p.golvAuto = true; }
+    } else {
+      Object.assign(p, { b: Math.max(0.1, +m.b || 10), tak: m.tak || 'platt', th: Math.max(0, +m.th || 0) });
+      if (typ === 'block') p.d = Math.max(0.1, +m.d || 8);
+      if (typ === 'cylinder') p.n = Math.round(+m.n || 0);
+    }
+    const v = { id, namn, golv, takfot: Math.max(0.05, +m.hojd || 3), takform: 'platt', taklutning: 0, nockriktning: null, roll: m.roll === 'omgivning' ? 'omgivning' : 'projekt', primitiv: p };
     if (typ === 'sfar') v.takfot = Math.min(p.b, Math.max(0.1, +m.hojd || p.b));
+    if (m.slag === 'pelare') { v.slag = 'pelare'; v.huvudbyggnad = false; }
     return uppdatera(v);
   }
   /**

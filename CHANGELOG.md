@@ -3,6 +3,45 @@
 Versionsnumret står i `js/version.js` och visas i felrapporten och i
 platsanalysbladet. En kortare version av listan finns under Ändringar på `om.html`.
 
+## 0.17.5 – 2026-12-01
+
+Resten av Skissa i 3D, första delen: samma palett och smartmeny i 2D och 3D (HF, HG), mur, polygon, skiva och pelare,
+Vrid i tre klick och hus utan laserhöjd. Ägaren 1 december: funktionerna och utseendet ska vara gemensamma i 2D och 3D.
+Dessutom svaren på ägarens test av 0.17.4 samma dag (GÅ, GÖ, HA och HB godkända; GÄ och tre övriga synpunkter).
+
+- **Sol på fasaderna (GÄ)**: bitar av linjen där kropparna möts som skyms av en kropp ritas inte längre (en stråle mot
+  betraktaren från varje bit på 0,25 m). Förut syntes en bit strax bakom den högre kroppens hörn.
+- **Terrängen som IFC**: markmodellen som en triangelyta (`IfcGeographicElement`, TERRAIN) i `topo/` (lokal och
+  SWEREF), och i den samlade IFC:n i roten. Stora utsnitt glesas ut till högst 150 000 punkter.
+- **Ersatta hus i byggnadernas IFC**: kroppar som ersätter Lantmäteriets hus ligger i `byggnader/*_byggnader_*.ifc`
+  med kroppens form, inte i skissens IFC.
+- **Mappen `terrang` i zip-filen heter `topo`.**
+
+- **Smartmenyn i 3D-vyn (HF)**: ett klick utan att dra på ett hörn, en pil eller en kropp ger samma meny som i Rita i
+  plan (`js/smartmeny.js`, gemensam). Hörnet: *Flytta* med `@dx;dy`, `längd<vinkel` eller `E;N` dit hörnet ska,
+  *Vrid* i grader kring hörnet, *Flytta härifrån* (kroppen följer pekaren tills du klickar målet; hörnen fäster) och
+  *Vrid kring hörnet*. Pilen: måttet och *Vrid, sidan som referens*. Kroppen: flytta och vrid kring mitten, *Vrid*,
+  *Kopiera*, *Spegla*, *Lås form*, *Lås placering* och *Ta bort*.
+- **Samma palett i planvyn (HG)**: Rita i plan har paletten *Ny kropp* med samma basformer och ikoner som 3D-vyn
+  (`js/palett.js`). Cylinder, N-hörn, sfär och pelare placeras med ett klick eller `E;N`; diametern och höjden står i
+  smartmenyn. Block och polygon är Rektangel och Polygon som förut.
+- **Mur, polygon och skiva**: ritas med punkter i både 3D-vyn och planvyn. Punkterna fäster mot hörn, parallellt och
+  vinkelrätt mot andra kanter (inom 1,7°) och i steg om 45° (Shift 15°, Alt fritt); en inskriven längd och Enter sätter
+  nästa punkt i pekarens riktning. Enter eller dubbelklick avslutar, Esc tar bort senaste punkten. Muren följer marken
+  och har tjocklek och överkant (följer marken eller rak) i panelen. Punkterna i mur, skiva och polygon är handtag i
+  3D-vyn.
+- **Pelare**: en egen objektstyp i paletten, en cylinder med 0,3 m diameter och 3 m höjd (`slag: 'pelare'`).
+- **Inga byggnader**: mur, skiva och pelare räknas inte i BYA (också situationsplanens), får inga fasader och slås inte
+  ihop med byggnaderna till ett skal (`Kropp.ejByggnad`).
+- **Vrid i tre klick**: verktyget *Vrid* (R) i 3D-vyn: vridpunkt, referens och mål, som Rotera i planvyn. 45° i taget,
+  Shift 15°, Alt fritt, eller en inskriven vinkel och Enter.
+- **Hus utan laserhöjd**: fotavtrycken på marken går att klicka på i 3D-vyn, och *Ersätt* ger en kropp med 3 m
+  vägghöjd och platt tak att ändra för hand. Takvalen döljs för sådana hus.
+- **Text**: Skissa och instruktionerna säger att skissandet medvetet hålls enkelt: byggnadernas utsida, med få former;
+  mer detaljerade modeller ritas i ett CAD-program och läses in som IFC senare.
+- Kvar till en senare version: snäpp mot laserdatan, gavelspetsarna per hörn på innergården, handtagen för nockände,
+  halvvalm och gering, gården i situationsplanens skal, och att ändra de nya kropparna med hörnen i planvyn.
+
 ## 0.17.4 – 2026-12-01
 
 Rättelser efter ägarens test av 0.17.2 och 0.17.3 samma dag (GM, GP, GQ och GU godkända; GN, GO, GV, GW, GX och sex

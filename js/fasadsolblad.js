@@ -421,10 +421,36 @@
       if (vol.length > 1 && V3.skarningar && V3.synligaKanter) {
         let sk = [];
         try { sk = V3.synligaKanter(V3.skarningar(vu), vu); } catch (e) { sk = []; }
+        // en bit som skyms av en kropp (bakom den höga kroppen) ritas inte (0.17.5, GÄ): förut syntes en bit strax
+        // bakom hörnet, eftersom den lades 0,8 framför ytorna intill. En stråle mot betraktaren från bitens mitt.
+        const tri = [];
+        for (const v of vu) {
+          let m = null;
+          try { m = V3.harledd(v).mesh; } catch (e) { m = null; }
+          if (!m) continue;
+          for (let i = 0; i + 2 < m.index.length; i += 3) tri.push([m.index[i], m.index[i + 1], m.index[i + 2]].map(k => [m.pos[k * 3], m.pos[k * 3 + 1], m.pos[k * 3 + 2]]));
+        }
+        const skyms = p => {
+          const o = p.map((c, i) => c + motOss[i] * 0.05);
+          for (const [A, B, C] of tri) {
+            const e1 = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], e2 = [C[0] - A[0], C[1] - A[1], C[2] - A[2]];
+            const h = [motOss[1] * e2[2] - motOss[2] * e2[1], motOss[2] * e2[0] - motOss[0] * e2[2], motOss[0] * e2[1] - motOss[1] * e2[0]];
+            const det = e1[0] * h[0] + e1[1] * h[1] + e1[2] * h[2];
+            if (Math.abs(det) < 1e-12) continue;
+            const f = 1 / det, sv = [o[0] - A[0], o[1] - A[1], o[2] - A[2]], u = f * (sv[0] * h[0] + sv[1] * h[1] + sv[2] * h[2]);
+            if (u < -1e-9 || u > 1 + 1e-9) continue;
+            const q = [sv[1] * e1[2] - sv[2] * e1[1], sv[2] * e1[0] - sv[0] * e1[2], sv[0] * e1[1] - sv[1] * e1[0]];
+            const w = f * (motOss[0] * q[0] + motOss[1] * q[1] + motOss[2] * q[2]);
+            if (w < -1e-9 || u + w > 1 + 1e-9) continue;
+            if (f * (e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) > 1e-6) return true;
+          }
+          return false;
+        };
         for (const [a, b] of sk) {
-          const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])));
+          const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 0.25));
           for (let j = 0; j < n; j++) {
             const p0 = a.map((c, i) => c + (b[i] - c) * j / n), p1 = a.map((c, i) => c + (b[i] - c) * (j + 1) / n);
+            if (skyms(p0.map((c, i) => (c + p1[i]) / 2))) continue;
             streck.push({ typ: 'kontur', a: p0, b: p1, djup: Math.min(djup(...p0), djup(...p1)) - 0.8 });
           }
         }

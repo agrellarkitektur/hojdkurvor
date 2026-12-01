@@ -7,7 +7,7 @@ går att hänvisa till. Nya punkter får nästa lediga nummer och läggs i
 den version där de ska byggas. En punkt som är klar stryks och nämns i
 CHANGELOG.md; numret används inte igen.
 
-Senast använda nummer: **HG**.
+Senast använda nummer: **HQ**.
 
 ## Inkorg
 
@@ -20,31 +20,47 @@ Det som kan ge fel underlag eller filer, och det som nästa version bygger vidar
 bekvämlighet och kan vänta tills tjänsten har använts mer; det står under *Bra att testa vid tillfälle*. En punkt
 kan flyttas mellan rubrikerna när det visar sig att den behövs (eller inte).
 
-### 0.17.4
+### 0.17.5
 
-Svaren på testet 1 december av 0.17.2 och 0.17.3 (GM, GP, GQ och GU godkända). Synpunkterna står ordagrant under
-*Inarbetat ur inkorgen*. WebKit, AutoCAD, Archicad och Revit saknas i testmiljön; IFC-filerna är validerade med
-IfcOpenShell och DXF:erna lästa med ezdxf.
+Resten av Skissa i 3D, första delen (byggd 1 december utan ägarens svar på GÅ–HE, som inte kom med i beställningen).
+WebKit och en riktig mus med mitthjulet saknas i testmiljön.
 
-- **GÅ** Träden som IFC (efter GV): läs in `trad/*_trad_lokal.ifc` (eller den samlade IFC:n) i Archicad. Har träden
-  samma modeller som i 3D-vyn (gran, tall, lövträd, björk) i rätt höjd och storlek, med färg på stam och krona, och
-  står de fortfarande rätt? Blir filen hanterbar med många träd?
-- **GÄ** Sol på fasaderna (efter GN): rita en hög och en lägre kropp som går in i varandra och skapa. Har taket och
-  väggarna kontur mot luften också på bortsidan, och syns linjen där den lägre kroppens tak möter den högres vägg?
-  Saknas eller finns det linjer som inte borde vara där?
-- **GÖ** Ersatta hus och sammansatta byggnader (efter GO): ersätt ett hus och rita en byggnad av två kroppar med
-  olika höjd, och skapa platsanalysen och Skriv ut i skala. Ritas det ersatta huset grått som de andra husen, och
-  byggnaden som ett skal utan linjen mellan kropparna?
-- **HA** Skissen som IFC och den samlade IFC:n (övrigt 6): läs in `skiss/*_volymer_lokal.ifc` och
-  `*_samlad_lokal.ifc` i Archicad. Kommer kropparna med i rätt form (tak, gårdar, sfär) och på rätt ställe, med
-  status, golv och höjd i egenskaperna? Hamnar husen, skissen och träden rätt mot varandra i den samlade filen?
-- **HB** Utanför utsnittet (övrigt 5): ha en gammal kropp eller ett eget träd långt bort och skapa. Kommer en
-  varning, och visar Zooma allt i Archicad eller AutoCAD bara projektet?
+- **HH** Smartmenyn i 3D-vyn (HF): klicka utan att dra på ett hörn, en pil och en kropp i Skissa. Kommer samma meny
+  som i planvyn? Skriv `@2;0`, `5<90` och en koordinat `E;N` under *Flytta* och en vinkel under *Vrid*. Prova *Flytta
+  härifrån* (kroppen följer pekaren tills du klickar; hörnen fäster).
+- **HI** Paletten i planvyn (HG): är *Ny kropp* i Rita i plan samma som i 3D-vyn? Placera en sfär, en cylinder och en
+  pelare med ett klick, och ändra diametern i smartmenyn. Syns de rätt i 3D-vyn och på situationsplanen?
+- **HJ** Mur, polygon och skiva: rita en mur med några klick, en inskriven längd och Enter, i både 3D-vyn och planvyn.
+  Fäster punkterna parallellt och vinkelrätt mot husen? Följer muren marken, och går det att ändra tjocklek och
+  överkant och dra i punkterna? Kommer mur och skiva rätt i DXF, IFC och skuggorna?
+- **HK** Vrid i tre klick: välj en kropp, tryck R (eller *Vrid*) och klicka vridpunkt, referens och mål. Fäster
+  vinkeln i 45° (Shift 15°)? Står vridpunkten still?
+- **HL** Hus utan laserhöjd: klicka på ett fotavtryck utan höjd i 3D-vyn (Skissa) och välj *Ersätt*. Blir det en kropp
+  med 3 m vägghöjd på rätt ställe?
+
+### 0.17.5, efter testet av 0.17.4
+
+Ägarens svar 1 december på 0.17.4 (GÅ, GÖ, HA och HB godkända) kom medan 0.17.5 byggdes och är inarbetade i samma
+version.
+
+- **HO** Sol på fasaderna (efter GÄ): samma scen som i GÄ. Är det lilla strecket vid hörnet borta, och finns linjen
+  där det lägre taket möter den högre väggen kvar där den syns?
+- **HP** Terrängen som IFC: läs in `topo/*_terrang_lokal.ifc` (och den samlade IFC:n) i Archicad. Kommer marken som en
+  yta på rätt höjd och plats, under husen och träden? Går filen att hantera? Stora utsnitt glesas ut (punktavståndet
+  står i info-filen).
+- **HQ** Ersatta hus: ersätt ett hus och skapa. Ligger kroppen i `byggnader/*_byggnader_lokal.ifc` och inte längre i
+  `skiss/`? Mappen `terrang` heter nu `topo`.
 
 ## Bra att testa vid tillfälle
 
 Bekvämlighet, utseende, mobilen och sådant som inte ger fel underlag. Grupperat efter den version där
 testbehovet uppstod.
+
+### 0.17.5
+
+- **HM** Pelaren: räknas den inte i BYA, och står den kvar som egen kropp under ett skärmtak (inte ihopslagen med
+  taket på situationsplanen)? Önskas en fylld symbol på situationsplanen?
+- **HN** Texten om att skissandet hålls enkelt (panelen i Skissa och instruktionerna): är den rätt formulerad?
 
 ### 0.17.4
 
@@ -173,6 +189,16 @@ bara det enklare flödet (markera, skicka till datorn, beställ), inte 3D-vyn.
 ## Inarbetat ur inkorgen
 
 Det som lämnades i inkorgen och byggdes direkt, så som det lämnades. Testas under *Att testa*.
+
+### 1 december 2026 → 0.17.5 (testet av 0.17.4)
+
+GÅ, GÖ, HA och HB godkända och strukna. Svaren kom efter att 0.17.5 hade börjat byggas och är inarbetade i den.
+
+- GÄ: Fortfarande ett liiiiitet streck kvar som borde vara dolt. Se bifogat. I stort sett ok! *Bitar av linjen där
+  kropparna möts som skyms av en kropp ritas inte (0.17.5). Testas som HO.*
+- byt namn på mappen terrang i zipfilen till topo *Gjort (0.17.5).*
+- Byggnader som är "ersatta befintliga" borde inte ligga med i skiss-ifc:n utan byggnader-ifc:n. *Gjort (0.17.5), HQ.*
+- Kan man få topografin som ifc också? *Ja: `topo/*_terrang_*.ifc` och i den samlade IFC:n (0.17.5), HP.*
 
 ### 1 december 2026 → 0.17.4 (testet av 0.17.2 och 0.17.3)
 
@@ -390,7 +416,8 @@ Grupperat efter den version där de är planerade.
 - Strukna: egna takfotslinjer (AB) och urtag (AF), eftersom skissandet i Höjdkurvor medvetet hålls enkelt; den som
   behöver mer detaljerade modeller importerar IFC (EB) eller ritar i cad-apa. Det ska stå i appen (0.17.5). Också
   strukna: OBJ/glTF (AC), rätta vägytor för hand, val av flygår för ortofotot, och de avvaktade solkarta, OBJ/GeoTIFF,
-  IFC för terrängen och skissen och exempelprojekt. Schakt och fyll följer med geologin.
+  IFC för terrängen och skissen (båda byggda ändå: skissen i 0.17.4, terrängen i 0.17.5 på ägarens fråga) och
+  exempelprojekt. Schakt och fyll följer med geologin.
 - Behålls utan version: AQ (xref). Avvaktar: AP (Lantmäteriet), ED steg 2 (ägarens test av GV).
 - Ja: ortofoto i platsanalysbladets kartor och IfcMapConversion i IFC-filerna (båda i 0.17.6), höjd för hus utan
   laserhöjd med Ersätt (0.17.5).
@@ -442,6 +469,11 @@ analyserna ur meshen. Kvar, i förslagens ordning:
 - En kort text i Skissa (och i instruktionerna) om att skissandet i Höjdkurvor medvetet hålls enkelt: byggnadernas
   utsida, få former. Mer detaljerade modeller importeras som IFC (EB, 0.20.0) eller ritas i cad-apa. Ersätter AB och AF.
 - CT–CV: valet per projekt och per byggnad mellan standardhus och användarskapade, när biblioteket finns (0.17.7).
+
+Byggt i 0.17.5 (testas som HH–HN): HF, HG, mur, polygon och skiva att rita i 3D och plan, pelare/stolpe som egen
+objektstyp, Vrid i tre klick, höjd för hus utan laserhöjd med Ersätt och texten om att skissandet hålls enkelt. Kvar:
+snäpp mot laserdatan och Ersätt ur ytmodellen, gavelspetsarna och de andra handtagen, gården i situationsplanens skal,
+de nya kropparna att ändra med hörnen i planvyn, och CT–CV (med biblioteket).
 
 - **HF** (testet 1 december) Flytta numeriskt också i 3D, med samma smartmeny som i planvyn när man klickar på ett hörn
   eller en sida. Generellt ska funktionerna och utseendet vara gemensamma i 2D och 3D.

@@ -148,7 +148,12 @@ with sync_playwright() as p:
     print('   0.17.4: skissens IFC', skissifc, '| samlad IFC', samlad)
     assert skissifc and samlad
     sam = z.read(samlad[0]).decode('latin-1')
-    assert sam.count('IFCGEOGRAPHICELEMENT(') == n_ifc and 'Hojdkurvor_Skiss' in sam and 'Hojdkurvor_Byggnad' in sam
+    # från 0.17.5 också terrängen (ett IfcGeographicElement till), och den ligger i topo/
+    assert sam.count('IFCGEOGRAPHICELEMENT(') == n_ifc + 1 and '.TERRAIN.' in sam and 'Hojdkurvor_Skiss' in sam and 'Hojdkurvor_Byggnad' in sam
+    topo = [x for x in namn if x.startswith('topo/') and x.endswith('_terrang_lokal.ifc')]
+    print('   0.17.5: terrängens IFC', topo, '| mappen terrang/:', [x for x in namn if x.startswith('terrang/')][:2])
+    assert topo and not any(x.startswith('terrang/') for x in namn)
+    open(f'{UT}/e0175_terrang_lokal.ifc', 'wb').write(z.read(topo[0]))
     open(f'{UT}/e0174_samlad_lokal.ifc', 'wb').write(z.read(samlad[0]))
     open(f'{UT}/e0174_volymer_lokal.ifc', 'wb').write(z.read(skissifc[0]))
     soltext = subprocess.run(['pdftotext', f'{UT}/e0173_soldiagram_7,5m.pdf', '-'], capture_output=True, text=True).stdout
