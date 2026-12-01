@@ -38,4 +38,30 @@ const ext = rader.indexOf('$EXTMIN');
 assert.strictEqual(Number(rader[ext + 2]), 900);
 assert.strictEqual(Number(rader[rader.indexOf('$EXTMAX') + 4]), 2100);
 if (process.env.DXF_UT) fs.writeFileSync(path.join(process.env.DXF_UT, 'samlad.dxf'), s);
+
+// Block med attribut (0.17.3, EA): BLOCKS-sektionen, INSERT med ATTRIB, och att sammanfoga tar med blocken en gång
+{
+  globalThis.Trad3D = require('../js/trad3d.js');
+  globalThis.Tradsymbol = require('../js/tradsymbol.js');
+  globalThis.Dxf = Dxf;
+  const Analys = require('../js/analys.js');
+  const trad = [{ x: 1010, y: 2010, zMark: 100, hojd: 12, krona: 6, art: 'lov' }, { x: 1030, y: 2020, zMark: 101, hojd: 20, krona: 5 },
+    { x: 1050, y: 2030, zMark: 102, hojd: 8, krona: 7, art: 'bjork' }];
+  const t = Analys.dxfTrad(trad, r, 0, 0, 0, 'art');
+  const tr = t.split('\r\n');
+  const n = typ => tr.filter((q, i) => q === typ && tr[i - 1] === '0').length;
+  assert.strictEqual(n('INSERT'), 3, 'ett block per träd');
+  assert.strictEqual(n('ATTRIB'), 15, 'fem attribut per träd');
+  assert.strictEqual(n('BLOCK'), 3, 'tre symboler');
+  assert.ok(t.includes('TRAD_BARR') && t.includes('TRAD_LOV'), 'granen (gissad ur formen) får barrsymbolen');
+  assert.ok(t.includes('bj\\U+00F6rk'), 'arten som attribut');
+  const ring = Analys.dxfTrad(trad, r, 0, 0, 0, 'ring');
+  assert.strictEqual(ring.split('\r\n').filter(q => q === 'TRAD_RING').length, 2 + 3, 'blocket (namnet två gånger) och tre insättningar');
+  const s2 = Dxf.sammanfoga([a, t, ring]);
+  const r2 = s2.split('\r\n');
+  assert.strictEqual(r2.filter((q, i) => q === 'BLOCK' && r2[i - 1] === '0').length, 3, 'blocken en gång i den samlade');
+  assert.strictEqual(r2.filter((q, i) => q === 'INSERT' && r2[i - 1] === '0').length, 6);
+  assert.ok(Analys.csvTrad(trad, 0, 0, 0).split('\r\n')[2].endsWith(';gran (gissad)'), 'CSV:n har arten');
+  if (process.env.DXF_UT) { fs.writeFileSync(path.join(process.env.DXF_UT, 'trad.dxf'), t); fs.writeFileSync(path.join(process.env.DXF_UT, 'samlad_block.dxf'), s2); }
+}
 console.log('dxf: ok');

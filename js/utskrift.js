@@ -326,10 +326,18 @@
     // träd
     if (g.trad) {
       doc.setDrawColor(...F.trad); doc.setFillColor(...F.trad); doc.setLineWidth(0.12);
+      // med den valda symbolen (0.17.3, DZ), minst 0,4 mm i radie
+      const TS = typeof Tradsymbol !== 'undefined' ? Tradsymbol : null;
       for (const t of g.trad) {
-        const [x, y] = P(t.x, t.y);
-        doc.circle(x, y, Math.max(0.4, t.krona / 2 * k), 'S');
-        doc.circle(x, y, 0.25, 'F');
+        const [x, y] = P(t.x, t.y), rs = Math.max(0.4, t.krona / 2 * k);
+        if (!TS) { doc.circle(x, y, rs, 'S'); doc.circle(x, y, 0.25, 'F'); continue; }
+        for (const e of TS.plan(TS.symbolFor(t, g.tradsymbol))) {
+          if (e.typ === 'cirkel') { doc.circle(x + e.x * rs, y - e.y * rs, Math.max(0.12, e.r * rs), e.r < 0.5 ? 'F' : 'S'); continue; }
+          const p = e.pts.map(q => [x + q[0] * rs, y - q[1] * rs]);
+          doc.moveTo(p[0][0], p[0][1]); for (let i = 1; i < p.length; i++) doc.lineTo(p[i][0], p[i][1]);
+          if (e.sluten) doc.close();
+          doc.stroke();
+        }
       }
     }
     // stompunkter
@@ -448,7 +456,18 @@
     if (g.skyfall) rader.push([(x, y) => { doc.setFillColor(127, 178, 224); doc.rect(x, y - 1.1, 3.2, 2.2, 'F'); doc.setDrawColor(31, 111, 178); doc.setLineWidth(0.35); doc.line(x + 4, y, x + 7, y); }, 'Lågpunkt och flödesväg']);
     if (g.hojdpunkter) rader.push([(x, y) => { doc.setFillColor(...F.annot); doc.circle(x + 3.5, y, 0.45, 'F'); }, 'Höjdpunkt']);
     if (g.volymer) rader.push([(x, y) => { doc.setDrawColor(...F.annot); doc.setLineWidth(0.35); doc.rect(x, y - 1.1, 7, 2.2, 'S'); }, 'Skissad volym']);
-    if (g.trad) rader.push([(x, y) => { doc.setDrawColor(...F.trad); doc.setLineWidth(0.12); doc.circle(x + 3.5, y, 1.1, 'S'); }, 'Träd (krona)']);
+    if (g.trad) rader.push([(x, y) => {
+      doc.setDrawColor(...F.trad); doc.setLineWidth(0.12);
+      const TS = typeof Tradsymbol !== 'undefined' ? Tradsymbol : null;
+      if (!TS) { doc.circle(x + 3.5, y, 1.1, 'S'); return; }
+      const syms = [...new Set(g.trad.map(t => TS.symbolFor(t, g.tradsymbol)))].slice(0, 2);
+      syms.forEach((sym, i) => TS.plan(sym).forEach(e => {
+        const cx = x + (syms.length > 1 ? 2 + i * 3 : 3.5);
+        if (e.typ === 'cirkel') { doc.circle(cx + e.x * 1.1, y - e.y * 1.1, Math.max(0.1, e.r * 1.1), e.r < 0.5 ? 'F' : 'S'); return; }
+        const p = e.pts.map(q => [cx + q[0] * 1.1, y - q[1] * 1.1]);
+        doc.moveTo(p[0][0], p[0][1]); p.slice(1).forEach(q => doc.lineTo(q[0], q[1])); if (e.sluten) doc.close(); doc.stroke();
+      }));
+    }, 'Träd (krona)']);
     if (g.stompunkter) rader.push([(x, y) => { doc.setDrawColor(...F.sp); doc.setFillColor(255, 255, 255); doc.setLineWidth(0.3); doc.circle(x + 3.5, y, 0.9, 'FD'); }, 'Stompunkt']);
     if (g.vagar && g.vagar.linjer.some(l => l.lager !== 'VAG_GANG_CYKEL')) rader.push([(x, y) => { doc.setDrawColor(...F.vag); doc.setLineWidth(0.4); doc.line(x, y, x + 7, y); }, 'Väg, mittlinje (OSM)']);
     if (g.vagar && g.vagar.linjer.some(l => l.lager === 'VAG_GANG_CYKEL')) rader.push([(x, y) => { doc.setDrawColor(...F.vag); doc.setLineWidth(VAGSTIL.VAG_GANG_CYKEL.b); doc.setLineDashPattern(VAGSTIL.VAG_GANG_CYKEL.streck || [], 0); doc.line(x, y, x + 7, y); doc.setLineDashPattern([], 0); }, 'Gång- och cykelväg (OSM)']);

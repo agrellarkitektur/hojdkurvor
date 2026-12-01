@@ -1692,18 +1692,37 @@
   if (extraInst.skuggdatum) document.querySelectorAll('input[name=skuggdatum]').forEach(c => { c.checked = extraInst.skuggdatum.includes(c.value); });
   if (extraInst.skuggtider) $('skuggtider').value = extraInst.skuggtider;
   if (extraInst.ogonhojd) $('ogonhojd').value = extraInst.ogonhojd;
+  if (extraInst.solHojder) $('sol-hojder').value = extraInst.solHojder;
   const satValj = (id, v) => { if (v && [...$(id).options].some(o => o.value === v)) $(id).value = v; };
   satValj('fasadsol-period', extraInst.fasadsolPeriod); satValj('fasadsol-tid', extraInst.fasadsolTid);
+  satValj('tradsymbol', extraInst.tradsymbol);
   const sparaExtra = () => {
     lager.spara('localStorage', 'terrang-analys', {
       skuggdatum: [...document.querySelectorAll('input[name=skuggdatum]:checked')].map(c => c.value),
-      skuggtider: $('skuggtider').value, ogonhojd: $('ogonhojd').value,
-      fasadsolPeriod: $('fasadsol-period').value, fasadsolTid: $('fasadsol-tid').value,
+      skuggtider: $('skuggtider').value, ogonhojd: $('ogonhojd').value, solHojder: $('sol-hojder').value,
+      fasadsolPeriod: $('fasadsol-period').value, fasadsolTid: $('fasadsol-tid').value, tradsymbol: $('tradsymbol').value,
     });
     nollstallResultat();
   };
   document.querySelectorAll('input[name=skuggdatum]').forEach(c => c.addEventListener('change', sparaExtra));
-  ['skuggtider', 'ogonhojd', 'fasadsol-period', 'fasadsol-tid'].forEach(id => $(id).addEventListener('change', sparaExtra));
+  ['skuggtider', 'ogonhojd', 'sol-hojder', 'fasadsol-period', 'fasadsol-tid', 'tradsymbol'].forEach(id => $(id).addEventListener('change', sparaExtra));
+  /** Trädsymbolen i exporterna (0.17.3, DZ): 'art', 'lov', 'barr' eller 'ring'. */
+  const tradsymbol = () => Tradsymbol.giltigt($('tradsymbol').value);
+  /**
+   * Fler höjder för soldiagrammet (0.17.3, DY): "7,5; +112,4" → [{ hojd: 7.5 }, { plus: 112.4 }]. Höjd över mark,
+   * eller plushöjd i RH 2000 med + först. Högst fem; det som inte går att läsa ger fel.
+   */
+  function lasSolHojder(s) {
+    const ut = [];
+    for (const del of String(s || '').split(/[;\n]+/).map(x => x.trim()).filter(Boolean)) {
+      const m = del.replace(/\s+/g, '').replace(',', '.').match(/^(\+)?(\d+(?:\.\d+)?)m?$/);
+      if (!m) throw new Error(`"${del}" är ingen höjd. Skriv till exempel 7,5 eller +112,4.`);
+      const v = Number(m[2]);
+      if (m[1]) ut.push({ plus: v }); else if (v < 200) ut.push({ hojd: v }); else throw new Error(`${del} m över mark är för högt. En plushöjd skrivs med + först.`);
+    }
+    if (ut.length > 5) throw new Error('högst fem extra höjder går.');
+    return ut;
+  }
   $('hor-tomt').addEventListener('change', nollstallResultat);
 
   /** Klockslag "9, 12, 13.30" → [[9,0],[12,0],[13,30]] */
@@ -2106,9 +2125,20 @@
           // egna träd (ritade eller flyttade i planvyn) får markhöjden ur markmodellen (0.16.7, EZ)
           for (const t of trad.concat(dolda)) if (t.zMark == null) { const z = Analys.nod(y, y.dtm, t.x, t.y); if (z === z) t.zMark = z; }
           senaste.tradAlla = tradHittade; senaste.trad = trad; tradDolda = dolda;
-          filer[`trad/${namn}_trad_lokal.dxf`] = Analys.dxfTrad(trad, r, X0, Y0, Z0);
-          filer[`trad/${namn}_trad_sweref.dxf`] = Analys.dxfTrad(trad, r, 0, 0, 0);
+          const sym = tradsymbol(); kor.tradsymbol = sym;
+          filer[`trad/${namn}_trad_lokal.dxf`] = Analys.dxfTrad(trad, r, X0, Y0, Z0, sym);
+          filer[`trad/${namn}_trad_sweref.dxf`] = Analys.dxfTrad(trad, r, 0, 0, 0, sym);
           filer[`trad/${namn}_trad.csv`] = Analys.csvTrad(trad, X0, Y0, Z0);
+          // ett IFC-objekt per träd med ursprunget i stammen vid marken (0.17.3, ED steg 1)
+          let tradIfc = 0;
+          if (trad.length) {
+            const ifcOpt = { projekt: projekt || namn, projektId: state.projektId || namn, systemNamn: T.zon(epsg).namn,
+              kalla: `Höjdkurvor ${window.HOJDKURVOR ? window.HOJDKURVOR.version : ''}`.trim(), laserDatum: kor.laserDatum };
+            const il = Ifc.trad(trad, Object.assign({ dx: X0, dy: Y0, dz: Z0, lokal: true, filnamn: `${namn}_trad_lokal.ifc` }, ifcOpt));
+            filer[`trad/${namn}_trad_lokal.ifc`] = il.text;
+            filer[`trad/${namn}_trad_sweref.ifc`] = Ifc.trad(trad, Object.assign({ lokal: false, filnamn: `${namn}_trad_sweref.ifc` }, ifcOpt)).text;
+            tradIfc = il.antal;
+          }
           extraInfo.push('', 'TRÄD',
             `  ${trad.length} träd med höjd minst 3 m, hittade som toppar i höjd över mark (laserdata ${kor.laserDatum}).`,
             '  Toppar utan markträffar under kronan räknas som tak och är borttagna. I tät skog hittas inte alla träd.',
@@ -2118,8 +2148,13 @@
                 : `  Ingen topp låg på eller högst ${fmt(TRAD_VID_HUS, 1)} m från en byggnad.`)
               : '  Kryssa i Befintliga byggnader för att också ta bort toppar som ligger på eller precis vid en byggnad.',
             ...(dolda.length || trad.some(t => t.andrat) ? [`  Ändrade i 3D-vyn: ${dolda.length} dolda, ${trad.filter(t => t.andrat).length} med egen höjd, krona eller art. De dolda är inte med i filerna eller skuggorna.`] : []),
-            '  DXF-lager: TRAD_KRONA (cirkel på toppens höjd), TRAD_STAM (punkt på marken), TRAD_TEXT (höjd).',
-            '  CSV: id;x;y;x_lokal;y_lokal;markhojd;tradhojd_m;topphojd;kronbredd_m (höjder minus Z0).');
+            `  DXF: ett block per träd på lagret TRAD_KRONA (${Tradsymbol.VAL.find(v => v[0] === sym)[1].toLowerCase()}), insatt i stammen på marken och skalat efter kronan,`,
+            '  med attributen HOJD, KRONA, ART, TOPP och MARK (dolda). Blocken heter TRAD_LOV, TRAD_BARR och TRAD_RING och har radien 1,',
+            '  så att de kan bytas mot egna block. TRAD_STAM: punkt på marken. TRAD_TEXT: höjden.',
+            `  IFC (IFC4): ${tradIfc} träd som egna objekt (IfcGeographicElement) med stam och krona, ursprunget i stammen vid marken och`,
+            '  höjd, krona och art i egenskaperna Hojdkurvor_Trad. Läses in i Revit och Archicad; CSV:n kan användas för att placera egna',
+            '  objekt (till exempel Enscape-proxies) på punkterna. _lokal och _sweref som för DXF-filerna.',
+            '  CSV: id;x;y;x_lokal;y_lokal;markhojd;tradhojd_m;topphojd;kronbredd_m;art (höjder minus Z0; art utan val är gissad ur formen).');
           sammanExtra.push(['Träd', `${fmt(trad.length)} st`]);
           visaTradKarta(trad, tt);
         }
@@ -3452,7 +3487,7 @@
           marktacke: syns('marktacke') ? s.marktacke : null, marktackeFarg: MFARG,
           hom: syns('hom') ? s.hom : null,
           skuggor: sk ? { konturer: sk.konturer, etikett: `${KORT_DATUM[sk.k]} kl ${sk.etikett}` } : null,
-          trad: syns('trad') ? s.trad : null, stompunkter: syns('stompunkter') ? s.stompunkter : null, dz: s.Z0 || 0,
+          trad: syns('trad') ? s.trad : null, tradsymbol: tradsymbol(), stompunkter: syns('stompunkter') ? s.stompunkter : null, dz: s.Z0 || 0,
           vagar: vagarTillUtskrift(s.vagar, syns),
           lutning: syns('lutning') && s.lutning ? s.lutning.bild : null, skyfall: syns('skyfall') ? s.skyfall : null,
           hojdpunkter: syns('hojdpunkter') ? s.hojdpunkter : null, volymer: synlig('volymer') && s.volymer && s.volymer.length ? s.volymer : null,
@@ -3829,7 +3864,7 @@
     const u = und.underlag || {};
     const data = {
       volymer: d.volymer, granser: und.granser, ytor: und.ytor, visa: d.visa, ledare: d.ledare || [],
-      underlag: { kurvor: u.kurvor, trad: d.trad || u.trad, vagar: u.vagar, skydd: u.skydd },
+      underlag: { kurvor: u.kurvor, trad: d.trad || u.trad, vagar: u.vagar, skydd: u.skydd, tradsymbol: tradsymbol() },
       kallor: [d.visa.vagar && u.vagar ? 'Vägar © OpenStreetMap-bidragsgivare (ODbL).' : '',
         d.visa.skydd && u.skydd ? `Skydd: ${(u.skydd.natur || []).some(o => o.kalla === 'osm') ? 'Naturvårdsverket och OpenStreetMap' : 'Naturvårdsverket'}, Riksantikvarieämbetet; strandskyddet är en indikation${u.skydd.strand && u.skydd.strand.kalla ? ` (vatten: ${u.skydd.strand.kalla})` : ''}.` : '',
         d.visa.kurvor && u.kurvor ? 'Höjdkurvor ur Lantmäteriets markhöjdmodell.' : ''].filter(Boolean).join(' ') || null,
@@ -4050,6 +4085,7 @@
         skuggdatum: [...document.querySelectorAll('input[name=skuggdatum]:checked')].map(c => c.value),
         skuggtider: $('skuggtider').value, ogonhojd: $('ogonhojd').value, horisontTom: $('hor-tomt').checked,
         fasadsolPeriod: $('fasadsol-period').value, fasadsolTid: $('fasadsol-tid').value,
+        solHojder: $('sol-hojder').value, tradsymbol: $('tradsymbol').value,
       },
       utskrift: lager.las('localStorage', 'terrang-utskrift') || {},
       dolda3d: lager.las('sessionStorage', 'terrang-3d-dolda') || [],
@@ -4079,6 +4115,8 @@
       if (a.ogonhojd != null) $('ogonhojd').value = a.ogonhojd;
       if (a.horisontTom != null) $('hor-tomt').checked = !!a.horisontTom;
       satValj('fasadsol-period', a.fasadsolPeriod); satValj('fasadsol-tid', a.fasadsolTid);
+      if (a.solHojder != null) $('sol-hojder').value = String(a.solHojder).slice(0, 80);
+      satValj('tradsymbol', a.tradsymbol);
       sparaExtra();
     }
     if (v.utskrift && Object.keys(v.utskrift).length) {

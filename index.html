@@ -293,7 +293,14 @@
             </div>
             <div class="tillval">
               <label class="kryss"><input type="checkbox" name="tillval" value="trad"> Träd</label>
-              <p class="hjalp">Enskilda träd med höjd och kronbredd, som DXF med kronan som cirkel och som CSV. Tak sorteras bort, och med befintliga byggnader ikryssade även toppar som ligger precis vid ett hus. I tät skog hittas inte alla träd.</p>
+              <p class="hjalp">Enskilda träd med höjd, kronbredd och art, som DXF med ett block per träd, som IFC med ett objekt per träd och som CSV. Tak sorteras bort, och med befintliga byggnader ikryssade även toppar som ligger precis vid ett hus. I tät skog hittas inte alla träd.</p>
+              <div class="underval">
+                <div class="falt-rad">
+                  <label for="tradsymbol">Symbol</label>
+                  <select id="tradsymbol"><option value="art">Efter art</option><option value="lov">Lövträd</option><option value="barr">Barrträd</option><option value="ring">Ring</option></select>
+                </div>
+                <p class="hjalp">Trädens symbol i DXF-filerna, utskrifterna, situationsplanen och sektionerna. Efter art ger lövträd och barrträd; arten väljs per träd i planvyn eller 3D-vyn, annars gissas den ur formen.</p>
+              </div>
             </div>
             <div class="tillval">
               <label class="kryss"><input type="checkbox" name="tillval" value="hom"> Höjd över mark</label>
@@ -340,7 +347,7 @@
           <details class="grupp" id="g-sektioner">
             <summary><span class="grupp-namn">SEKTIONER</span><span class="sammanf" id="sf-sektioner"></span></summary>
             <div class="tillval">
-              <p class="hjalp">Terrängsektioner: mark, träd och byggnader längs linjer som du ritar på kartan, som DXF. Ritade linjer kommer med när underlaget skapas. Håll in Shift eller slå på 90° på kartan för linjer längs koordinataxlarna. Klicka på en linje för att vända blickriktningen.</p>
+              <p class="hjalp">Sektioner längs linjer som du ritar på kartan, som DXF och PDF: marken, byggnaderna och skissen i snittet och i vy bakom det, och träden. Ritade linjer kommer med när underlaget skapas. Håll in Shift eller slå på 90° på kartan för linjer längs koordinataxlarna. Klicka på en linje för att vända blickriktningen. Siktdjupet är den streckade linjen; dra i den eller skriv in det i listan.</p>
               <div class="underval">
                 <button type="button" class="knapp liten" id="rita-sektion" aria-pressed="false">Rita sektionslinje</button>
                 <ul class="sektionslista" id="sektionslista"></ul>
@@ -389,6 +396,11 @@
                   <label for="ogonhojd">Höjd över mark, m</label>
                   <input id="ogonhojd" type="text" value="1,6" inputmode="decimal" spellcheck="false">
                 </div>
+                <div class="falt-rad">
+                  <label for="sol-hojder">Fler höjder, m</label>
+                  <input id="sol-hojder" type="text" value="" inputmode="decimal" spellcheck="false" placeholder="t.ex. 7,5; +112,4">
+                </div>
+                <p class="hjalp">Ett soldiagram till för varje höjd, till exempel en takterrass, i mappen soldiagram. Höjd över mark i punkten, eller plushöjd i RH 2000 med + först. Skilj med semikolon. Platsanalysen visar bara den första höjden.</p>
                 <label class="kryss"><input type="checkbox" id="hor-tomt"> Räkna med träd och byggnader inom utsnittet</label>
                 <button type="button" class="knapp liten" id="hor-valj" aria-pressed="false">Välj punkt på kartan</button>
                 <p class="hjalp" id="hor-punkt-text">Punkten är utsnittets mitt.</p>
@@ -591,6 +603,7 @@
   <script src="js/platsanalys.js?v=0.17.2"></script>
   <script src="js/geodata.js?v=0.17.2"></script>
   <script src="js/trad3d.js?v=0.17.2"></script>
+  <script src="js/tradsymbol.js?v=0.17.2"></script>
   <script src="js/objektval.js?v=0.17.2"></script>
   <script src="js/kroppgeo.js?v=0.17.2"></script>
   <script src="js/volym3d.js?v=0.17.2"></script>

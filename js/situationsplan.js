@@ -533,7 +533,8 @@
    * skala: 400 eller 500 (för texthöjder och avstånd).
    * Ger { linjer: [{ lager, pts, sluten, b (mm), streck, farg }], ytor: [{ lager, ringar, fyll }],
    *       texter: [{ lager, p, text, h (mm), vinkel (rad), ha, va, fet, mono, halo }], pilar: [{ lager, pts }],
-   *       cirklar: [{ lager, p, r (m), b }], koordlista: [{ nr, x, y }] }.
+   *       cirklar: [{ lager, p, r (m), b }], trad: [{ lager, p, s (radien, m), sym, b }] (0.17.3), koordlista: [{ nr, x, y }] }.
+   * underlag.tradsymbol (0.17.3): 'art', 'lov', 'barr' eller 'ring'.
    */
   function ritning(data, { skala = 400 } = {}) {
     const Kr = K(), mm = skala / 1000;
@@ -542,7 +543,7 @@
     const omg = (data.volymer || []).filter(v => v.fotavtryck && v.fotavtryck.length >= 3 && Kr.omgivning(v));
     const vol = (data.volymer || []).filter(v => v.fotavtryck && v.fotavtryck.length >= 3 && !Kr.omgivning(v));
     const enh = enheter(vol).sort((a, b) => ORDNING[a.status] - ORDNING[b.status]);
-    const R = { linjer: [], ytor: [], texter: [], pilar: [], cirklar: [], koordlista: [] };
+    const R = { linjer: [], ytor: [], texter: [], pilar: [], cirklar: [], trad: [], koordlista: [] };
     const linje = (lager, pts, b, o = {}) => R.linjer.push(Object.assign({ lager, pts, b }, o));
     const text = (lager, p, s, h, o = {}) => R.texter.push(Object.assign({ lager, p, text: String(s), h, vinkel: 0, ha: 'center', va: 'middle' }, o));
     // underlaget (0.16.1): höjdkurvor, vägar, skydd och träd under byggnaderna
@@ -856,11 +857,11 @@
         text('LAMNING', [l.x + 1.6 * mm, l.y], l.klass || 'Lämning', 1.7, { ha: 'left', halo: true, farg: 'lamning' });
       }
     }
+    // träden med den valda symbolen (0.17.3, DZ): block i DXF:en, linjer i PDF:en
+    const TS = g('Tradsymbol');
     if (visa.trad && u.trad) for (const t of u.trad) {
       if (t.dolt || !(t.krona > 0)) continue;
-      R.cirklar.push({ lager: 'TRAD', p: [t.x, t.y], r: t.krona / 2, b: 0.18, farg: 'trad' });
-      linje('TRAD', [[t.x - 0.5 * mm, t.y], [t.x + 0.5 * mm, t.y]], 0.13, { farg: 'trad' });
-      linje('TRAD', [[t.x, t.y - 0.5 * mm], [t.x, t.y + 0.5 * mm]], 0.13, { farg: 'trad' });
+      R.trad.push({ lager: 'TRAD', p: [t.x, t.y], s: t.krona / 2, sym: TS ? TS.symbolFor(t, u.tradsymbol) : 'ring', b: 0.18 });
     }
   }
   function lasbar(a) {
@@ -974,6 +975,14 @@
     for (const c of R.cirklar) {
       const [x, y] = P(c.p);
       doc.setDrawColor(...fargAv(c.farg)); doc.setLineWidth(c.b); doc.circle(x, y, c.r * k, 'S');
+    }
+    const TS = g('Tradsymbol');
+    if (TS) for (const t of R.trad) {
+      doc.setDrawColor(...FARG.trad); doc.setLineWidth(t.b);
+      for (const e of TS.plan(t.sym)) {
+        if (e.typ === 'cirkel') { const [x, y] = P([t.p[0] + e.x * t.s, t.p[1] + e.y * t.s]); doc.circle(x, y, Math.max(0.15, e.r * t.s * k), 'S'); continue; }
+        L(e.pts.map(q => [t.p[0] + q[0] * t.s, t.p[1] + q[1] * t.s]), !!e.sluten); doc.stroke();
+      }
     }
     for (const t of R.texter) if (UNDER.has(t.lager)) ritaText(t);
     // ytorna: hus och byggnader
@@ -1143,7 +1152,7 @@
       if (R.linjer.some(l => l.lager === lager)) finns.add(id);
     }
     if (R.ytor.some(y => y.fyll === 'vag')) finns.add('vag');
-    if (R.cirklar.some(c => c.lager === 'TRAD')) finns.add('trad');
+    if (R.trad.length) finns.add('trad');
     if (R.cirklar.some(c => c.lager === 'LAMNING')) finns.add('lamning');
     if (R.pilar.some(p => p.lager === 'ENTRE')) finns.add('entre');
     // nya byggnader och tillbyggnader har samma tecken (0.16.4, DF): en rad
@@ -1175,7 +1184,19 @@
       else if (id === 'skarmtak') { doc.setLineWidth(0.5); doc.rect(x, y - 1.3, 8, 2.6, 'S'); doc.setLineWidth(0.18); doc.line(x + 0.8, y + 1.0, x + 7.2, y - 1.0); }
       else if (id === 'kurva') { doc.setDrawColor(...FARG.kurva); doc.setLineWidth(0.2); doc.lines([[2, -1], [2, 1], [2, -0.6], [2, 0.4]], x, y); }
       else if (id === 'vag') { doc.setDrawColor(...FARG.vag); doc.setFillColor(...FARG.vagyta); doc.setLineWidth(0.18); doc.rect(x, y - 1.1, 8, 2.2, 'FD'); }
-      else if (id === 'trad') { doc.setDrawColor(...FARG.trad); doc.setLineWidth(0.18); doc.circle(x + 4, y, 1.3, 'S'); doc.line(x + 3.6, y, x + 4.4, y); doc.line(x + 4, y - 0.4, x + 4, y + 0.4); }
+      else if (id === 'trad') {
+        // de symboler som finns på ritningen, bredvid varandra (0.17.3)
+        doc.setDrawColor(...FARG.trad); doc.setLineWidth(0.18);
+        const TS = g('Tradsymbol'), syms = [...new Set(R.trad.map(t => t.sym))].slice(0, 3);
+        syms.forEach((sym, i) => {
+          const cx = x + 1.5 + i * 3.1;
+          for (const e of TS ? TS.plan(sym) : []) {
+            if (e.typ === 'cirkel') { doc.circle(cx + e.x * 1.3, y - e.y * 1.3, Math.max(0.1, e.r * 1.3), 'S'); continue; }
+            const p = e.pts.map(q => [cx + q[0] * 1.3, y - q[1] * 1.3]);
+            doc.moveTo(p[0][0], p[0][1]); p.slice(1).forEach(q => doc.lineTo(q[0], q[1])); if (e.sluten) doc.close(); doc.stroke();
+          }
+        });
+      }
       else if (id === 'strand') { doc.setDrawColor(...FARG.strand); doc.setLineWidth(0.3); doc.line(x, y - 0.6, x + 8, y - 0.6); doc.setLineDashPattern(STRECK.strand, 0); doc.line(x, y + 0.7, x + 8, y + 0.7); doc.setLineDashPattern([], 0); }
       else if (id === 'natur') { doc.setFillColor(...FARG.naturyta); doc.rect(x, y - 1.3, 8, 2.6, 'F'); doc.setDrawColor(...FARG.natur); doc.setLineWidth(0.3); doc.setLineDashPattern(STRECK.natur, 0); doc.line(x, y - 1.3, x + 8, y - 1.3); doc.setLineDashPattern([], 0); }
       else if (id === 'lamning') { doc.setDrawColor(...FARG.lamning); doc.setLineWidth(0.25); doc.circle(x + 4, y, 0.8, 'S'); }
@@ -1257,6 +1278,13 @@
     R.linjer.forEach(l => obj.push({ typ: 'pl', lager: NAMN[l.lager], pts: l.pts, sluten: !!l.sluten }));
     R.pilar.forEach(a => obj.push({ typ: 'pl', lager: NAMN[a.lager], pts: a.pts, sluten: true }));
     R.cirklar.forEach(c => obj.push({ typ: 'cirkel', lager: NAMN[c.lager], x: c.p[0], y: c.p[1], r: c.r }));
+    // träden som block (0.17.3, EA), samma namn som i trädfilerna
+    const TS = g('Tradsymbol') || require('./tradsymbol.js'), block = {};
+    R.trad.forEach(t => {
+      const bn = TS.BLOCK[t.sym];
+      if (!block[bn]) block[bn] = { objekt: TS.plan(t.sym) };
+      obj.push({ typ: 'insert', lager: NAMN[t.lager], block: bn, x: t.p[0], y: t.p[1], s: t.s });
+    });
     R.texter.forEach(t => obj.push({ typ: 'text', lager: NAMN[t.lager], x: t.p[0], y: t.p[1], h: t.h * mm * 0.75, text: t.text, vinkel: t.vinkel / RAD, centrerad: !t.ha || t.ha === 'center', just: t.ha }));
     // utbredningen med en slinga: med höjdkurvorna blir det hundratusentals punkter, och Math.min(...pts)
     // sprängde stacken (0.16.4, DF: filen blev 0 kB)
@@ -1298,7 +1326,7 @@
         rad(`${p.nr}   N ${fmt(p.y, 3)}   E ${fmt(p.x, 3)}`);
       });
     }
-    return D.skriv(LAGER, obj, { ext });
+    return D.skriv(LAGER, obj, { ext, block });
   }
 
   return { nivagranser, rundKropp, radieGeo, KRYSS_STD, entreGeo, entreText, kryssSteg, kryssLinjer, enheter, enhetFor, matt, satAnnot, visaDolda, sidaIKropp, etiketter, skraffering, klippLinje, utanforRutor, hornOrdning, numreradeHorn, ledarGeometri, sidanOmNock, ritning, mattAvst, mattHinder, nrPunkt, nrLinje, gransVinkelratt, ram, rutor, mitt, pdf, dxf, mattText, etikettText, FORMAT };

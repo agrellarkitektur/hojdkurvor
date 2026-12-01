@@ -135,4 +135,21 @@ assert.strictEqual(B.tradVidByggnader(trad, null).kvar.length, trad.length, 'uta
 assert.strictEqual(B.tradVidByggnader(trad, bygg, 0).borttagna.length, 1, 'marginal 0: bara trädet på taket');
 assert.ok(Math.abs(B.avstandTillRing(bygg[0].fotavtryck, 539716, 6427625) - 5) < 1e-9);
 
+// ------------------------------------------------------------------
+// Träden (0.17.3, ED steg 1): ett objekt per träd, ursprunget i stammen vid marken
+// ------------------------------------------------------------------
+{
+  globalThis.Trad3D = require('../js/trad3d.js');
+  const tr = [{ x: 539716, y: 6427615, zMark: 101, hojd: 12, krona: 6, art: 'lov' }, { x: 539724, y: 6427615, zMark: 101.2, hojd: 20, krona: 5 },
+    { x: 539730, y: 6427630, zMark: 101.4, hojd: 16, krona: 6.5, ny: true }, { x: 1, y: 1, zMark: NaN, hojd: 5, krona: 3 }];
+  const lok = Ifc.trad(tr, { dx: X0, dy: Y0, dz: Z0, lokal: true, projekt: 'Prov', projektId: 'p1', laserDatum: '2021-05-04' });
+  assert.strictEqual(lok.antal, 3, 'trädet utan markhöjd kommer inte med');
+  assert.strictEqual((lok.text.match(/IFCGEOGRAPHICELEMENT\(/g) || []).length, 3);
+  assert.ok(lok.text.includes("IFCCARTESIANPOINT((16.,15.,1.))"), 'ursprunget i stammen vid marken, lokalt');
+  assert.ok(lok.text.includes("'Hojdkurvor_Trad'") && lok.text.includes('Gran (gissad)'), 'arten, gissad för granen');
+  assert.strictEqual(Ifc.trad(tr, { dx: X0, dy: Y0, dz: Z0, lokal: true, projekt: 'Prov', projektId: 'p1' }).text.match(/IFCGEOGRAPHICELEMENT\('([^']+)'/)[1],
+    lok.text.match(/IFCGEOGRAPHICELEMENT\('([^']+)'/)[1], 'samma träd, samma id');
+  if (process.env.IFC_UT) fs.writeFileSync(path.join(process.env.IFC_UT, 'trad_lokal.ifc'), lok.text);
+}
+
 console.log('ifc.test.js: allt ok');

@@ -437,22 +437,44 @@
   const kom = (v, d) => v.toFixed(d).replace('.', ',');
   const ram = r => ({ typ: 'pl', lager: 'UTSNITT', pts: [[r.xmin, r.ymin], [r.xmax, r.ymin], [r.xmax, r.ymax], [r.xmin, r.ymax]], sluten: true });
 
-  /** Träd: krona som cirkel på trädtoppens höjd, stam som punkt på marken, höjd som text. */
-  function dxfTrad(trad, r, dx, dy, dz) {
-    const objekt = [];
+  /** Trädets art i text, för attributen och CSV:n (0.17.3). */
+  const ARTNAMN = { lov: 'lövträd', bjork: 'björk', gran: 'gran', tall: 'tall' };
+  const TS = () => (typeof Tradsymbol !== 'undefined' ? Tradsymbol : globalThis.Tradsymbol);
+  function artText(t) {
+    if (t.art && ARTNAMN[t.art]) return ARTNAMN[t.art];
+    const ts = TS();
+    return (ts ? ARTNAMN[ts.art(t)] : 'lövträd') + ' (gissad)';
+  }
+  /** Blocken för trädsymbolerna (0.17.3, EA): radien 1, stammen i origo, attributen dolda. */
+  function tradBlock() {
+    const ts = TS(), ut = {};
+    const attribut = [['HOJD', 'Trädets höjd, m'], ['KRONA', 'Kronans bredd, m'], ['ART', 'Art'], ['TOPP', 'Toppens höjd'], ['MARK', 'Markhöjd vid stammen']]
+      .map(([tagg, text], i) => ({ tagg, text, x: 0, y: -1.2 - i * 0.6, h: 0.5 }));
+    for (const sym of ts.SYMBOLER) ut[ts.BLOCK[sym]] = { objekt: ts.plan(sym), attribut };
+    return ut;
+  }
+  /**
+   * Träd (0.17.3, DZ, EA): ett block per trädsymbol (TRAD_RING, TRAD_LOV, TRAD_BARR) insatt i stammen på marken,
+   * skalat efter kronan, med höjd, krona, art, topphöjd och markhöjd som attribut. Stammen som punkt och höjden
+   * som text som förut. symbol: valet i panelen ('art', 'lov', 'barr', 'ring').
+   */
+  function dxfTrad(trad, r, dx, dy, dz, symbol = 'art') {
+    const ts = TS(), objekt = [];
     for (const t of trad) {
-      objekt.push({ typ: 'cirkel', lager: 'TRAD_KRONA', x: t.x, y: t.y, z: t.zMark + t.hojd, r: t.krona / 2 });
+      const sym = ts.symbolFor(t, symbol);
+      objekt.push({ typ: 'insert', lager: 'TRAD_KRONA', block: ts.BLOCK[sym], x: t.x, y: t.y, z: t.zMark, s: Math.max(0.25, t.krona / 2), sz: 1,
+        attribut: { HOJD: t.hojd.toFixed(1), KRONA: t.krona.toFixed(1), ART: artText(t), TOPP: (t.zMark + t.hojd - dz).toFixed(2), MARK: (t.zMark - dz).toFixed(2) } });
       objekt.push({ typ: 'punkt', lager: 'TRAD_STAM', x: t.x, y: t.y, z: t.zMark });
       objekt.push({ typ: 'text', lager: 'TRAD_TEXT', x: t.x + 0.3, y: t.y + 0.3, h: 0.7, text: `${Math.round(t.hojd)} m` });
     }
     objekt.push(ram(r));
-    return Dxf.skriv({ TRAD_KRONA: 3, TRAD_STAM: 3, TRAD_TEXT: 7, UTSNITT: 3 }, objekt, { dx, dy, dz, ext: r });
+    return Dxf.skriv({ TRAD_KRONA: 3, TRAD_STAM: 3, TRAD_TEXT: 7, UTSNITT: 3 }, objekt, { dx, dy, dz, ext: r, block: tradBlock() });
   }
   function csvTrad(trad, dx, dy, dz) {
-    const rader = ['id;x;y;x_lokal;y_lokal;markhojd;tradhojd_m;topphojd;kronbredd_m'];
+    const rader = ['id;x;y;x_lokal;y_lokal;markhojd;tradhojd_m;topphojd;kronbredd_m;art'];
     const lok = Terrang.tillLokal(dx, dy);
     trad.forEach((t, i) => { const [lx, ly] = lok(t.x, t.y); rader.push([i + 1, t.x.toFixed(2), t.y.toFixed(2), lx.toFixed(2), ly.toFixed(2),
-      (t.zMark - dz).toFixed(2), t.hojd.toFixed(1), (t.zMark + t.hojd - dz).toFixed(2), t.krona.toFixed(1)].join(';')); });
+      (t.zMark - dz).toFixed(2), t.hojd.toFixed(1), (t.zMark + t.hojd - dz).toFixed(2), t.krona.toFixed(1), artText(t)].join(';')); });
     return rader.join('\r\n') + '\r\n';
   }
 
@@ -526,5 +548,5 @@
   }
 
   return { nod, ytmodell, ytsamlare, traffrutnat, hittaTrad, skuggor, maskKonturer, sektion, vidSektion, ytmodellTM, ytsamlareTM, rensaVidPunkt, horisont, horisontVid,
-    dxfTrad, csvTrad, dxfSkuggor, dxfSektioner, dxfSektionslinjer, varldsfil };
+    dxfTrad, csvTrad, artText, tradBlock, dxfSkuggor, dxfSektioner, dxfSektionslinjer, varldsfil };
 }));
