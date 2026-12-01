@@ -83,7 +83,7 @@ Lantmäteriets objektidentitet (hus) eller läget (träd) och användarens egna 
                    "status": "ny", "huvudbyggnad": false, "kalla": null, "entre": { "sida": 0, "t": 0.5 },
                    "matt": { "<enhet>|y|90|0": { "dold": true } },   // valfritt (0.16.0); från 0.16.6 också gh|, ys|, et| och nr| (se js/situationsplan.js)
                    "slag": "huvud", "takutdrag": [0, 1.2] } ],       // valfria (0.16.1)
-    "sektioner": [ { "id": "uuid", "namn": "A", "a": [x, y], "b": [x, y], "vand": false } ],
+    "sektioner": [ { "id": "uuid", "namn": "A", "a": [x, y], "b": [x, y], "vand": false, "djup": 30 } ],
     "rattelser": { "tak": { "objektidentitet": { … } }, "trad": { "x,y": { … } }, "hus": { "objektidentitet": { … } } },
     "punkter": [], "overlagringar": [], "anteckningar": [], "vyer": [],
     "ledare": [ { "id": "uuid", "text": "Plank 1,8 m", "pts": [[x, y], [x, y]] } ]   // 0.16.1
@@ -183,7 +183,7 @@ Lantmäteriets objektidentitet (hus) eller läget (träd) och användarens egna 
 - `projekt.ramCentrum` (0.16.4, valfri): situationsplanens ram när den är flyttad i
   planvyn, som [E, N] i SWEREF 99 TM; `null` eller saknas = ramen ligger kring
   byggnaderna. `version` är oförändrad.
-- `sektioner[]`: `a` → `b` är linjen, `vand` vänder blickriktningen.
+- `sektioner[]`: `a` → `b` är linjen, `vand` vänder blickriktningen. `djup` (0.17.3, valfritt) är siktdjupet i meter, 0–300; saknas det gäller 30 m.
 - `rattelser`: egna takformer (`terrang-takval`), dolda och rättade träd
   (`terrang-tradval`) och dolda hus (`terrang-husval`) som rör projektet: hus som
   fanns i utsnittet senast underlaget skapades, och träd inom utsnittet + 20 m.

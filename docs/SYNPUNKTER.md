@@ -7,7 +7,7 @@ går att hänvisa till. Nya punkter får nästa lediga nummer och läggs i
 den version där de ska byggas. En punkt som är klar stryks och nämns i
 CHANGELOG.md; numret används inte igen.
 
-Senast använda nummer: **GT**.
+Senast använda nummer: **GZ**.
 
 ## Inkorg
 
@@ -19,6 +19,25 @@ Tom. Sorterad 29 november 2026 (BÅ, CF, DR–DS, DY–ED): se *Lämpligt att ta
 Det som kan ge fel underlag eller filer, och det som nästa version bygger vidare på. Det mesta annat är
 bekvämlighet och kan vänta tills tjänsten har använts mer; det står under *Bra att testa vid tillfälle*. En punkt
 kan flyttas mellan rubrikerna när det visar sig att den behövs (eller inte).
+
+### 0.17.3
+
+Träd och sektioner i exporterna och soldiagram på höjd (DZ, EA, ED steg 1, EC, DY). Byggt utan ägarens test av
+0.17.2 (GM–GR står kvar). WebKit, AutoCAD, Archicad och Revit saknas i testmiljön; DXF:erna är lästa med ezdxf och
+IFC:en med IfcOpenShell.
+
+- **GU** Träden i DXF (DZ, EA): välj symbol under Träd (Efter art, Lövträd, Barrträd, Ring) och skapa. Öppna
+  `trad/*_trad_lokal.dxf` i AutoCAD eller Archicad. Är varje träd ett block (TRAD_LOV, TRAD_BARR eller TRAD_RING) i
+  stammen, lagom stort efter kronan, med höjd, krona, art, topphöjd och markhöjd som attribut? Går blocket att byta mot
+  ett eget (Redefine/Ersätt)? Kommer blocken med i den samlade DXF:en och situationsplanens DXF?
+- **GV** Träden som IFC (ED steg 1): läs in `trad/*_trad_lokal.ifc` i Revit och Archicad. Hamnar träden på rätt ställe
+  och höjd (ursprunget i stammen vid marken), med art, höjd och krona i egenskaperna? Vilken kategori blir de
+  (IfcGeographicElement)? Räcker CSV:n med kolumnen art för att placera Enscape-proxies?
+- **GW** Sektionen (EC): rita en sektion genom ett hus och en skissad byggnad, dra i siktdjupets ruta på kartan (eller
+  skriv in djupet) och skapa. Visar `sektioner/*_sektioner.pdf` och DXF:en husen och skissen i snitt (fyllda) och
+  bakom snittet, och träden, utan det som skyms? Stämmer taken mot laserdatan? Saknas något som borde synas?
+- **GX** Soldiagram på höjd (DY): skriv till exempel 7,5 eller en plushöjd med + först under *Fler höjder* och skapa.
+  Kommer ett blad till per höjd i mappen soldiagram, med horisonten lägre ju högre upp, och står höjden på bladet?
 
 ### 0.17.2
 
@@ -35,6 +54,13 @@ Svaren på testet 1 december av 0.17.1 (GB–GH och ägarens övriga synpunkter)
 
 Bekvämlighet, utseende, mobilen och sådant som inte ger fel underlag. Grupperat efter den version där
 testbehovet uppstod.
+
+### 0.17.3
+
+- **GY** Siktdjupet på kartan och i listan under Sektioner: är rutan lätt att ta tag i och den streckade linjen
+  begriplig? Får listan plats (siktdjup, Vänd, Ta bort) i alla tre teman?
+- **GZ** Trädsymbolen i utskriften i skala och på situationsplanen: syns lövträd och barrträd tydligt, och stämmer
+  teckenförklaringen?
 
 ### 0.17.2
 
@@ -363,6 +389,9 @@ Byggd 30 november: DR testas som FF.
 
 ### 0.17.3 – träd och sektioner i exporterna, soldiagram på höjd (före 1 december: 0.17.2, före 30 november: 0.17.1)
 
+Byggd 1 december: DZ, EA, ED steg 1, EC och DY testas som GU–GZ. ED steg 2 (automatiskt byte mot Enscape-proxies)
+står kvar under *Version inte bestämd*. Punkterna nedan stryks när testet är godkänt.
+
 - **DZ** Byta ut träd från ringar till andra symboler i exporterna direkt i Höjdkurvor-appen.
 - **EA** Exportera träd som block i DXF i stället för cirklar, så att man kan byta ut dem mot egna block.
   *Ett block per trädsymbol med insättningspunkt i stammen, skalat efter kronan, och höjd och krona som
@@ -478,6 +507,7 @@ AO (punkt och radie sparas i projektet) är klar och struken. Kvar, i planens or
 - **FQ** Sol på fasaderna: parametrar per träd (kronans underkant, form och täthet) i 3D-vyn och planvyn, i stället för antagandena per art (ägarens önskan 30 november, *så småningom*).
 - **FR** Sol på fasaderna: solskydd och andra åtgärder (markiser, utkragningar, skärmtak framför fönster) i versionen med åtgärder, som träden i 0.16.8. Hänger ihop med pagodan (CW).
 - **FS** HMK – Kartografi 2025: förslag till ändringar i redovisningen (linjebredder, höjdkurvornas siffror mot uppförslutet, strandskyddets färger, kartdeklaration med datum och lägesosäkerhet). Se `forslag-hmk-kartografi.md` i claude.ai-projektet. Ägaren väljer vad som ska göras. Entréns namn på en norrfasad är avgjort: det vänds så att det går att läsa (FH, 0.17.0).
+- **ED steg 2** Byta trädobjekten mot Enscape-proxies (eller andra) automatiskt: ett Dynamo-skript i Revit som placerar en vald familj på punkterna i `_trad.csv`, och i Archicad ett skript eller Sök och välj. Steg 1 (IFC och CSV med art) är byggt i 0.17.3.
 
 - **CZ** Användarskapad omgivning, etapp 2: fler byggformer (staplade kroppar, cylinder och månghörningar, kupol och klot, kon, pyramid och torn). Ska finnas innan biblioteket öppnas.
 - **CÅ** Användarskapad omgivning, etapp 3: biblioteket går att läsa (litet API på VPS:en, SQLite), ägaren lägger in de första landmärkena och valet i appen visar biblioteksmodeller. *Matchningen (beslut 27 november):* biblioteket sparar inget ur Lantmäteriets Byggnad, inte heller objektidentiteten. Modellen får en kontrollsumma av fotavtrycket på huset som pekades ut med *Ersätt* (hörnen i SWEREF 99 TM, avrundade, i fast ordning). Stämmer summan ersätts huset; annars matchning på överlapp (minst halva modellens och halva husets fotavtryck, flera hus under en modell går), och utan träff visas modellen ändå och markeras för översyn. Se `utredning-anvandarskapad-omgivning.md` i claude.ai-projektet.

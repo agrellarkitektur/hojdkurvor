@@ -1,9 +1,20 @@
 # Överlämning
 
 Läget när en session slutar, så att nästa kan ta vid. Skrivs om vid varje
-överlämning; historiken finns i git. Senast: 1 december 2026, 0.17.2.
+överlämning; historiken finns i git. Senast: 1 december 2026, 0.17.3.
 
 ## Läget
+
+- **0.17.3** 1 december (grenen `v0.17.3`): **träd och sektioner i exporterna och soldiagram på höjd** (DZ, EA, ED
+  steg 1, EC, DY). Ägaren hade inte hunnit testa 0.17.2 men bad om att köra nästa version och publicera, eftersom den
+  skiljer sig från rättelserna; GM–GR står kvar. Testpunkter GU–GX (Måste) och GY–GZ (Bra). Se *0.17.3* nedan.
+  Körda: alla 26 enhetstester (nya `sektionsvy.test.js`; utökade `dxf`, `ifc`, `situationsplan`), nya
+  `export_0173_test.py` i temana ritning och mork, och `ui_test.py` (antalet IFC-filer räknar nu bara byggnaderna),
+  `projekt_test.py`, `situationsplan_test.py`, `planvy_test.py`, `resultat_test.py`, `mobil_test.py` och
+  `rattelser_0172_test.py` i temat ritning. Trädens DXF är läst med ezdxf (strikt), trädens IFC validerad med
+  IfcOpenShell, sektions-PDF:erna renderade och granskade (också ui_test:s två sektioner genom testhuset). Panelen är
+  skärmbildad i alla tre teman. **Inte provat**: AutoCAD, Archicad och Revit (blocken, attributen, IfcGeographicElement),
+  iPhone, riktiga tomter med många hus och träd i sektionerna (tiden), hus med gård i sektionerna (gården ritas inte).
 
 - **0.17.2** 1 december (grenen `v0.17.2`): **rättelser efter ägarens test natten till 1 december** av 0.17.1 (GB och
   GH godkända; GC–GG och fyra övriga synpunkter): sfärens silhuett i 3D, väggen ovanför en lägre kropp på
@@ -474,6 +485,43 @@ Läget när en session slutar, så att nästa kan ta vid. Skrivs om vid varje
   generellt bra ut.
 - **0.8.1** godkänd på Windows 27 oktober. iPhone (två fingrar i 3D) är
   fortfarande inte testad.
+
+## 0.17.3
+
+- **Trädsymbolen (DZ)**: `js/tradsymbol.js` (`Tradsymbol`): `plan(sym)` med radien 1 ('ring', 'lov', 'barr'),
+  `symbolFor(t, val)` ('art' ger lov eller barr ur `Trad3D.art`), `vyForm`/`vy` för sektionerna (lov, tall, gran; 1 × 1
+  m med stammens fot i origo). Valet `#tradsymbol` sparas i `terrang-analys` och projektets `analys.tradsymbol`;
+  `tradsymbol()` i `app.js`. Används i `Analys.dxfTrad`, `Utskrift.plan` (`lager.tradsymbol`, också i
+  teckenförklaringen), situationsplanen (`underlag.tradsymbol`, `R.trad` i stället för cirklar) och sektionerna.
+  Planvyn och kartan ritar fortfarande cirklar.
+- **Block (EA)**: `Dxf.skriv(…, { block })` skriver BLOCKS (geometrin på lager 0, ATTDEF) och `typ: 'insert'` med
+  skala, vinkel (minus de lokala filernas vridning) och ATTRIB. `Dxf.sammanfoga` tar med blocken en gång. Trädfilerna:
+  blocken `TRAD_LOV`, `TRAD_BARR`, `TRAD_RING` (`Analys.tradBlock`), insatta på marken (förut cirkeln på toppens
+  höjd), attributen HOJD, KRONA, ART, TOPP, MARK dolda. Situationsplanens DXF har samma block utan attribut.
+- **IFC (ED steg 1)**: `Ifc.trad(trad, opt)`: IfcGeographicElement (USERDEFINED, ObjectType Träd) per träd med stam
+  (IfcExtrudedAreaSolid, cirkel) och krona (IfcFacetedBrep: ellipsoid för lövträd och tall, kon för gran),
+  placeringen i stammen vid marken, egenskaperna `Hojdkurvor_Trad`, GlobalId ur läget i decimeter. `grund` och
+  `filhuvud` är utbrutna ur `byggnader`. CSV:n har kolumnen `art` sist (`Analys.artText`, "(gissad)" utan val).
+- **Sektionerna (EC)**: `js/sektionsvy.js` (`Sektionsvy.rita`): sektionens koordinater d (längs, åt höger i
+  blickriktningen), t (djup, vänster om a→b) och z. Snittet per grupp (huset med väggar och laserns tak i två mesh har
+  samma `grupp`, ändarna fogas inom 0,35 m) och klippt till linjens längd. Synligheten med en djupbuffert i (d, z)
+  (upplösning 0,04–0,5 m): alla kroppars trianglar klippta till t ≥ 0, terrängen inom siktdjupet (rutnät 1–4 m),
+  marken i snittet och snittytorna på djupet 0. Kanterna är veck över 5°, fria kanter och silhuetter för mjuka ytor;
+  en bit syns om dess djup är högst det största i 3 × 3 pixlar + 5 cm. Träden skyms men skymmer inget. `markVy` är
+  terrängens överkant bakom snittet där den syns över marken i snittet. `sektionsKroppar` i `app.js`: skissens kroppar
+  (`Volym3D.harledd`; omgivning och status befintlig räknas som befintlig) och Lantmäteriets hus med höjd
+  (`somVolymer` + `Byggnad.takmodell`; med laserns tak utan det platta locket). Gårdar i husen är inte med
+  (`harleddPolygon` ignorerar `hal`). DXF-lagren i `Analys.dxfSektioner`, SEKTION_SIKTDJUP i `dxfSektionslinjer`.
+  PDF:en: `js/sektionsblad.js` (`Sektionsblad.pdf`), en sektion per A3-blad i största skalan som får plats
+  (100–5000), knappen *Öppna PDF* (`PDF_SLAG.sektioner`). `skapaSektioner` är nu async.
+- **Siktdjupet**: `s.djup` på sektionen (förvalt `Sektionsvy.DJUP` = 30, högst 300, `sektionsDjup(s)`), i projektet
+  (`Projekt.las` rensar), i projektlänken (sjunde fältet i `s`) och i flytten från en gammal version. Kartan:
+  streckad linje (`Sektionsvy.siktlinje`) och ett dragbart handtag (`.sektion-djup`, `Sektionsvy.djupFor`), fältet i
+  listan (`.sektion-djupfalt`). `planeraSkapa` lägger till området ut till siktdjupet, så att terrängen finns där.
+- **Soldiagram på höjd (DY)**: `#sol-hojder`, `lasSolHojder` (höjd över mark eller `+plushöjd`, semikolon, högst
+  fem) prövas före Skapa. `skapaSol` sparar horisontens underlag i `horCtx` och räknar `Analys.horisont` om för varje
+  höjd; filerna `soldiagram_ÅÅÅÅ_7,5m_svart.pdf` och `…_plus_112,40_…`. Utan horisont blir det en varning.
+  `PDF_SLAG.soldiagram` pekar bara på huvudbladet.
 
 ## 0.17.2
 
@@ -1552,7 +1600,7 @@ november):
 | 0.17.x | Resten av Skissa i 3D: mur och polygon, Vrid i tre klick, snäpp mot laserdatan, gavelspetsar, gårdens fasader, planvyn för de nya kropparna (*0.17.x* i `docs/SYNPUNKTER.md`) |
 | 0.17.1 | Rättelser efter testet av 0.17.0 (byggd 30 november; testas som GB–GL) |
 | 0.17.2 | Rättelser efter testet av 0.17.1 (byggd 1 december; testas som GM–GR) |
-| 0.17.3 | Träd och sektioner i exporterna (DZ, EA, ED steg 1, EC) och soldiagram på höjd (DY); föreslagen 29 november som 0.17.1 |
+| 0.17.3 | Träd och sektioner i exporterna (DZ, EA, ED steg 1, EC) och soldiagram på höjd (DY) (byggd 1 december; testas som GU–GZ) |
 | 0.18.0 | Arbetsgången (CD, CC, BK) och ikonbaserat gränssnitt (BL) |
 | 0.19.0 | Bedömning med regelbok för befintliga analyser |
 | 0.20.0 | Förslag och sparade vyer (projektfilen etapp 3); förslagen jämförs också på bedömningen; IFC-import som förslag (EB) |
@@ -1561,8 +1609,9 @@ november):
 | ej bestämd | Omgivningen etapp 3–4 (CÅ–CÄ, biblioteket; fråga ägaren om det ska komma direkt efter 0.17.0), pagoda, STRÅNG och reflexer i sol på fasaderna (CW–CY) |
 
 1. För in ägarens testresultat. Testpunkterna står under två rubriker i `docs/SYNPUNKTER.md` (ägarens
-   önskan 28 november): *Måste testas före nästa version* (GM–GQ för 0.17.2) och *Bra att testa vid tillfälle*
-   (resten, bland annat GR, GI–GL, FÅ, GA och FM–FP). Nya testpunkter sorteras dit när de skrivs: det som kan ge fel
+   önskan 28 november): *Måste testas före nästa version* (GM–GQ för 0.17.2 och GU–GX för 0.17.3) och *Bra att testa vid tillfälle*
+   (resten, bland annat GY–GZ, GR, GI–GL, FÅ, GA och FM–FP). Nästa version är 0.18.0 (Arbetsgången och ikonerna),
+   eller rättelser efter testet av 0.17.2–0.17.3 som 0.17.4. Nya testpunkter sorteras dit när de skrivs: det som kan ge fel
    underlag eller som nästa version bygger på är *Måste*, bekvämlighet, utseende och mobilen är *Bra*. Rättelser har
    hittills fått nästa nummer och flyttat träd och sektioner (nu 0.17.3) ett steg; ordningen är godkänd av ägaren
    1 december. Ägaren samma natt: GS (sol på krökta ytor) vore fint att ha, men har ingen version; buskar och annan

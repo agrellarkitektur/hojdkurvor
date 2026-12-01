@@ -469,8 +469,8 @@ h3.grupp { margin: 22px 0 6px; padding-top: 14px; border-top: 1px solid var(--ru
 /* siktdjupets handtag (0.17.3): en liten ruta mitt på den streckade linjen */
 .sektion-djup { background: var(--halo); border: 1.5px solid var(--annot); border-radius: 2px; box-sizing: border-box; cursor: grab; }
 .sektion-djup:active { cursor: grabbing; }
-.sektion-djupfalt { white-space: nowrap; }
-.sektion-djupfalt input { width: 3.2em; padding: 1px 4px; font: inherit; text-align: right; }
+.sektionslista .sektion-djupfalt { display: inline; white-space: nowrap; margin: 0; padding: 0; font: inherit; color: inherit; text-transform: none; letter-spacing: normal; }
+.sektionslista .sektion-djupfalt input { display: inline-block; width: 3em; min-width: 0; margin: 0 2px; padding: 0 3px; font: inherit; text-align: right; }
 .sektion-ande path { stroke: var(--annot); stroke-width: 1.3; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .sektion-ande text { fill: var(--annot); font-family: var(--mono); font-size: 13px; font-weight: 600; paint-order: stroke; stroke: var(--halo); stroke-width: 3px; }
 .horpunkt svg circle { stroke: var(--annot); fill: none; stroke-width: 1.6; }

@@ -3,6 +3,29 @@
 Versionsnumret står i `js/version.js` och visas i felrapporten och i
 platsanalysbladet. En kortare version av listan finns under Ändringar på `om.html`.
 
+## 0.17.3 – 2026-12-01
+
+Träd och sektioner i exporterna och soldiagram på höjd (DZ, EA, ED steg 1, EC och DY ur inkorgen 29 november).
+
+- **Trädsymbolen (DZ)**: välj under Träd om träden ska ritas efter art (lövträd och barrträd), som lövträd, som
+  barrträd eller som ring. Symbolen gäller i DXF-filerna, utskriften i skala, situationsplanen och sektionerna. Arten
+  väljs per träd i planvyn eller 3D-vyn, annars gissas den ur formen som i 3D-vyn (`js/tradsymbol.js`).
+- **Träden som block i DXF (EA)**: ett block per symbol (`TRAD_LOV`, `TRAD_BARR`, `TRAD_RING`, radien 1) insatt i
+  stammen på marken och skalat efter kronan, med attributen HOJD, KRONA, ART, TOPP och MARK. Blocken kan bytas mot
+  egna. Situationsplanens DXF har samma block. `Dxf.skriv` skriver block och insättningar, och den samlade DXF:en
+  tar med blocken.
+- **Träden som IFC (ED steg 1)**: `trad/*_trad_lokal.ifc` och `_sweref.ifc` med ett IfcGeographicElement per träd,
+  stam och krona, ursprunget i stammen vid marken och art, höjd och krona i egenskaperna `Hojdkurvor_Trad`, för
+  Revit och Archicad. CSV:n har fått kolumnen `art`. Att byta mot Enscape-proxies automatiskt (steg 2) är inte gjort.
+- **Sektionerna (EC)**: ritar husen, skissen och träden i snittet och bakom det, ut till ett siktdjup (förvalt
+  30 m). Det som skärs fylls, det bakom ritas som synliga kanter (skymt av hus, skiss och terräng närmare snittet),
+  och terrängen bakom syns där den reser sig över marken i snittet. Husen har taket ur laserdatan. Siktdjupet är en
+  streckad linje på kartan med ett handtag att dra i, och står i sektionslistan; det sparas i projektet och
+  projektlänken. Nya DXF-lager och en PDF med en sektion per A3-blad (`js/sektionsvy.js`, `js/sektionsblad.js`).
+- **Soldiagram på höjd (DY)**: *Fler höjder* under Horisont ger ett soldiagram till per höjd i mappen soldiagram,
+  med horisonten räknad från den höjden, till exempel en takterrass. Höjd över mark, eller plushöjd med + först.
+  Platsanalysen visar bara den första höjden.
+
 ## 0.17.2 – 2026-12-01
 
 Rättelser efter ägarens test av 0.17.1 natten till 1 december (GB och GH godkända; GC–GG och fyra övriga synpunkter).

@@ -76,6 +76,13 @@ node test/situationsplan.test.js
 ```
 
 ```
+node test/sektionsvy.test.js
+```
+
+`sektionsvy.test.js` (0.17.3) prövar sektionerna med hus, skiss och träd: snittet, det som syns och skyms bakom
+snittet, siktdjupet, terrängen bakom, PDF:en och DXF-lagren. Med `SEKTION_UT=mapp` sparas PDF:en och DXF:en.
+
+```
 node test/vagar.test.js
 ```
 
@@ -220,6 +227,16 @@ python3 test/rattelser_0172_test.py test/ut ritning
 räknas om när vyn snurrar (GC), 3D-vyn öppnas igen utan Skissas blå ram, planvyn med sfären (bara mitten numrerad,
 inga hörngrepp, GF), två kroppar med olika golv (kryssrutan *Hel*, samma texter med och utan markering, GG) och en
 kropp i omgivningen ritad som ett befintligt hus (GE).
+
+```
+python3 test/export_0173_test.py test/ut ritning
+```
+
+`export_0173_test.py` (0.17.3) prövar träd och sektioner i exporterna: trädsymbolen och blocken med attribut i
+DXF:en, träden som IFC och CSV:n med art, en sektion ritad på kartan med siktdjupet draget och inskrivet (och sparat
+i projektet), snittet genom huset och en skissad kropp, solitärträdet bakom snittet, PDF:en och DXF-lagren, och fler
+höjder för soldiagrammet (fel text stoppar Skapa, två höjder ger fyra blad till). Utsnittet är utökat norrut till
+6 427 790 så att testlandskapets solitär vid (539 860, 6 427 765) kommer med.
 
 `rattelser_test.py` (0.16.3) prövar rättelserna efter granskningen 26 november: panelen är inert
 och ramen saknar handtag under Skapa, och ett ändrat hörn låser inte upp Skapa (C1, C2); Tab når inte

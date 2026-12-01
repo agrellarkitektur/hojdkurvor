@@ -4,7 +4,7 @@ Gör Lantmäteriets öppna geodata till underlag för Archicad, Revit och AutoCA
 direkt i webbläsaren: höjdkurvor och höjdpunkter (DXF), markmodell (XYZ och CSV),
 punktmoln ur Laserdata skog (LAS och XYZ), ortofoto (JPEG med världsfil),
 befintliga byggnader, fastighetsgränser, marktäcke, stompunkter och vägar
-(DXF, bilvägar och gångvägar för sig, med utkast till vägytorna), befintliga byggnader som 3D-modell (IFC), soldiagram och skuggstudie (PDF), sol på fasaderna (PDF, CSV och färgat i 3D), terrängsektioner och en platsanalys i
+(DXF, bilvägar och gångvägar för sig, med utkast till vägytorna), befintliga byggnader som 3D-modell (IFC), soldiagram och skuggstudie (PDF), sol på fasaderna (PDF, CSV och färgat i 3D), träd som DXF-block och IFC, sektioner med hus, skiss och träd (DXF och PDF) och en platsanalys i
 PDF med lutning, skyfall och skydd och risker (lutning och skyfall också som JPEG med
 världsfil och PDF i vektor), och en samlad DXF med alla DXF-underlag. Skissade volymer kan prövas på
 platsen, också ritas direkt i 3D-vyn, och platsen kan skickas vidare till ritprogrammet
@@ -169,7 +169,7 @@ Vanlig JavaScript utan byggsteg. Varje fil lägger ett globalt objekt på `windo
   och klippning
 - `js/marktacke.js` – marktäcke: klasser, färger och DXF
 - `js/byggnad.js` – befintliga byggnader: höjd och takform ur laserdatan, DXF, CSV och volymer; tar bort träd vid husen
-- `js/ifc.js` (`Ifc`) – befintliga byggnader som IFC4 (extruderade volymer, egenskaper, stabila GlobalId)
+- `js/ifc.js` (`Ifc`) – befintliga byggnader som IFC4 (extruderade volymer, egenskaper, stabila GlobalId) och från 0.17.3 träden (ett IfcGeographicElement per träd)
 - `js/fastighet.js` – fastighetsgränser, gränspunkter och beteckningar, DXF
 - `js/stompunkt.js` – Stompunkt Direkt: sökning inom utsnittet, DXF och CSV
 - `js/vagar.js` – vägar från OpenStreetMap via Overpass: bilvägar och gångvägar, klassning, utkast till vägytor (sträckor mellan korsningar med en bredd var, ur OSM, schablon eller mätt i ortofotot, och rundade hörn i korsningarna) och DXF
@@ -193,6 +193,9 @@ Vanlig JavaScript utan byggsteg. Varje fil lägger ett globalt objekt på `windo
   efter datum och tid, konturer, hus-, kontur-, gräns- och skissfärg, takformer
   ur laserdatan, ögonhöjd och bilder; från 0.17.0 lägena Visa och Skissa, kropparna i den nya modellen ritade ur
   meshen, handtagen (push-pull med inskrivet mått), Spegla, Lås, Förena, Mät och urklipp
+- `js/tradsymbol.js` (`Tradsymbol`, 0.17.3) – trädsymbolerna i plan (ring, lövträd, barrträd) och i sektionerna, för DXF-blocken, utskrifterna och situationsplanen
+- `js/sektionsvy.js` (`Sektionsvy`, 0.17.3) – husen, skissen och träden i sektionerna: snittet, synliga kanter bakom det ut till siktdjupet (djupbuffert), terrängen bakom och siktdjupets linje i plan
+- `js/sektionsblad.js` (`Sektionsblad`, 0.17.3) – sektionerna som PDF, en per A3-blad
 - `js/trad3d.js` (`Trad3D`) – trädmodellerna i 3D (gran, tall, lövträd och björk; enkla och detaljerade i flera varianter), också till cad-apa; laddas med sidan
 - `js/volym3d.js` (`Volym3D`) – volymerna att modellera i 3D: primitiver, takytor, snäpp, kontakter, länkar och konturer; laddas med sidan (takytorna används också i skissens DXF); från 0.16.5 också kropparna i den nya modellen (`nyStil`, `nyForm`, `harledd`, `behallForm`); från 0.17.0 `nyKropp` (paletten), `tillNyStil`, `takFor`, `satTak`, `lutningFor`, `satLutning` och `vaningar`; från 0.17.1 `kanter` (konturerna ur meshen) och valm som tak
 - `js/kroppgeo.js` (`Kroppgeo`, 0.16.5) – geometrin för kropparna i Skissa i 3D, flyttad ur prototypen: basformer, takformer, ändar, gård, mur, yta och sfär som fotavtryck med hål och sluten mesh (från 0.16.5, i bruk från 0.17.0; ren geometri, testas i Node); från 0.17.1 krökta ytor (`mesh.mjuk`), konturerna (`kanter`) och skärmtak

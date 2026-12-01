@@ -130,6 +130,10 @@ node test/situationsplan.test.js
 ```
 
 ```
+node test/sektionsvy.test.js
+```
+
+```
 node test/dxf.test.js
 ```
 
@@ -239,6 +243,10 @@ python3 test/skissa3d_test.py test/ut ritning
 
 ```
 python3 test/rattelser_0172_test.py test/ut ritning
+```
+
+```
+python3 test/export_0173_test.py test/ut ritning
 ```
 
 Kör enhetstestet efter ändringar i beräkningarna och gränssnittstesterna efter

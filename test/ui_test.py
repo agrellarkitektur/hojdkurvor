@@ -176,8 +176,8 @@ with sync_playwright() as p:
     z.extractall(f'{UT}/zip')
     namn_i_zip = [i.filename for i in z.infolist()]
     if any('_byggnader_lokal.dxf' in n for n in namn_i_zip):
-        ifc = [n for n in namn_i_zip if n.endswith('.ifc')]
-        print('  ifc:', ifc)
+        ifc = [n for n in namn_i_zip if n.endswith('.ifc') and '_byggnader_' in n]
+        print('  ifc:', ifc, '| träd:', [n for n in namn_i_zip if n.endswith('.ifc') and '_trad_' in n])
         assert len(ifc) == 2, 'IFC lokal och sweref följer med byggnaderna'
         assert z.read(ifc[0]).startswith(b'ISO-10303-21;'), 'IFC-filen börjar med STEP-huvudet'
     # 0.11.0: bilvägar och gångvägar i varsin DXF, med vägytorna

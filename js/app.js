@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   /** Versionen den här filen hör till. Ska vara samma som i version.js (test/version.test.js kontrollerar). */
-  const FILVERSION = '0.17.2';
+  const FILVERSION = '0.17.3';
   const VERSION = window.HOJDKURVOR ? window.HOJDKURVOR.version : FILVERSION;
   /**
    * Säger till när webbläsaren eller webbhotellet har gamla filer kvar, så att sidan blandar versioner.
@@ -2444,10 +2444,19 @@
       if (b.mark == null || b.hojd == null || !b.fotavtryck || b.fotavtryck.length < 3) continue;
       let t = null;
       try { t = Byggnad.takmodell(b, tv[husNyckel(b)]); } catch (e) { t = null; }
-      const v = Byggnad.somVolymer([b])[0];
-      if (t) v.takfot = Math.max(0.5, t.takfot - b.mark);
-      try { ut.push({ mesh: Volym3D.harledd(v).mesh, slag: 'befintlig' }); } catch (e) { console.error(e); }
-      if (t && t.index && t.index.length) ut.push({ mesh: { pos: t.pos, index: t.index }, slag: 'befintlig' });
+      const v = Byggnad.somVolymer([b])[0], grupp = 'hus:' + (b.id || ut.length);
+      const tak = t && t.index && t.index.length;
+      if (tak) v.takfot = Math.max(0.5, t.takfot - b.mark);
+      try {
+        // med taket ur laserdatan: väggarna och botten utan det platta locket, så att snittet blir en linje runt huset
+        const m = Volym3D.harledd(v).mesh;
+        if (tak && m.del) {
+          const index = [];
+          for (let i = 0; i < m.index.length; i += 3) if (m.del[i / 3] !== 'tak') index.push(m.index[i], m.index[i + 1], m.index[i + 2]);
+          ut.push({ mesh: { pos: m.pos, index }, slag: 'befintlig', grupp });
+        } else ut.push({ mesh: m, slag: 'befintlig', grupp });
+      } catch (e) { console.error(e); }
+      if (tak) ut.push({ mesh: { pos: t.pos, index: t.index }, slag: 'befintlig', grupp });
     }
     return ut;
   }
@@ -4107,7 +4116,7 @@
       vr: $('vrid').value !== 'ingen' ? [$('vrid').value, $('vrid-grader').value] : undefined,
       t: Object.keys(t).filter(x => t[x]), k: Object.keys(k).filter(x => k[x]), f: Object.keys(f).filter(x => f[x]),
       i: $('intervall').value, m: $('mesh').value, u: utjamning(), hp: $('hojdpunkt-steg').value,
-      s: state.sektioner.length ? state.sektioner.map(x => [x.namn, ...x.a.map(c => +c.toFixed(6)), ...x.b.map(c => +c.toFixed(6)), x.vand ? 1 : 0]) : undefined,
+      s: state.sektioner.length ? state.sektioner.map(x => [x.namn, ...x.a.map(c => +c.toFixed(6)), ...x.b.map(c => +c.toFixed(6)), x.vand ? 1 : 0, sektionsDjup(x)]) : undefined,
       h: state.horPunkt ? state.horPunkt.map(c => +c.toFixed(6)) : undefined,
     };
     return location.origin + location.pathname + '#p=' + b64url.koda(JSON.stringify(p));
@@ -4134,7 +4143,7 @@
     if (Array.isArray(p.vr)) { $('vrid').value = p.vr[0]; $('vrid-grader').value = p.vr[1] || ''; $('vrid-egen-rad').hidden = p.vr[0] !== 'egen'; }
     if (Array.isArray(p.s)) {
       state.sektioner = p.s.filter(x => Array.isArray(x) && [1, 2, 3, 4].every(i => typeof x[i] === 'number' && isFinite(x[i])))
-        .map(x => ({ id: Utbyte.nyttId(), namn: String(x[0] == null ? '' : x[0]).slice(0, 40), a: [x[1], x[2]], b: [x[3], x[4]], vand: !!x[5] }));
+        .map(x => Object.assign({ id: Utbyte.nyttId(), namn: String(x[0] == null ? '' : x[0]).slice(0, 40), a: [x[1], x[2]], b: [x[3], x[4]], vand: !!x[5] }, arTal(x[6]) ? { djup: Sektionsvy.rundaDjup(x[6]) } : {}));
       sparaSektioner(); ritaSektioner();
     }
     if (Array.isArray(p.h) && p.h.length === 2 && p.h.every(arTal)) state.horPunkt = p.h;
@@ -4262,7 +4271,7 @@
     return {
       forslag,
       volymer: state.volymer.map(v => Object.assign(Projekt.flyttaVolym(v, f), { forslag: v.forslag || aktivt })),
-      sektioner: state.sektioner.map(s => ({ id: s.id, namn: s.namn, a: runda3(ll(s.a)), b: runda3(ll(s.b)), vand: !!s.vand })),
+      sektioner: state.sektioner.map(s => ({ id: s.id, namn: s.namn, a: runda3(ll(s.a)), b: runda3(ll(s.b)), vand: !!s.vand, djup: sektionsDjup(s) })),
       rattelser: samlaRattelser(),
       ledare: (state.ledareTM || []).map(l => ({ id: l.id, text: l.text, pts: l.pts.map(runda3) })),
     };
@@ -4419,7 +4428,7 @@
       const f = franTM(state.epsg), ll = tillLatLng(3006), im = d.inmatning;
       state.volymer = im.volymer.map(v => { const n = Projekt.flyttaVolym(v, f); if (n.golv == null) n.golv = NaN; return n; });
       state.volymEpsg = state.epsg;
-      state.sektioner = im.sektioner.filter(s => s.a && s.b).map(s => ({ id: s.id || Utbyte.nyttId(), namn: s.namn, a: ll(s.a), b: ll(s.b), vand: !!s.vand }));
+      state.sektioner = im.sektioner.filter(s => s.a && s.b).map(s => Object.assign({ id: s.id || Utbyte.nyttId(), namn: s.namn, a: ll(s.a), b: ll(s.b), vand: !!s.vand }, typeof s.djup === 'number' ? { djup: s.djup } : {}));
       state.horPunkt = pl.horisontpunkt ? ll(pl.horisontpunkt) : null;
       state.ledareTM = (im.ledare || []).map(l => ({ id: l.id, text: l.text, pts: l.pts.map(q => q.slice()) }));
       // rättelserna gäller samma hus och träd i alla projekt, så de förs in bland de globala
