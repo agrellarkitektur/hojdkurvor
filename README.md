@@ -260,14 +260,14 @@ webbkarta Nedladdning, raster. Platsanalysens kapitel Skydd kräver ingen inlogg
 
 - Ortofoto som bakgrund för hela kartan kräver Ortofoto Visning, en annan produkt.
 - Hydrografi, Topografi 10 som vektor och NVDB.
-- Modelleringen i 3D (0.10.x): urtag (en volym skär bort en del av en annan) och egna takfotslinjer.
 - Platsanalysen: klimat (snölast, vind, växtzon) och buller från vägar. Visas
   som KOMMER i panelen tills datakällorna är kontrollerade.
-- Avvaktar: schakt och fyll, solkarta, OBJ/GeoTIFF, IFC för terrängen och skissen, exempelprojekt.
+- Schakt och fyll kommer med geologin.
 - Avvaktar: knapparna till cad-apa (Rita i cad-apa, Fortsätt rita i cad-apa) tills cad-apa är i beta (beslut 28 november 2026).
-- Skissa i 3D, det som återstår efter 0.17.0 (se `docs/SKISSA-I-3D.md`): mur och polygon att rita, Vrid i tre klick,
+- Skissa i 3D, det som återstår (0.17.5; se `docs/SKISSA-I-3D.md`): mur, pelare och polygon att rita, Vrid i tre klick,
   snäpp mot laserdatan, gavelspetsar per hörn på innergården, gårdens fasader i sol på fasaderna, kropparna i den nya
-  modellen i planvyn, och biblioteket med användarskapade hus (val mellan standardhus och egna).
+  modellen i planvyn, och biblioteket med användarskapade hus (val mellan standardhus och egna, 0.17.7).
+- Redovisning enligt HMK – Kartografi 2025 (0.17.6).
 - Planerat (se `docs/SYNPUNKTER.md`): förslag och sparade vyer i projektet, utkragning per våning
   och verkligt väder (SMHI STRÅNG) i sol på fasaderna, eget bildunderlag som överlagring (projektfilens bilagor), skissvolymer ur
   inskannat underlag, en html-visare i nedladdningsmappen och DXF med inlänkade filer (xref)

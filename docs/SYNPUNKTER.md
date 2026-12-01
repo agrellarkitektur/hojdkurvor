@@ -113,37 +113,17 @@ Svar på testet 27 november (DD–DJ, DT, BÄ, BÖ, CA, CB). Synpunkterna står 
 - **EM** Info när du håller över kartan (efter BÖ): använd kartan länge med Höjdkurvor, Laserpunkter och Skydd. Kommer infon fortfarande upp över skydd, strandskydd och byggnader? Står det i infon om ett skyddat område kommer från Naturvårdsverket eller OpenStreetMap, och var strandskyddets vatten kommer ifrån?
 - **EN** Skriv ut i skala (efter BÄ): dra i den streckade ramen. Flyttas utskriftsytan inom utsnittet, och kommer det med på PDF:en (också Lantmäteriets karta)? Står koordinatsiffrorna längs linjerna och centrerade på dem, med streck längs ramen, och är kryssen svarta och tydliga?
 
-### 0.16.1
-
-Svar på testet 23 november (BG och synpunkterna på situationsplanen och sol på fasaderna). DD–DJ besvarade 27 november (se 0.16.4).
-
-- **DK** *Redovisas i plan*: huvudbyggnad (kryss), komplementbyggnad (nock mellan gavlarna) och skärmtak (diagonal), alla med indrag från hörnen. Är indraget lagom (1,5 mm på papperet), och hamnar nocken åt rätt håll? Ser skärmtaket rimligt ut i 3D (tak på stolpar)?
-- **DL** *Vrid mot* (A): vrid en byggnad så att en sida följer en tomtgräns och en fasad på ett annat hus. Vrids den kring rätt punkt?
-- **DM** *Ledare* (T): lägg in en ledare med fritext, flytta texten och pilen, ändra texten och ta bort en. Ligger den kvar efter omladdning och i projektfilen? Hur ser den ut på PDF:en?
-- **DN** *Träd* (G): lägg till ett träd, dölj ett ur laserdatan och visa det igen, ta bort det egna. Följer det med i 3D-vyn (och går det att ändra där), på kartan och efter Skapa i skuggorna?
-- **DO** *Fastighet* (F): klicka på en fastighet. Fylls beteckningen i under *Situationsplan*?
-- **DP** Takanslutning: rita ett hus med sadeltak och en lägre flygel i vinkel mot det (som i bilden 23 november), markera flygeln och välj *Anslut taket*. Möts taken i 3D-vyn utan gavel mot huset, och är planen oförändrad? Prova att skriva utdraget för hand.
-- **DQ** Sol på fasaderna: är översikten (3D från två håll, nyckelplan, ett kort per fasad) begriplig och tillräckligt *smart*? Stämmer numren mellan sidorna och med 3D-vyn? Saknas något, till exempel timtoppen i 3D eller jämförelse mellan förslag?
-
 ### 0.16.0
 
-- **DA** Måtten på en sammansatt byggnad: hamnar yttermåtten runt hela byggnaden och gränsmåtten på rätt hörn? Ändra ett yttermått och ett gränsmått. Dölj ett mått (klicka, *Dölj*) och ta tillbaka det (*Visa dolda mått*). Dra ett yttermått längre ut. Ligger det kvar efter omladdning?
 - **DC** Situationsplanen som DXF i Archicad (eller AutoCAD): hamnar den rätt i arbetszonen, och är lagren och texthöjderna användbara?
 
 ### 0.15.0
 
 - **CH** Kontroll mot Hudiksvall: rita ungefär de två kontorsblocken från underlaget på rätt plats, med omgivningen, och skapa med 21/3–21/9 och kl. 8–17. Hamnar det stora blockets samtidiga toppar nära underlagets 806 (öster), 831 (söder) och 850 (väster) W/m²? Summorna blir högre än i underlaget, eftersom himlen är klar varje dag. Stämmer skuggningen mellan blocken ungefär (det mindre blockets södersida)?
-- **CI** Period och tid: välj April, September och Hela dygnet. Ändras bladen och 3D-färgerna, och ligger valen kvar efter omladdning och i projektfilen?
-- **CJ** 3D-vyn: *Sol på fasader* bland valen (Summa och Timtopp, med skala). Är färgerna lätta att läsa mot den grå skissen, i alla tre teman? Ändra en byggnad i 3D-vyn eller planvyn: försvinner färgerna tills du skapar igen?
 
-### 0.14.3
-
-Rättelser efter testet 20 november av AJ–AÅ.
-
-- **BW** Vägytor (efter AJ och AV): kryssa i Vägar, Utkast till vägytor och Ortofoto på en plats med riktiga gator. Har varje gata samma bredd mellan korsningarna, och är hörnen i korsningarna rundade? Syns de blå ytorna mot ortofotot? Vad säger info-filen om hur många sträckor som är mätta? Öppna `_vagar_lokal.dxf` i AutoCAD.
-- **BX** Bilderna (efter AR och AW): läs `SA_ANVANDER_DU_BILDERNA.txt` i zip:ens rot och `ortofoto/ORTOFOTO_SOM_TEXTUR.txt`. Är de begripliga, och stämmer måtten och arbetsflödet i Archicad? Prova också med egen nollpunkt eller vridning, där texturen behöver justeras. Räcker två världsfiler per bild (`.jgw` i SWEREF och `_lokal.jgw`)?
-- **BY** Ramen (efter AT): skapa några utsnitt efter varandra i samma fönster, med Punktmoln ikryssat. Går det fortfarande att dra i ramen? (Lassot ändrades igen i 0.14.4, se CB.)
-- **BZ** Lås och hämta inte igen (AY): välj *Lås området*. Försvinner handtagen och krysset, och flyttas området inte när du drar i kartan? Skapa, skissa en byggnad under 04 Skiss och välj *Uppdatera analyserna*: går det fort, och säger sammanfattningen att allt fanns? Ladda om sidan: är området fortfarande låst (underlaget i minnet är borta efter omladdning, så nästa Skapa hämtar igen)? Lås upp med samma knapp. Räcker det här, eller ska Skapa delas i Hämta underlag och Skapa analys på var sin flik som i AY?
+Strukna 1 december 2026 som inaktuella (ägarens beslut): DK–DQ (0.16.1), DA (0.16.0), CI–CJ (0.15.0) och BW–BZ
+(0.14.3). Funktionerna har ändrats sedan dess och prövas i de senare testpunkterna. Frågorna i DQ (jämförelse mellan
+förslag, timtoppen i 3D) och BZ (dela Skapa) står under *Önskemål*.
 
 Klart vid testet 1 december av 0.17.1 (strukna, se CHANGELOG.md under 0.17.2): GB och GH godkända. GC, GD, GE, GF och
 GG ledde till ändringar (GM–GR). Sfären i sol på fasaderna blev ett önskemål (GS). GT avgjord samma natt: buskar och annan växtlighet som inte är träd i listan behöver inte räknas i sol på fasaderna (som 0.17.2 gör).
@@ -370,6 +350,29 @@ Sol på fasaderna:
 
 Grupperat efter den version där de är planerade.
 
+### Besked 1 december 2026 (versionsplanen och frågorna utan test)
+
+Ägaren svarade på ett frågebatteri 1 december. Besluten är inarbetade under respektive version nedan.
+
+- Testa ikapp före nästa bygge; de gamla testpunkterna från 0.14.3–0.16.1 stryks utom CH och DC.
+- Resten av Skissa i 3D blir **0.17.5**. Ordningen: mur och polygon, Vrid i tre klick, snäpp mot laserdatan, planvyn för
+  de nya kropparna. Pelare/stolpe blir en egen objektstyp ihop med muren.
+- HMK-förslagen (FS) blir en egen liten version, **0.17.6**, efter 0.17.5.
+- Biblioteket för omgivningen (CÅ) kommer före 0.18.0, som **0.17.7**, men beror på svaret från Lantmäteriet (BÅ, CF).
+- Sol på fasaderna, det som återstår (CW–CY, FQ, FR, GS): inte prioriterat, väntar.
+- 0.18.0: Skapa delas linjärt i *Hämta underlag* (02) och *Skapa analys* (03), som CD beskriver; det är pedagogiskt.
+- Nej till att föreslå fastigheten automatiskt när fältet är tomt (tillägget till AX): hellre tomt.
+- *anteckning* får ett fält i panelen men visas inte i ritningshuvudet (0.17.6).
+- Användarskapade modeller anges i utskrifter med en källrad: modellnamn, bidragsgivare och licens (med CÅ).
+- DQ (vad som saknas på fasadsolbladet): inget besked. Jämförelse mellan förslag hör till 0.20.0; timtoppen i 3D väntar.
+- Strukna: egna takfotslinjer (AB) och urtag (AF), eftersom skissandet i Höjdkurvor medvetet hålls enkelt; den som
+  behöver mer detaljerade modeller importerar IFC (EB) eller ritar i cad-apa. Det ska stå i appen (0.17.5). Också
+  strukna: OBJ/glTF (AC), rätta vägytor för hand, val av flygår för ortofotot, och de avvaktade solkarta, OBJ/GeoTIFF,
+  IFC för terrängen och skissen och exempelprojekt. Schakt och fyll följer med geologin.
+- Behålls utan version: AQ (xref). Avvaktar: AP (Lantmäteriet), ED steg 2 (ägarens test av GV).
+- Ja: ortofoto i platsanalysbladets kartor och IfcMapConversion i IFC-filerna (båda i 0.17.6), höjd för hus utan
+  laserhöjd med Ersätt (0.17.5).
+
 ### Lämpligt att ta i respektive version (inkorgen 29 november 2026)
 
 Förslag, ägaren kan flytta punkterna. Punkterna står med full text under sin version nedan.
@@ -400,19 +403,52 @@ står kvar under *Version inte bestämd*. Punkterna nedan stryks när testet är
 - **EC** Uppdatera sektionsfunktionen så att den faktiskt ritar ut byggnader och träd i och framför snittet. Möjlighet att välja sektionens siktdjup grafiskt i planen? *I dag ritar sektionerna bara terrängen. Siktdjupet som en streckad linje parallellt med snittet i planvyn, att dra i.*
 - **DY** Fler soldiagram för andra plushöjder än marknivå, så att man kan se hur det blir på en takterrass till exempel. Då kan man lägga till flera extra rader som skapar fler soldiagram i mappen, men bara marknivå syns i platsanalysen. *Horisonten räknas om från varje höjd ur ytmodellen och kropparna.*
 
-### 0.17.x – resten av Skissa i 3D (efter 0.17.0)
+### 0.17.5 – resten av Skissa i 3D (före 1 december: 0.17.x)
 
 Byggt i 0.17.0 (testas som FT–FY och FÅ): Visa och Skissa, styrningen, paletten med basformer och tak, handtagen med
 inskrivet mått, ändarna, gården, Stapla, Kopia, Spegla, Förena, Lås, Mät, urklipp, Ersätt, roll, BYA och BTA,
 analyserna ur meshen. Kvar, i förslagens ordning:
 
-- Mur (polylinje, toppen efter marken eller rak) och polygon med tjocklek och höjd över mark att rita i 3D, med parallellt och vinkelrätt snäpp. Geometrin finns i `js/kroppgeo.js`. Ägaren 30 november: skärmtak är ett tillval på kroppen (byggt i 0.17.1), och pelare bör kanske vara en egen objektstyp tillsammans med mur, eftersom de har en annan logik.
+- Mur (polylinje, toppen efter marken eller rak) och polygon med tjocklek och höjd över mark att rita i 3D, med parallellt och vinkelrätt snäpp. Geometrin finns i `js/kroppgeo.js`. Skärmtak är ett tillval på kroppen (byggt i 0.17.1). Pelare/stolpe blir en egen objektstyp ihop med muren (beslut 1 december).
 - Vrid i tre klick (punkt, referens, mål; 45°-steg, Shift 15°). Vridhandtaget finns.
 - Snäpp mot laserdatan (L) och Ersätt som startar ur ytmodellen och känner igen innergård (CM, CQ). Ersätt utgår i dag från fotavtrycket och takmodellen.
 - Gavelspetsarna per hörn på innergården (trianglar i vyn) och nockände, var lutningen börjar och gering som handtag.
 - Gården i situationsplanens skal (fasaderna räknas sedan 0.17.1).
 - Planvyn och situationsplanen lär sig de nya kropparna (etapp 7): i dag går de inte att ändra i planen, och muren ritas som ett tunt fotavtryck.
-- CT–CV: valet per projekt och per byggnad mellan standardhus och användarskapade, när biblioteket finns (etapp 3).
+- Hus utan laserhöjd (bara fotavtryck) får en höjd genom Ersätt: kroppen startar med en schablonhöjd som ändras för hand
+  (beslut 1 december).
+- En kort text i Skissa (och i instruktionerna) om att skissandet i Höjdkurvor medvetet hålls enkelt: byggnadernas
+  utsida, få former. Mer detaljerade modeller importeras som IFC (EB, 0.20.0) eller ritas i cad-apa. Ersätter AB och AF.
+- CT–CV: valet per projekt och per byggnad mellan standardhus och användarskapade, när biblioteket finns (0.17.7).
+
+### 0.17.6 – redovisning enligt HMK – Kartografi 2025 (FS) och små tillägg
+
+**FS** stryks när punkterna nedan är byggda och testade. Beslut 1 december ur `forslag-hmk-kartografi.md` i claude.ai-projektet. Gäller situationsplanen, Skriv ut i skala,
+platsanalysens kartor och DXF:erna, inte kartan i appen om inget annat står.
+
+- Höjdkurvornas siffror med överdelen mot högre höjd (uppförslutet), i stället för att alltid gå att läsa.
+- Linjebredder: höjdkurvor 0,18 mm och 0,35 mm för var femte meter, måttlinjer 0,18 mm, fastighetsgräns 0,25 mm (i dag
+  0,35 mm).
+- Kartdeklaration i upplysningen: laserdatans år, fastighetsindelningens datum och en rad om att gränserna i
+  registerkartan kan avvika flera meter och att Lantmäteriets fotavtryck oftast är inmätta vid takkanten. Hänvisa till
+  HMK – Kartografi 2025 (ägaren 1 december), till exempel *Redovisning i huvudsak enligt HMK – Kartografi 2025*.
+- Strandskydd och vatten i HMK:s färger (linjen 0,5 mm i 165, 235, 255, ytan 228, 245, 255; strandlinjen 0,25 mm i 0,
+  180, 255). Ägaren: svartvitt kanske som ett val.
+- Transparens som ett val: täckande ljusa färger som HMK, eller genomskinligt som i dag, på platsanalysbladet och i
+  Skriv ut i skala.
+- Vägar på ritningarna: vägbana grå (200, 200, 200), gång- och cykelbana (225, 225, 225), kanterna svarta 0,18 mm.
+  Kartan i appen behåller sina färger.
+- Träd i HMK-grönt (55, 170, 0) 0,18 mm som förval, med möjlighet att ändra trädfärgen för hand.
+- Teckenförklaringen: koordinatkrysset, strandlinjen och *Befintlig byggnad, takkant (Lantmäteriet)*.
+- Fältet *anteckning* i projektpanelen (sparas i projektet, visas inte i ritningshuvudet).
+- Ortofoto i platsanalysbladets kartor.
+- IfcMapConversion i IFC-filerna, så att den lokala filen bär sin placering i SWEREF 99 och RH 2000.
+
+### 0.17.7 – användarskapad omgivning, etapp 3: biblioteket (CÅ)
+
+Före 0.18.0 (beslut 1 december), men beror på svaret från Lantmäteriet (BÅ, CF): om användare får rita efter ögonmått
+ovanpå fotavtryck och ortofoto och dela modellerna. Se CÅ under *Version inte bestämd*, och CT–CV under 0.17.5.
+Källraden i utskrifterna: modellnamn, bidragsgivare och licens.
 
 ### 0.17.0 – Skissa i 3D, med användarskapad omgivning etapp 1 (`docs/SKISSA-I-3D.md`)
 
@@ -447,7 +483,8 @@ bidragsgivare och licens).
 
 ### 0.18.0 – arbetsgången och ikoner
 
-- **CD** Mer linjär arbetsgång med flikarna. 01 Plats: bara låsa platsen, inget Skapa där. 02 Underlag: välj underlag; skapar man bara underlaget får man höjdkurvorna och terrängsektionerna. 03 Analys: fyll i analyserna, de skapas, och först då kommer en samlad zip med allt. 04 Skiss: skissa vidare där, eller ta det till cad-apa. *Hänger ihop med AY och BZ (Lås området och hämtminnet finns; Skapa är fortfarande en knapp för allt).*
+- **CD** Mer linjär arbetsgång med flikarna. 01 Plats: bara låsa platsen, inget Skapa där. 02 Underlag: välj underlag; skapar man bara underlaget får man höjdkurvorna och terrängsektionerna. 03 Analys: fyll i analyserna, de skapas, och först då kommer en samlad zip med allt. 04 Skiss: skissa vidare där, eller ta det till cad-apa. *Hänger ihop med AY och BZ (Lås området och hämtminnet finns; Skapa är fortfarande en knapp för allt).* Ägaren 1 december:
+  en linjär uppdelning är pedagogisk, så Skapa delas i *Hämta underlag* och *Skapa analys*.
 - **CC** (efter BJ) När utsnittet ändras försvinner underlaget. Förväntat, men kan det lösas på annat sätt? Det som redan är skapat fortsätter att synas, och *Skapa igen* fyller i tomrummen (skapar underlag för hela platsen igen). *Hämtminnet (0.14.3) töms i dag när området byts; det skulle behöva behålla rutorna som fortfarande täcker platsen.*
 - **BK** Räkna om skissen utan att hämta allt igen: skuggor, sol, volymer och platsanalysbladet med data som redan är hämtad. *Före eller efter 0.14.0. 0.14.3: med hämtminnet hämtas inget igen för samma område (AY); själva beräkningarna görs fortfarande om.*
 - **BL** Stöd-knappen blir ett hjärta när gränssnittet går över till ikoner.
@@ -456,7 +493,8 @@ bidragsgivare och licens).
 
 - 0.19.0: bedömning med en regelbok för befintliga analyser (nivå, kort bedömning, åtgärder och
   källa per utfall; märks *indikation*). En AI-sammanfattning kan läggas ovanpå senare.
-- 0.20.0: förslag och sparade vyer (projektfilen, etapp 3), med jämförelse också på bedömningen.
+- 0.20.0: förslag och sparade vyer (projektfilen, etapp 3), med jämförelse också på bedömningen och på sol på
+  fasaderna (ur DQ).
   - **EB** Importera volymmodeller i IFC i skissläget, för att kunna anpassa analyserna efter redan
     befintliga modeller. *Som ett eget förslag eller som omgivning; volymerna läses som slutna kroppar för
     analyserna. Kräver ett IFC-bibliotek (web-ifc, MPL-2.0) och ett prov med filer från Archicad och Revit.*
@@ -467,19 +505,15 @@ bidragsgivare och licens).
 
 ### Sol på fasaderna, senare
 
-Det som väntar enligt `overlamning-solanalys.md`.
+Det som väntar enligt `overlamning-solanalys.md`. Inte prioriterat (ägaren 1 december).
 
+- Timtoppen i 3D-vyn (ur DQ, 0.16.1). Inget besked.
 - **CW** Utkragning per våning (pagoda): enkel version i Höjdkurvor, detaljerad i cad-apa. Ska planeras mer först.
 - **CX** SMHI STRÅNG (timvärden för global, direkt och diffus strålning, 2,5 km rutnät) för summorna i kWh med verkligt väder. CORS och format är inte kontrollerade.
 - **CY** Reflexer mellan byggnaderna (i dag bara reflex från marken).
 - **GS** Sol på krökta och lutande ytor: sfären, kupolen och valvet (1 december, ur GD). I dag räknas bara lodräta
   väggar; sfären skuggar men har inga fasader. Kräver punkter med lutande normal, himlens andel och reflexen efter
   lutningen och den egna kroppens skugga ur meshen. *Ägaren 1 december: vore fint att ha. Ingen version än.*
-
-### 0.10.x – modellera vidare
-
-- **AB** Bästa hade varit om man kunde sänka linjer individuellt runt takfoten för att skapa sin egen takform. (Egna takfotslinjer.)
-- **AF** Volymer ska kunna läggas i varandra för att skapa mer specifika geometrier. Union kom i 0.10.0; bortskärning (urtag) återstår.
 
 ### Projektfilen, etapp 3–6 (`plan-projektfil.md` i claude.ai-projektet)
 
@@ -506,15 +540,14 @@ AO (punkt och radie sparas i projektet) är klar och struken. Kvar, i planens or
 
 - **FQ** Sol på fasaderna: parametrar per träd (kronans underkant, form och täthet) i 3D-vyn och planvyn, i stället för antagandena per art (ägarens önskan 30 november, *så småningom*).
 - **FR** Sol på fasaderna: solskydd och andra åtgärder (markiser, utkragningar, skärmtak framför fönster) i versionen med åtgärder, som träden i 0.16.8. Hänger ihop med pagodan (CW).
-- **FS** HMK – Kartografi 2025: förslag till ändringar i redovisningen (linjebredder, höjdkurvornas siffror mot uppförslutet, strandskyddets färger, kartdeklaration med datum och lägesosäkerhet). Se `forslag-hmk-kartografi.md` i claude.ai-projektet. Ägaren väljer vad som ska göras. Entréns namn på en norrfasad är avgjort: det vänds så att det går att läsa (FH, 0.17.0).
-- **ED steg 2** Byta trädobjekten mot Enscape-proxies (eller andra) automatiskt: ett Dynamo-skript i Revit som placerar en vald familj på punkterna i `_trad.csv`, och i Archicad ett skript eller Sök och välj. Steg 1 (IFC och CSV med art) är byggt i 0.17.3.
+- **ED steg 2** (avvaktar ägarens test av GV) Byta trädobjekten mot Enscape-proxies (eller andra) automatiskt: ett Dynamo-skript i Revit som placerar en vald familj på punkterna i `_trad.csv`, och i Archicad ett skript eller Sök och välj. Steg 1 (IFC och CSV med art) är byggt i 0.17.3.
 
-- **CZ** Användarskapad omgivning, etapp 2: fler byggformer (staplade kroppar, cylinder och månghörningar, kupol och klot, kon, pyramid och torn). Ska finnas innan biblioteket öppnas.
-- **CÅ** Användarskapad omgivning, etapp 3: biblioteket går att läsa (litet API på VPS:en, SQLite), ägaren lägger in de första landmärkena och valet i appen visar biblioteksmodeller. *Matchningen (beslut 27 november):* biblioteket sparar inget ur Lantmäteriets Byggnad, inte heller objektidentiteten. Modellen får en kontrollsumma av fotavtrycket på huset som pekades ut med *Ersätt* (hörnen i SWEREF 99 TM, avrundade, i fast ordning). Stämmer summan ersätts huset; annars matchning på överlapp (minst halva modellens och halva husets fotavtryck, flera hus under en modell går), och utan träff visas modellen ändå och markeras för översyn. Se `utredning-anvandarskapad-omgivning.md` i claude.ai-projektet.
+- **CZ** (det mesta kom med Skissa i 3D i 0.17.0; kontrollera torn) Användarskapad omgivning, etapp 2: fler byggformer (staplade kroppar, cylinder och månghörningar, kupol och klot, kon, pyramid och torn). Ska finnas innan biblioteket öppnas.
+- **CÅ** (0.17.7) Användarskapad omgivning, etapp 3: biblioteket går att läsa (litet API på VPS:en, SQLite), ägaren lägger in de första landmärkena och valet i appen visar biblioteksmodeller. *Matchningen (beslut 27 november):* biblioteket sparar inget ur Lantmäteriets Byggnad, inte heller objektidentiteten. Modellen får en kontrollsumma av fotavtrycket på huset som pekades ut med *Ersätt* (hörnen i SWEREF 99 TM, avrundade, i fast ordning). Stämmer summan ersätts huset; annars matchning på överlapp (minst halva modellens och halva husets fotavtryck, flera hus under en modell går), och utan träff visas modellen ändå och markeras för översyn. Se `utredning-anvandarskapad-omgivning.md` i claude.ai-projektet.
 - **CÄ** Användarskapad omgivning, etapp 4: öppet inskick utan konto (formulär, villkor under CC BY 4.0 med upplåtelse till Agrell Arkitektur AB, hantera-länk, rapportering och granskningsvy). Först efter juristgranskning av villkoren.
 
 - **AN** Generera skissvolymer efter eget inskannat underlag. Bygger på överlagringen (AM): rita fotavtryck ovanpå bilden (halvautomatiskt, med snäpp mot linjer i bilden) snarare än att tolka planen helt automatiskt.
-- **AP** En html-fil i nedladdningsmappen som visar allt underlag som på webben, 2D och 3D, utan att kunna ändra utsnittet. Läser projektfilens `projekt.json` och filerna i zip:en. Kräver att visaren fungerar från en lokal fil (`file://`), där webbläsaren stoppar `fetch` – underlaget måste därför bäddas in eller läsas med en filväljare. Villkoren för Lantmäteriets data i en fil som sprids ska kontrolleras först.
+- **AP** (avvaktar Lantmäteriet, som BÅ) En html-fil i nedladdningsmappen som visar allt underlag som på webben, 2D och 3D, utan att kunna ändra utsnittet. Läser projektfilens `projekt.json` och filerna i zip:en. Kräver att visaren fungerar från en lokal fil (`file://`), där webbläsaren stoppar `fetch` – underlaget måste därför bäddas in eller läsas med en filväljare. Villkoren för Lantmäteriets data i en fil som sprids ska kontrolleras först.
 - **AQ** Samlings-DXF med *inlänkade* filer (xref) och ortofotot som bild: 0.12.0 gör en samlad DXF med allt kopierat in. Länkar och bilder kräver DXF 2000 (handtag, OBJECTS, IMAGEDEF) och måste provas i Archicad först.
 
 ### Avvaktar
@@ -523,5 +556,3 @@ AO (punkt och radie sparas i projektet) är klar och struken. Kvar, i planens or
 - **CF** Konkurrent: hojdkartan.se (C. Frid AB) läser in allt underlag dynamiskt utan att man anger inloggning till Lantmäteriet. Går det med licensvillkoren? *Bedömning: Markhöjdmodellen är en värdefull datamängd under CC BY 4.0 utan personuppgifter och får spridas fritt med källangivelse, också från egen server. Byggnad, Fastighetsindelning och Ortofoto räknar Lantmäteriet som personuppgifter, med egna villkor (prövning, lagring inom EU/EES) som måste läsas innan de visas fritt. Rätten till datan är inte rätt att låta andra använda ditt konto mot tjänsten: det kräver att data hämtas och lagras på egen server, eller besked från Lantmäteriet. Att vem som helst kan hämta datan är redan fallet: den är öppen. Fråga Lantmäteriet (geodatasupport@lm.se) innan något byggs. Hänger ihop med BÅ. Frågorna skickade 27 november: om höjddatan får hämtas med vårt systemkonto och lämnas vidare utan inloggning (och sparas tillfälligt på servern), medan användarens konto hämtar resten; vad som krävs för att visa fastighetsgränser, Byggnad och Ortofoto fritt; och om det går att rita egna modeller efter ögonmått ovanpå fotavtryck och ortofoto. Väntar på svar.*
 
 - **CK** (0.15.0) Platsen till cad-apa har fältet `fasadsol`; prova att *Rita i cad-apa* fungerar som förut. Avvaktar tills cad-apa är i beta och knapparna visas igen (28 november).
-
-- **AC** Befintliga byggnader i fler format än IFC. IFC kom i 0.8.0; OBJ eller glTF vore nästa om något program behöver det.

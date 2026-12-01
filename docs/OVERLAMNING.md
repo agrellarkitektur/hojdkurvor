@@ -5,6 +5,10 @@ Läget när en session slutar, så att nästa kan ta vid. Skrivs om vid varje
 
 ## Läget
 
+- **Planen 1 december** (bara dokumentation): ägaren svarade på frågorna som var besked och inte test. Nästa
+  versioner: 0.17.4 (rättelser vid behov), 0.17.5 (resten av Skissa i 3D), 0.17.6 (HMK), 0.17.7 (biblioteket), sedan
+  0.18.0. Se *Nästa session* och *Besked 1 december 2026* i `docs/SYNPUNKTER.md`.
+
 - **0.17.3** 1 december (grenen `v0.17.3`): **träd och sektioner i exporterna och soldiagram på höjd** (DZ, EA, ED
   steg 1, EC, DY). Ägaren hade inte hunnit testa 0.17.2 men bad om att köra nästa version och publicera, eftersom den
   skiljer sig från rättelserna; GM–GR står kvar. Testpunkter GU–GX (Måste) och GY–GZ (Bra). Se *0.17.3* nedan.
@@ -1580,8 +1584,8 @@ Flytten är klar (se `docs/FLYTT.md`). Kvar utanför repot: `url` i
 `apps/hojdkurvor/app.json` i agrellarkitektur/apps, och att ta bort
 FTP-secrets och `stang-webbhotellet.yml` när avstängningen är gjord.
 
-Versionsplanen (24 november, kan ändras av ägaren; omgivningen är en del av Skissa i 3D, beslut 24
-november):
+Versionsplanen (24 november, ändrad av ägaren 1 december; omgivningen är en del av Skissa i 3D, beslut 24
+november). Besluten 1 december står under *Besked 1 december 2026* i `docs/SYNPUNKTER.md`:
 
 | Version | Innehåll |
 |---|---|
@@ -1597,34 +1601,32 @@ november):
 | 0.16.7 | Rättelser efter ägarens test av 0.16.6, CG, Öppna PDF, skyddad natur, entrépilen och DR (byggd 30 november; testas som EÄ–FF) |
 | 0.16.8 | Rättelser efter ägarens test av 0.16.7, Avbryt, varaktigt hämtminne, sol på fasaderna med träd, flera entréer (byggd 30 november; testas som FG–FP) |
 | 0.17.0 | Skissa i 3D med användarskapad omgivning etapp 1 (CL–CV), formpaletten med ikoner, och rättelser efter testet av 0.16.8 (byggd 30 november; testas som FT–GA) |
-| 0.17.x | Resten av Skissa i 3D: mur och polygon, Vrid i tre klick, snäpp mot laserdatan, gavelspetsar, gårdens fasader, planvyn för de nya kropparna (*0.17.x* i `docs/SYNPUNKTER.md`) |
 | 0.17.1 | Rättelser efter testet av 0.17.0 (byggd 30 november; testas som GB–GL) |
 | 0.17.2 | Rättelser efter testet av 0.17.1 (byggd 1 december; testas som GM–GR) |
 | 0.17.3 | Träd och sektioner i exporterna (DZ, EA, ED steg 1, EC) och soldiagram på höjd (DY) (byggd 1 december; testas som GU–GZ) |
-| 0.18.0 | Arbetsgången (CD, CC, BK) och ikonbaserat gränssnitt (BL) |
+| 0.17.4 | Rättelser efter ägarens test av 0.17.2–0.17.3, om det behövs |
+| 0.17.5 | Resten av Skissa i 3D: mur och polygon, pelare/stolpe, Vrid i tre klick, snäpp mot laserdatan, planvyn för de nya kropparna, gavelspetsar, höjd för hus utan laserhöjd, texten om att skissandet hålls enkelt |
+| 0.17.6 | Redovisning enligt HMK – Kartografi 2025 (FS), fältet anteckning, ortofoto i platsanalysbladet, IfcMapConversion |
+| 0.17.7 | Omgivningen etapp 3, biblioteket (CÅ, CT–CV); beror på svaret från Lantmäteriet (BÅ, CF) |
+| 0.18.0 | Arbetsgången (CD, CC, BK; Skapa delas i Hämta underlag och Skapa analys) och ikonbaserat gränssnitt (BL) |
 | 0.19.0 | Bedömning med regelbok för befintliga analyser |
 | 0.20.0 | Förslag och sparade vyer (projektfilen etapp 3); förslagen jämförs också på bedömningen; IFC-import som förslag (EB) |
 | 0.21.0 | Nya analyser, omgång 1: dagsljus på fasaderna, lutning/tillgänglighet, klimat, utsikt |
 | 0.22.0 → | Geologi (etapp 0–4), bilagor (AM, AN, DS) och resten; nya analyser omgång 2 |
-| ej bestämd | Omgivningen etapp 3–4 (CÅ–CÄ, biblioteket; fråga ägaren om det ska komma direkt efter 0.17.0), pagoda, STRÅNG och reflexer i sol på fasaderna (CW–CY) |
+| ej bestämd | Omgivningen etapp 4 (CÄ, efter juristgranskning); sol på fasaderna: pagoda, STRÅNG, reflexer, krökta ytor, parametrar per träd, åtgärder (CW–CY, GS, FQ, FR; inte prioriterat) |
 
-1. För in ägarens testresultat. Testpunkterna står under två rubriker i `docs/SYNPUNKTER.md` (ägarens
-   önskan 28 november): *Måste testas före nästa version* (GM–GQ för 0.17.2 och GU–GX för 0.17.3) och *Bra att testa vid tillfälle*
-   (resten, bland annat GY–GZ, GR, GI–GL, FÅ, GA och FM–FP). Nästa version är 0.18.0 (Arbetsgången och ikonerna),
-   eller rättelser efter testet av 0.17.2–0.17.3 som 0.17.4. Nya testpunkter sorteras dit när de skrivs: det som kan ge fel
-   underlag eller som nästa version bygger på är *Måste*, bekvämlighet, utseende och mobilen är *Bra*. Rättelser har
-   hittills fått nästa nummer och flyttat träd och sektioner (nu 0.17.3) ett steg; ordningen är godkänd av ägaren
-   1 december. Ägaren samma natt: GS (sol på krökta ytor) vore fint att ha, men har ingen version; buskar och annan
-   växtlighet behöver inte räknas i sol på fasaderna (GT avgjord, struken). Fråga ägaren om HMK-förslagen (FS, `forslag-hmk-kartografi.md`); entréns text är avgjord (FH).
-2. Projektuppgifterna för ritningshuvudet fylls i i planvyn (0.16.0); `anteckning` har fortfarande
-   inget fält.
-3. Tillägg till AX att fråga om: är fältet tomt och Fastigheter ikryssat vid
-   Skapa, föreslå den fastighet som har störst del av utsnittet
-   (`fi.fastigheter[0]`).
-4. Resten av Skissa i 3D (*0.17.x*). Ägaren 30 november: pelare kanske som egen objektstyp ihop med muren; skärmtak
-   är ett tillval på kroppen (byggt). Börja med mur och polygon (geometrin finns i `Kroppgeo`, prototypens `startaRita`,
-   `ritKlick`, `klarRita` och `parallellKant`), sedan Vrid i tre klick och snäpp mot laserdatan. Planvyn låter de nya
-   kropparna vara (`Kropp.satHorn` m.fl. gör inget med `nyForm`) tills etapp 7 är gjord.
+1. För in ägarens testresultat. Ägaren testar ikapp före nästa bygge (beslut 1 december). Testpunkterna står under två
+   rubriker i `docs/SYNPUNKTER.md`: *Måste testas före nästa version* (GM–GQ för 0.17.2 och GU–GX för 0.17.3) och
+   *Bra att testa vid tillfälle* (resten). De gamla från 0.14.3–0.16.1 är strukna utom CH och DC. Rättelser blir
+   0.17.4. Nya testpunkter sorteras när de skrivs: det som kan ge fel underlag eller som nästa version bygger på är
+   *Måste*, bekvämlighet, utseende och mobilen är *Bra*.
+2. Sedan 0.17.5, resten av Skissa i 3D, i ordningen mur och polygon (med pelare/stolpe som egen objektstyp), Vrid i
+   tre klick, snäpp mot laserdatan, planvyn för de nya kropparna. Geometrin finns i `Kroppgeo`, prototypens
+   `startaRita`, `ritKlick`, `klarRita` och `parallellKant`. Planvyn låter de nya kropparna vara (`Kropp.satHorn` m.fl.
+   gör inget med `nyForm`) tills det steget är gjort. Lägg till texten om att skissandet medvetet hålls enkelt.
+3. 0.17.6 (HMK m.m.) och 0.17.7 (biblioteket) enligt *0.17.6* och *0.17.7* under *Önskemål*. Fråga ägaren om
+   Lantmäteriet har svarat innan 0.17.7 börjar.
+4. AX-tillägget (föreslå fastigheten när fältet är tomt) är avböjt: fältet får vara tomt.
 
 ### Fastighetsnamn ur kartan (AX, byggt i 0.13.1)
 
@@ -1657,14 +1659,13 @@ går inte att läsa.
 
 ## Idéer som inte är beslutade
 
-- Ortofotot i platsanalysbladets kartor. (Till cad-apa: klart i 0.10.1, full upplösning i 0.11.0; 2D-underlag är cad-apas sak.)
-- Rätta vägytorna för hand (dra i kanterna) eller rätta bredden per väg.
+Beslut 1 december: ortofoto i platsanalysbladet och IfcMapConversion till 0.17.6, höjd för hus utan laserhöjd till
+0.17.5 (med Ersätt). Strukna: rätta vägytor för hand, val av flygår för ortofotot.
+
+
 - Dölja och rätta hus utan laserhöjd (fotavtrycken) och ge dem en höjd.
-- Val av flygår eller upplösning för ortofotot (nu senaste och automatiskt).
 - Byggnader utan laserdata: höjd saknas (i 3D syns de som fotavtryck, i IFC
   saknas de); schablon per typ vore möjligt men osäkert.
-- IfcMapConversion i IFC-filen, så att den lokala filen också bär sin placering
-  i SWEREF.
 - Byggnader i skuggstudien utan laserdata.
 
 ## Kvar sedan tidigare
@@ -1673,7 +1674,7 @@ går inte att läsa.
   vägar, stompunkter, byggnader och fastighetsgränser), kontrollerat 27 oktober.
   Ändra inget i cad-apa härifrån. Fälten är beskrivna i `docs/UTBYTE-CAD-APA.md`.
 - Platsanalysen: klimat (snölast, vind, växtzon) och buller står som KOMMER.
-- Avvaktar enligt ägaren: schakt och fyll, solkarta, OBJ/GeoTIFF, IFC för
+- Schakt och fyll följer med geologin (beslut 1 december). Strukna samma dag: solkarta, OBJ/GeoTIFF, IFC för
   terrängen och skissen, exempelprojekt.
 - Licensvillkoren för Riksantikvarieämbetets och MCF:s data och
   kommungränserna (`data/kommuner.json`) är inte kontrollerade.
