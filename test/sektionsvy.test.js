@@ -111,6 +111,13 @@ console.log('sektionsvy.test.js: alla prov godkända');
   assert.strictEqual(SB.skala(100, 20, 380, 220), 400, '100 m på 380 mm: 1:400 (1:250 ger 400 mm)');
   const dxf = Analys.dxfSektioner(sek, 0);
   for (const l of ['SEKTION_SNITT_BYGGNAD', 'SEKTION_VY_SKISS', 'SEKTION_TRAD', 'SEKTION_MARK_VY']) assert.ok(dxf.includes(l), l);
+  // 0.17.4 (GW): träden som block i stammen, skalade efter kronan och höjden, och de synliga delarna på ett avslaget lager
+  assert.ok(sek[0].vy.tradlage.length >= 1, 'trädens lägen');
+  const rad = dxf.split(/\r?\n/);
+  const efter = (a, b) => rad.some((x, k) => x === a && rad[k + 1] === b);
+  assert.ok(['TRAD_VY_LOV', 'TRAD_VY_TALL', 'TRAD_VY_GRAN'].every(b => rad.some((x, k) => x === 'BLOCK' && rad.slice(k, k + 6).includes(b))), 'blocken finns');
+  assert.ok(rad.some((x, k) => x === 'INSERT' && rad[k + 2] === 'SEKTION_TRAD' && rad.slice(k, k + 8).some(y => /^TRAD_VY_/.test(y))), 'träden är insatta block');
+  assert.ok(efter('SEKTION_TRAD_SYNLIGT', '70') && rad[rad.indexOf('SEKTION_TRAD_SYNLIGT') + 4] === '-3', 'lagret med de synliga delarna är avslaget');
   const linjer = Analys.dxfSektionslinjer(sek, { xmin: 0, ymin: -10, xmax: 100, ymax: 60 }, 0, 0);
   assert.ok(linjer.includes('SEKTION_SIKTDJUP'));
   if (process.env.SEKTION_UT) {

@@ -6,7 +6,7 @@ punktmoln ur Laserdata skog (LAS och XYZ), ortofoto (JPEG med världsfil),
 befintliga byggnader, fastighetsgränser, marktäcke, stompunkter och vägar
 (DXF, bilvägar och gångvägar för sig, med utkast till vägytorna), befintliga byggnader som 3D-modell (IFC), soldiagram och skuggstudie (PDF), sol på fasaderna (PDF, CSV och färgat i 3D), träd som DXF-block och IFC, sektioner med hus, skiss och träd (DXF och PDF) och en platsanalys i
 PDF med lutning, skyfall och skydd och risker (lutning och skyfall också som JPEG med
-världsfil och PDF i vektor), och en samlad DXF med alla DXF-underlag. Skissade volymer kan prövas på
+världsfil och PDF i vektor), och en samlad DXF med alla DXF-underlag och en samlad IFC med husen, skissen och träden. Skissade volymer kan prövas på
 platsen, också ritas direkt i 3D-vyn, och platsen kan skickas vidare till ritprogrammet
 [cad-apa](https://cad-apa.danaid.cloud/) ([källkod](https://github.com/agrellarkitektur/cad-apa)); knapparna
 dit är dolda tills cad-apa är i beta (`visaCadApa`). Det man matar in sparas som ett

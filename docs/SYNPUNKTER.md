@@ -7,7 +7,7 @@ går att hänvisa till. Nya punkter får nästa lediga nummer och läggs i
 den version där de ska byggas. En punkt som är klar stryks och nämns i
 CHANGELOG.md; numret används inte igen.
 
-Senast använda nummer: **GZ**.
+Senast använda nummer: **HG**.
 
 ## Inkorg
 
@@ -20,40 +20,41 @@ Det som kan ge fel underlag eller filer, och det som nästa version bygger vidar
 bekvämlighet och kan vänta tills tjänsten har använts mer; det står under *Bra att testa vid tillfälle*. En punkt
 kan flyttas mellan rubrikerna när det visar sig att den behövs (eller inte).
 
-### 0.17.3
+### 0.17.4
 
-Träd och sektioner i exporterna och soldiagram på höjd (DZ, EA, ED steg 1, EC, DY). Byggt utan ägarens test av
-0.17.2 (GM–GR står kvar). WebKit, AutoCAD, Archicad och Revit saknas i testmiljön; DXF:erna är lästa med ezdxf och
-IFC:en med IfcOpenShell.
+Svaren på testet 1 december av 0.17.2 och 0.17.3 (GM, GP, GQ och GU godkända). Synpunkterna står ordagrant under
+*Inarbetat ur inkorgen*. WebKit, AutoCAD, Archicad och Revit saknas i testmiljön; IFC-filerna är validerade med
+IfcOpenShell och DXF:erna lästa med ezdxf.
 
-- **GU** Träden i DXF (DZ, EA): välj symbol under Träd (Efter art, Lövträd, Barrträd, Ring) och skapa. Öppna
-  `trad/*_trad_lokal.dxf` i AutoCAD eller Archicad. Är varje träd ett block (TRAD_LOV, TRAD_BARR eller TRAD_RING) i
-  stammen, lagom stort efter kronan, med höjd, krona, art, topphöjd och markhöjd som attribut? Går blocket att byta mot
-  ett eget (Redefine/Ersätt)? Kommer blocken med i den samlade DXF:en och situationsplanens DXF?
-- **GV** Träden som IFC (ED steg 1): läs in `trad/*_trad_lokal.ifc` i Revit och Archicad. Hamnar träden på rätt ställe
-  och höjd (ursprunget i stammen vid marken), med art, höjd och krona i egenskaperna? Vilken kategori blir de
-  (IfcGeographicElement)? Räcker CSV:n med kolumnen art för att placera Enscape-proxies?
-- **GW** Sektionen (EC): rita en sektion genom ett hus och en skissad byggnad, dra i siktdjupets ruta på kartan (eller
-  skriv in djupet) och skapa. Visar `sektioner/*_sektioner.pdf` och DXF:en husen och skissen i snitt (fyllda) och
-  bakom snittet, och träden, utan det som skyms? Stämmer taken mot laserdatan? Saknas något som borde synas?
-- **GX** Soldiagram på höjd (DY): skriv till exempel 7,5 eller en plushöjd med + först under *Fler höjder* och skapa.
-  Kommer ett blad till per höjd i mappen soldiagram, med horisonten lägre ju högre upp, och står höjden på bladet?
-
-### 0.17.2
-
-Svaren på testet 1 december av 0.17.1 (GB–GH och ägarens övriga synpunkter). Synpunkterna står ordagrant under
-*Inarbetat ur inkorgen*. WebKit saknas i testmiljön; allt är provat i Chromium.
-
-- **GM** Konturerna (efter GC): slå på Konturer och rita en sfär och en rund cylinder i Skissa. Har de konturen mot luften runt hela formen, och följer den med när du snurrar vyn?
-- **GN** Sol på fasaderna (efter GD): rita ett högt hus och en lägre kropp an mot det (som valvhuset och flygeln 1 december) och skapa med sol på fasaderna och träd. Är väggen ovanför den lägre kroppen färgad, utan grå kil? Är sida 1 översikterna utan träd, med träd under och slutsatserna i rutan till höger, och börjar korten på sida 2? Får söderfasaderna mer sol nu när växtligheten i laserdatan inte räknas utan träd, och stämmer *Mest skugga av …* med det du ser?
-- **GO** Ersatta hus (efter GE): ersätt ett befintligt hus med Ersätt. Ritas det som ett befintligt hus i planvyn (grått, tunn linje, inga texter eller mått), och går det att markera?
-- **GP** Runda byggnader (efter GF): rita en sfär och en rund cylinder. Har de bara mitten i koordinatlistan, inga hörngrepp i planvyn, och två mått från mitten till tomtgränsen åt olika håll? Gäller det också PDF:en och DXF:en?
-- **GQ** Golvnivåerna och texten (efter GG): rita två kroppar i vinkel med olika golv. Markera den ena och kryssa i *Hel vid gränsen mot den andra golvnivån*: flyttas den streckade gränsen? Står byggnadens text mitt i den och läsbar, och går den att dra också när en kropp är markerad, utan att kropparnas egna texter ligger ovanpå?
+- **GÅ** Träden som IFC (efter GV): läs in `trad/*_trad_lokal.ifc` (eller den samlade IFC:n) i Archicad. Har träden
+  samma modeller som i 3D-vyn (gran, tall, lövträd, björk) i rätt höjd och storlek, med färg på stam och krona, och
+  står de fortfarande rätt? Blir filen hanterbar med många träd?
+- **GÄ** Sol på fasaderna (efter GN): rita en hög och en lägre kropp som går in i varandra och skapa. Har taket och
+  väggarna kontur mot luften också på bortsidan, och syns linjen där den lägre kroppens tak möter den högres vägg?
+  Saknas eller finns det linjer som inte borde vara där?
+- **GÖ** Ersatta hus och sammansatta byggnader (efter GO): ersätt ett hus och rita en byggnad av två kroppar med
+  olika höjd, och skapa platsanalysen och Skriv ut i skala. Ritas det ersatta huset grått som de andra husen, och
+  byggnaden som ett skal utan linjen mellan kropparna?
+- **HA** Skissen som IFC och den samlade IFC:n (övrigt 6): läs in `skiss/*_volymer_lokal.ifc` och
+  `*_samlad_lokal.ifc` i Archicad. Kommer kropparna med i rätt form (tak, gårdar, sfär) och på rätt ställe, med
+  status, golv och höjd i egenskaperna? Hamnar husen, skissen och träden rätt mot varandra i den samlade filen?
+- **HB** Utanför utsnittet (övrigt 5): ha en gammal kropp eller ett eget träd långt bort och skapa. Kommer en
+  varning, och visar Zooma allt i Archicad eller AutoCAD bara projektet?
 
 ## Bra att testa vid tillfälle
 
 Bekvämlighet, utseende, mobilen och sådant som inte ger fel underlag. Grupperat efter den version där
 testbehovet uppstod.
+
+### 0.17.4
+
+- **HC** Sektionens DXF (efter GW): är träden block (`TRAD_VY_LOV`, `TRAD_VY_TALL`, `TRAD_VY_GRAN`) som går att byta
+  mot egna? Slå på lagret `SEKTION_TRAD_SYNLIGT` och av `SEKTION_TRAD`: får du träden utan det som skyms?
+- **HD** Soldiagrammet (efter GX): klistra in koordinaterna under rubriken i Google Maps. Hamnar du rätt, och står
+  plushöjden och höjden över mark där du letar?
+- **HE** Två mått från samma hörn (övrigt 4): välj ett hörn som redan har ett mått till gräns och *Mått till en annan
+  tomtgräns härifrån*. Går det nya till en annan gräns, och följer det med i PDF:en och DXF:en? Står det på
+  ritningarna att träden är ungefärliga?
 
 ### 0.17.3
 
@@ -172,6 +173,27 @@ bara det enklare flödet (markera, skicka till datorn, beställ), inte 3D-vyn.
 ## Inarbetat ur inkorgen
 
 Det som lämnades i inkorgen och byggdes direkt, så som det lämnades. Testas under *Att testa*.
+
+### 1 december 2026 → 0.17.4 (testet av 0.17.2 och 0.17.3)
+
+- **GU** ok *Struken (DZ och EA klara).*
+- **GV** Träden som ifc verkar hamna rätt i archicad. Går det att få samma modeller som de detaljerade 3D-modellerna i Höjdkurvor? De som är med i ifc:n nu är väl enkla. Träden importeras med diverse IFC-egenskaper och med enkel beskrivning i element ID, se bifogat. Hur jag ska få in Enscapeträd med CSV-filen vet jag inte. Tror kanske att det som står på den här tråden är det närmsta man kommer men då vill jag hellre ha ett eget Höjdkurvor-plugin som fixar allt åt en. Ber en separat session planera en sån plugin. https://community.graphisoft.com/t5/Archicad-Python-API/Objects-to-position-according-to-coordinate-list/td-p/669846 *3D-vyns modeller i IFC:n (GÅ). ED steg 2 blir ett eget Höjdkurvor-tillägg till Archicad, som planeras i en annan session.*
+- **GW** Träden vore bra få som block så att de går att byta ut mot egna trädsymboler. *Blocken i sektionernas DXF (HC).*
+- **GX** ok, det tog dock rätt lång tid att hitta höjden över mark i informationen. Man kanske kan skriva ut +höjden bredvid koordinaten i underrubriken. Koordinaterna går inte att klistra in i google maps rakt av, kan du byta til ett format som funkar? Har bifogat en bild på de former som google ger. *Decimalgrader med punkt och plushöjden i underrubriken (HD).*
+- **GM** ok *Struken.*
+- **GN** Nu ser det mycket bättre ut. Min enda kommentar är tt jag skille vilja att de svarta konturerna ritas även på bortsidan av volymerna och i skärningspunkterna mellan volymerna (blå markering i bifogad bild) *Bortre kanter lika kraftiga och linjerna där kropparna möts (GÄ).*
+- **GO** I analyserna visas ersatta hus (med befintlig status) fortsatt som röda skissade volymer. Se bifogat. Tänker även på den gröna markerade konturen inom volymen. Om volymerna är olika höga så ska den högre volymen vara den som syns (som om det vore från luften), eller ingen kontur inom sammansatta volymer alls. *Befintliga som hus, skissen som ett skal utan inre linjer (GÖ).*
+- **GP** ok *Struken.*
+- **GQ** ok *Struken.*
+
+Övrigt:
+
+- behöver kunna flytta numeriskt även i 3D. Förslagsvis med en sån smartpalett som dyker upp när man klickar på ett hörn eller sida eller liknande som i 2D. Generellt ska funktionalitet och utseende vara gemensamt i 2D och 3D. *Till 0.17.5 (HF under 0.17.5).*
+- Går inte skissa sfärer/cylindrar i 2D-planen. Att rita volymer/inställningar bör se se ut som panelen i 3D-fönstret med samma verktyg etc. *Till 0.17.5 (HG), ihop med planvyn för de nya kropparna.*
+- Förtydliga på ritning att träden från laserdata är högst indikativa och att fel förekommer. *Situationsplanen, sektionerna och Skriv ut i skala (HE).*
+- Man vill kunna göra två mått till olika tomtgränser från ett hörn. Se grön måttsättning i bifogad bild. Nu är "mått till tomtgräns" utgråat från det hörnet eftersom det redan finns en. *Mått till en annan tomtgräns härifrån (HE).*
+- Det låg kvar lite träd och annat från gamla skisser i dxf:en så zoom extent zoomade inte in på vårt projekt utan så att båda rymdes i bilden. Kanske går att göra nån rimlighetsbedömning att den inte exporterar enstaka objekt som ligger utanför snittet osv? *Kroppar helt utanför utsnittet (mer än 10 m) och egna träd utanför det kommer inte med, med en varning (HB).*
+- skissade byggnader finns i separat skissmapp som dxf men skissade volymer verkar helt saknas i IFC. Vore det kanske bäst att ha alla i samma fil ändå? *Skissen som IFC i skiss/ och en samlad IFC i roten med husen, skissen och träden (HA).*
 
 ### 1 december 2026 → 0.17.2 (testet av 0.17.1)
 
@@ -392,8 +414,8 @@ Byggd 30 november: DR testas som FF.
 
 ### 0.17.3 – träd och sektioner i exporterna, soldiagram på höjd (före 1 december: 0.17.2, före 30 november: 0.17.1)
 
-Byggd 1 december: DZ, EA, ED steg 1, EC och DY testas som GU–GZ. ED steg 2 (automatiskt byte mot Enscape-proxies)
-står kvar under *Version inte bestämd*. Punkterna nedan stryks när testet är godkänt.
+Byggd 1 december: DZ, EA, ED steg 1, EC och DY testades som GU–GZ. GU godkänd 1 december (DZ och EA klara); GV, GW
+och GX ledde till ändringar i 0.17.4. ED steg 2 står kvar under *Version inte bestämd*.
 
 - **DZ** Byta ut träd från ringar till andra symboler i exporterna direkt i Höjdkurvor-appen.
 - **EA** Exportera träd som block i DXF i stället för cirklar, så att man kan byta ut dem mot egna block.
@@ -420,6 +442,12 @@ analyserna ur meshen. Kvar, i förslagens ordning:
 - En kort text i Skissa (och i instruktionerna) om att skissandet i Höjdkurvor medvetet hålls enkelt: byggnadernas
   utsida, få former. Mer detaljerade modeller importeras som IFC (EB, 0.20.0) eller ritas i cad-apa. Ersätter AB och AF.
 - CT–CV: valet per projekt och per byggnad mellan standardhus och användarskapade, när biblioteket finns (0.17.7).
+
+- **HF** (testet 1 december) Flytta numeriskt också i 3D, med samma smartmeny som i planvyn när man klickar på ett hörn
+  eller en sida. Generellt ska funktionerna och utseendet vara gemensamma i 2D och 3D.
+- **HG** (testet 1 december) Sfärer och cylindrar går inte att skissa i planvyn. Att rita kroppar och deras
+  inställningar i planvyn ska se ut som paletten i 3D-vyn, med samma verktyg. Hör ihop med planvyn för de nya
+  kropparna.
 
 ### 0.17.6 – redovisning enligt HMK – Kartografi 2025 (FS) och små tillägg
 
@@ -540,7 +568,7 @@ AO (punkt och radie sparas i projektet) är klar och struken. Kvar, i planens or
 
 - **FQ** Sol på fasaderna: parametrar per träd (kronans underkant, form och täthet) i 3D-vyn och planvyn, i stället för antagandena per art (ägarens önskan 30 november, *så småningom*).
 - **FR** Sol på fasaderna: solskydd och andra åtgärder (markiser, utkragningar, skärmtak framför fönster) i versionen med åtgärder, som träden i 0.16.8. Hänger ihop med pagodan (CW).
-- **ED steg 2** (avvaktar ägarens test av GV) Byta trädobjekten mot Enscape-proxies (eller andra) automatiskt: ett Dynamo-skript i Revit som placerar en vald familj på punkterna i `_trad.csv`, och i Archicad ett skript eller Sök och välj. Steg 1 (IFC och CSV med art) är byggt i 0.17.3.
+- **ED steg 2** (ägaren 1 december: hellre ett eget Höjdkurvor-tillägg till Archicad som fixar allt, planeras i en annan session) Byta trädobjekten mot Enscape-proxies (eller andra) automatiskt: ett Dynamo-skript i Revit som placerar en vald familj på punkterna i `_trad.csv`, och i Archicad ett skript eller Sök och välj. Steg 1 (IFC och CSV med art) är byggt i 0.17.3.
 
 - **CZ** (det mesta kom med Skissa i 3D i 0.17.0; kontrollera torn) Användarskapad omgivning, etapp 2: fler byggformer (staplade kroppar, cylinder och månghörningar, kupol och klot, kon, pyramid och torn). Ska finnas innan biblioteket öppnas.
 - **CÅ** (0.17.7) Användarskapad omgivning, etapp 3: biblioteket går att läsa (litet API på VPS:en, SQLite), ägaren lägger in de första landmärkena och valet i appen visar biblioteksmodeller. *Matchningen (beslut 27 november):* biblioteket sparar inget ur Lantmäteriets Byggnad, inte heller objektidentiteten. Modellen får en kontrollsumma av fotavtrycket på huset som pekades ut med *Ersätt* (hörnen i SWEREF 99 TM, avrundade, i fast ordning). Stämmer summan ersätts huset; annars matchning på överlapp (minst halva modellens och halva husets fotavtryck, flera hus under en modell går), och utan träff visas modellen ändå och markeras för översyn. Se `utredning-anvandarskapad-omgivning.md` i claude.ai-projektet.

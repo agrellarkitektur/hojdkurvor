@@ -386,4 +386,17 @@ prov('0.17.0: omgivningen räknas inte i BYA, BTA eller sol på fasaderna; BTA v
   nara(K.bta([g]).bya, 400 - 100, 0.5, 'gården');
 });
 
+prov('0.17.4 (GO): kartytor — befintliga och omgivningen för sig, skissen som skal, inget som rivs', () => {
+  const a = V.nyKropp({ bas: 'block', b: 20, d: 10, hojd: 9 }, 0, 0, 0, 'a', 'A');
+  const b = V.nyKropp({ bas: 'block', b: 10, d: 10, hojd: 3 }, 12, 0, 0, 'b', 'B');
+  const o = V.nyKropp({ bas: 'block', b: 10, d: 10, hojd: 12, roll: 'omgivning' }, 40, 0, 0, 'o', 'O');
+  const f = Object.assign(V.nyKropp({ bas: 'block', b: 8, d: 8, hojd: 4 }, 60, 0, 0, 'f', 'F'), { status: 'befintlig' });
+  const r = Object.assign(V.nyKropp({ bas: 'block', b: 8, d: 8, hojd: 4 }, 80, 0, 0, 'r', 'R'), { status: 'rivs' });
+  const ky = K.kartytor([a, b, o, f, r]);
+  assert.strictEqual(ky.befintliga.length, 2, 'omgivningen och den befintliga');
+  assert.strictEqual(ky.skiss.length, 1, 'a och b är en byggnad');
+  assert.strictEqual(ky.skiss[0].length, 1, 'ett skal utan inre linjer');
+  nara(Math.abs(K.area(ky.skiss[0][0])), 200 + 100 - 30, 0.01, 'unionens area');
+});
+
 console.log(`${antal} prov gick igenom`);

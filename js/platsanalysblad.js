@@ -207,10 +207,18 @@
       doc.setFillColor(205, 200, 194); doc.setDrawColor(55, 55, 55); doc.setLineWidth(0.15);
       L(b.fotavtryck, true); doc.fillStroke();
     });
-    (opt.volymer || []).forEach(v => {
-      doc.setFillColor(255, 255, 255); doc.setDrawColor(...F.annot); doc.setLineWidth(0.4);
-      L(v.fotavtryck, true); doc.fillStroke();
-    });
+    // befintliga kroppar (ersatta hus) som husen, de skissade som ett skal per byggnad (0.17.4, GO)
+    const ky = kartytor(opt.volymer);
+    doc.setFillColor(205, 200, 194); doc.setDrawColor(55, 55, 55); doc.setLineWidth(0.15);
+    ky.befintliga.forEach(rr => { rr.forEach(r => L(r, true)); doc.fillStrokeEvenOdd(); });
+    doc.setFillColor(255, 255, 255); doc.setDrawColor(...F.annot); doc.setLineWidth(0.4);
+    ky.skiss.forEach(rr => { rr.forEach(r => L(r, true)); doc.fillStrokeEvenOdd(); });
+  }
+  /** Kropp.kartytor, eller alla volymer som skiss när Kropp saknas (enhetstester utan kropp.js). */
+  function kartytor(volymer) {
+    const K = typeof Kropp !== 'undefined' ? Kropp : globalThis.Kropp;
+    if (K && K.kartytor) return K.kartytor(volymer || []);
+    return { befintliga: [], skiss: (volymer || []).filter(v => v.fotavtryck && v.fotavtryck.length >= 3).map(v => [v.fotavtryck]) };
   }
   function ritaLamningar(doc, P, opt) {
     const l = opt.lamningar;
@@ -255,7 +263,7 @@
     if (opt.kapitel.skydd && Array.isArray(opt.natur) && opt.natur.length) rader.push([linje(doc, GRON, 0.45, [2, 1]), 'Skyddad natur']);
     if (opt.fastigheter && opt.fastigheter.granser.length) rader.push([linje(doc, [176, 48, 106], 0.3), 'Fastighetsgräns']);
     if (opt.byggnader && opt.byggnader.length) rader.push([ruta(doc, [205, 200, 194], [55, 55, 55]), 'Befintlig byggnad']);
-    if (opt.volymer && opt.volymer.length) rader.push([ruta(doc, [255, 255, 255], F.annot), 'Skissad volym']);
+    if (kartytor(opt.volymer).skiss.length) rader.push([ruta(doc, [255, 255, 255], F.annot), 'Skissad volym']);
     rader.push([linje(doc, F.ram, 0.35), 'Utsnitt']);
     doc.setFillColor(255, 255, 255); doc.setDrawColor(...F.blck); doc.setLineWidth(0.2);
     doc.rect(box.x + 3, box.y + 3, 62, rader.length * 4.6 + 4, 'FD');

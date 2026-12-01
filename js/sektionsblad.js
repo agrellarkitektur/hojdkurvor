@@ -121,7 +121,7 @@
       for (let i = 0; i < 4; i++) { doc.setFillColor(...(i % 2 ? [255, 255, 255] : FARG.blck)); doc.rect(sx + i * segm * k, fy2 - 0.8, segm * k, 1.6, 'FD'); }
       text('0', sx, fy2 - 2.4, 5.5, { ha: 'center', mono: true }); text(`${komma(segm * 4)} m`, sx + 4 * segm * k, fy2 - 2.4, 5.5, { ha: 'center', mono: true });
       const not = [v.djup ? `Byggnader, skiss och träd inom ${komma(v.djup)} m bakom snittet, så långt de finns i underlaget (utsnittet).` : 'Utan siktdjup: bara det som skärs.',
-        'Husens höjder och tak ur laserdatan, förenklade. Träden är symboler skalade efter höjd och krona.', t.kallor || '© Lantmäteriet (CC BY 4.0).'].join(' ');
+        'Husens höjder och tak ur laserdatan, förenklade. Träden är symboler skalade efter höjd och krona; de är hittade automatiskt i laserdatan, högst ungefärliga, och fel förekommer.', t.kallor || '© Lantmäteriet (CC BY 4.0).'].join(' ');
       doc.setFont(font, 'normal'); doc.setFontSize(5.5);
       doc.splitTextToSize(not, PW - 2 * MARG - 60).slice(0, 2).forEach((r, i) => text(r, MARG, fy2 + 4.5 + i * 2.6, 5.5, { farg: FARG.gra }));
       if (t.datum) text(t.datum, PW - MARG - 34, MARG + 4, 7, { ha: 'right', mono: true });

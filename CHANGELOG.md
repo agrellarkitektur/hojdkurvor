@@ -3,6 +3,38 @@
 Versionsnumret står i `js/version.js` och visas i felrapporten och i
 platsanalysbladet. En kortare version av listan finns under Ändringar på `om.html`.
 
+## 0.17.4 – 2026-12-01
+
+Rättelser efter ägarens test av 0.17.2 och 0.17.3 samma dag (GM, GP, GQ och GU godkända; GN, GO, GV, GW, GX och sex
+övriga synpunkter).
+
+- **Träden som IFC (GV)**: varje träd har 3D-vyns detaljerade modell (gran, tall, lövträd, björk, i rätt höjd och
+  kronbredd och vriden som i 3D-vyn) i stället för en enkel stam och krona, som trianglar i tre delar (stam, björkstam
+  och krona) med var sin färg. Utan modellerna (`modeller: false`) blir det den enkla formen som förut.
+- **Träden i sektionernas DXF (GW)**: ett block per form (`TRAD_VY_LOV`, `TRAD_VY_TALL`, `TRAD_VY_GRAN`, 1 × 1 m med
+  stammens fot i origo) insatt i stammen vid marken och skalat efter kronan och höjden, med höjd, krona och avstånd
+  bakom snittet som attribut, så att de kan bytas mot egna symboler. Delarna som syns (utan det som skyms) ligger på
+  lagret `SEKTION_TRAD_SYNLIGT`, som är avslaget.
+- **Soldiagrammet (GX)**: underrubriken har punkten som decimalgrader med punkt (`56.701556, 16.003611`), som går att
+  klistra in i en kartsökning, och plushöjden med höjden över mark. Punkten är den valda horisontpunkten om den finns.
+- **Konturerna i sol på fasaderna (GN)**: takets bortre kanter och andra kanter mot luften ritas lika kraftigt som de
+  främre (bitarna intill täckte förut halva strecket), och linjerna där två kroppar möts (en lägre kropps tak mot den
+  högres vägg, väggar som korsar varandra) ritas. Kanter mitt på en yta där två kroppar möts plant ritas inte.
+- **Ersatta hus i analyserna (GO)**: kroppar med status befintlig och omgivningen (Ersätt) ritas som befintliga hus
+  på platsanalysens kartor, i Skriv ut i skala och i skuggstudien, inte som röda skissade volymer. Skissade kroppar i
+  samma byggnad ritas som ett skal utan linjer där de möts (`Kropp.kartytor`).
+- **Två mått till tomtgräns från samma hörn**: smartmenyn i planvyn har *Mått till en annan tomtgräns härifrån* när
+  hörnet redan har ett mått. Det nya går vinkelrätt till närmaste gräns åt ett annat håll (mer än 30° från det första)
+  och kan dras till en annan gräns som de andra.
+- **Kroppar och träd utanför utsnittet**: skissade kroppar som ligger helt utanför utsnittet (mer än 10 m) och egna
+  träd utanför det kommer inte med i analyserna och filerna, med en varning. De finns kvar i projektet. Zooma allt i
+  ritprogrammet visar då projektet.
+- **Skissen som IFC**: `skiss/*_volymer_lokal.ifc` och `_sweref.ifc` med ett objekt per kropp och samma form som i
+  3D-vyn, status, golv och höjd i egenskaperna `Hojdkurvor_Skiss`. **Samlad IFC** i roten (`*_samlad_lokal.ifc`,
+  `_samlad_sweref.ifc`) med befintliga byggnader, skissen och träden i en fil, när minst två av delarna finns.
+- **Träden är ungefärliga**: situationsplanen, sektionerna och Skriv ut i skala säger att träden ur laserdatan är
+  högst ungefärliga och att fel förekommer.
+
 ## 0.17.3 – 2026-12-01
 
 Träd och sektioner i exporterna och soldiagram på höjd (DZ, EA, ED steg 1, EC och DY ur inkorgen 29 november).

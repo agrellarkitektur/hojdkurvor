@@ -185,6 +185,8 @@
   const W = 297, H = 210, CX = 91, CY = 103, R = 72;
   const PT = 0.3528;   // mm per punkt
 
+  /** Latitud och longitud som i en kartsökning: decimalgrader med punkt och sex decimaler, "56.701556, 16.003611" (0.17.4). */
+  const koordText = (lat, lon) => `${Number(lat).toFixed(6)}, ${Number(lon).toFixed(6)}`;
   /**
    * opt: { lat, lon, ar, namn, kommun, zonNamn, konvergens, farg: 'svart'|'vit', fonter: {normal, bold} (base64 TTF) }
    * Returnerar ArrayBuffer.
@@ -318,10 +320,13 @@
     text(`Soldiagram ${opt.ar}`, X0, y, 20, { vikt: 'bold', va: 'top' });
     y -= 10;
     const plats = [opt.namn, opt.kommun].filter(Boolean).join(', ');
-    if (plats) text(plats, X0, y, 8.5, { vikt: 'bold', va: 'top' });
-    text(`${komma(opt.lat, 4)}° N   ${komma(opt.lon, 4)}° Ö`, plats ? X0 + 60 : X0, y, 8.5, { va: 'top' });
+    if (plats) { text(plats, X0, y, 8.5, { vikt: 'bold', va: 'top' }); y -= 4.4; }
+    // punkten som decimalgrader med punkt, så att den går att klistra in i en kartsökning, och höjden (0.17.4, GX)
+    const pk = opt.punkt || {}, plat = pk.lat != null ? pk.lat : opt.lat, plon = pk.lon != null ? pk.lon : opt.lon;
+    const hojd = pk.plus != null ? `+${komma(pk.plus, 2)}${pk.text ? ` (${pk.text})` : ''}` : '';
+    text(`${koordText(plat, plon)}${hojd ? '      ' + hojd : ''}`, X0, y, 8.5, { va: 'top' });
 
-    y -= 10;
+    y -= plats ? 5.6 : 10;
     const gx0 = X0 + 7, gw = (X1 - gx0) / 4, fs = 6.2;
     data.forEach((d, i) => {
       const g = gx0 + i * gw;
@@ -453,5 +458,5 @@
     return `${f(start)}–${f(slut)} ${ar}`;
   }
 
-  return { solhandelse, solensLage, offsetMin, lokalTillMs, lokal, dagdata, arsdata, soldiagramPdf, HANDELSER };
+  return { koordText, solhandelse, solensLage, offsetMin, lokalTillMs, lokal, dagdata, arsdata, soldiagramPdf, HANDELSER };
 }));

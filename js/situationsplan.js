@@ -142,10 +142,13 @@
           andra: { flytta: norm(sub(x.fran, till)), kroppar: p.e.kroppar } });
       });
       // egna gränsmått från valda hörn (0.16.6, BN/BO): gh|<hörn> = { horn, mot }
+      // Ett hörn kan ha två (0.17.4): gh|<hörn>|2 går utan vald gräns till den närmaste i en annan riktning än
+      // måtten som redan går från hörnet
       for (const [nyckel, a] of egna(p.e, 'gh|')) {
         const c = p.fotavtryck[a.horn];
         if (!c) continue;
-        const r = gransVinkelratt(c, gpts, a.mot);
+        const undan = ut.filter(m => m.typ === 'grans' && m.enhet === p.e.id && !m.dold && len(sub(m.fran, c)) < 0.002 && m.d > 0.05).map(m => norm(sub(m.till, m.fran)));
+        const r = gransVinkelratt(c, gpts, a.mot, undan);
         if (!r) continue;
         ut.push({ typ: 'grans', nyckel, agare: p.e.agare, enhet: p.e.id, kroppar: p.e.kroppar, fran: c, till: r.till, d: r.d, text: mattText(r.d), off: null, dold: false, mot: r.mot, egen: true,
           andra: { flytta: norm(sub(c, r.till)), kroppar: p.e.kroppar } });
@@ -249,8 +252,8 @@
     return ut;
   }
   /**
-   * Ett vinkelrätt mått från hörnet c till närmaste gränssträcka (eller till sträckan mot = [gräns, sträcka]).
-   * Ger { till, d, mot } eller null.
+   * Ett vinkelrätt mått från hörnet c till närmaste gränssträcka (eller till sträckan mot = [gräns, sträcka]), utan
+   * vald sträcka bara åt ett annat håll än riktningarna i undan. Ger { till, d, mot } eller null.
    */
   /**
    * Gränsmåtten för en rund byggnad (0.17.2): från mitten c vinkelrätt mot den närmaste gränssträckan och mot den
@@ -270,17 +273,19 @@
     if (andra) ut.push(andra);
     return ut.map(({ fran, till, d }) => ({ fran, till, d }));
   }
-  function gransVinkelratt(c, gpts, mot) {
+  function gransVinkelratt(c, gpts, mot, undan = []) {
     let bast = null;
-    const prova = (gi, si) => {
+    const prova = (gi, si, fri) => {
       const g = gpts[gi], s0 = g && g[si], s1 = g && g[si + 1];
       if (!s0 || !s1) return;
       const e = sub(s1, s0), l2 = dot(e, e), t = l2 ? dot(sub(c, s0), e) / l2 : -1;
       if (t < -0.01 || t > 1.01) return;
       const f = add(s0, mul(e, t)), d = len(sub(f, c));
+      // undan (0.17.4): riktningar som redan har ett mått från hörnet; ett nytt mått går mer än 30° från dem
+      if (!fri && d > 0.05 && undan.some(u => dot(norm(sub(f, c)), u) > Math.cos(30 * RAD))) return;
       if (d > 0.05 && d < 150 && (!bast || d < bast.d)) bast = { till: f, d, mot: [gi, si] };
     };
-    if (Array.isArray(mot)) prova(mot[0], mot[1]);
+    if (Array.isArray(mot)) prova(mot[0], mot[1], true);
     if (!bast) gpts.forEach((g, gi) => { for (let si = 0; si + 1 < g.length; si++) prova(gi, si); });
     return bast;
   }
@@ -900,9 +905,11 @@
     ['ny', 'Ny byggnad'], ['tillbyggnad', 'Tillbyggnad'], ['befintlig', 'Befintlig byggnad'], ['rivs', 'Byggnad som rivs'],
     ['lmhus', 'Befintlig byggnad (Lantmäteriet)'], ['grans', 'Fastighetsgräns'], ['kryss', 'Huvudbyggnad'], ['nock', 'Komplementbyggnad'], ['skarmtak', 'Skärmtak'],
     ['entre', 'Entré'], ['matt', 'Mått i meter'],
-    ['kurva', 'Höjdkurva (RH 2000)'], ['vag', 'Väg (OpenStreetMap)'], ['trad', 'Träd (laserdata)'], ['strand', 'Strandskydd 100 och 300 m (indikation)'],
+    ['kurva', 'Höjdkurva (RH 2000)'], ['vag', 'Väg (OpenStreetMap)'], ['trad', 'Träd (laserdata, ungefärliga)'], ['strand', 'Strandskydd 100 och 300 m (indikation)'],
     ['natur', 'Skyddad natur'], ['lamning', 'Lämning (Kulturmiljöregistret)'], ['ledare', 'Anteckning'],
   ];
+  /** Upplysningen om träden (0.17.4): de är hittade automatiskt i laserdatan. */
+  const TRAD_NOT = 'Träden är hittade automatiskt i laserdata och är högst ungefärliga: läge, höjd och krona kan vara fel, träd kan saknas och annat kan ha tagits för träd. Mät in träd som har betydelse.';
   /** Lagren som ligger under byggnaderna (0.16.1). */
   const UNDER = new Set(['KURVA', 'KURVTEXT', 'VAG', 'STRAND', 'NATUR', 'TRAD', 'LAMNING']);
 
@@ -1067,7 +1074,7 @@
       'Fastighetsgränser och byggnader ur Lantmäteriets fastighetsindelning och byggnadsskikt (© Lantmäteriet, CC BY 4.0).',
       'Gränserna är inte juridiskt säkerställda. Kontrollera med kommunen vilket kartunderlag som krävs.',
       `Hörnkoordinater i ${opt.zonNamn || 'arbetszonen'}, höjder i RH 2000. FG = färdigt golv. Mått i meter.${opt.sannNord != null ? ' Norrpilen visar sann nord.' : ''}`,
-    ].concat(opt.kallor ? [opt.kallor] : []);
+    ].concat(R.trad && R.trad.length ? [TRAD_NOT] : [], opt.kallor ? [opt.kallor] : []);
     doc.setFont(font, 'normal'); doc.setFontSize(6.2);
     const uw = Math.max(60, f.w - bw - 12), rader = upp.flatMap(s => doc.splitTextToSize(s, uw - 4));
     const uh = 3.2 + rader.length * 2.8, ux = f.x, uy = f.y + f.h - uh;

@@ -140,6 +140,21 @@ with sync_playwright() as p:
     it = z.read(info[0]).decode('utf-8')
     assert 'TRAD_BARR' in it and 'siktdjup' not in it.lower() or True
     assert 'Fler höjder i samma punkt' in it and 'SEKTION_SNITT_SKISS' in it
+    # 0.17.4: träden som block i sektionens DXF, skissen som IFC och den samlade IFC:n, punkten på soldiagrammet
+    assert '\r\nTRAD_VY_GRAN\r\n' in sdxf or '\r\nTRAD_VY_TALL\r\n' in sdxf, 'barrträden som block i sektionen'
+    assert 'SEKTION_TRAD_SYNLIGT' in sdxf
+    skissifc = [x for x in namn if x.startswith('skiss/') and x.endswith('_volymer_lokal.ifc')]
+    samlad = [x for x in namn if '/' not in x and x.endswith('_samlad_lokal.ifc')]
+    print('   0.17.4: skissens IFC', skissifc, '| samlad IFC', samlad)
+    assert skissifc and samlad
+    sam = z.read(samlad[0]).decode('latin-1')
+    assert sam.count('IFCGEOGRAPHICELEMENT(') == n_ifc and 'Hojdkurvor_Skiss' in sam and 'Hojdkurvor_Byggnad' in sam
+    open(f'{UT}/e0174_samlad_lokal.ifc', 'wb').write(z.read(samlad[0]))
+    open(f'{UT}/e0174_volymer_lokal.ifc', 'wb').write(z.read(skissifc[0]))
+    soltext = subprocess.run(['pdftotext', f'{UT}/e0173_soldiagram_7,5m.pdf', '-'], capture_output=True, text=True).stdout
+    m = re.search(r'(\d{2}\.\d{6}), (\d{2}\.\d{6})\s+\+([\d ]+,\d{2}) \(7,5 m över mark\)', soltext)
+    print('   soldiagrammets punkt:', m and m.group(0))
+    assert m, soltext[:300]
     # öppna PDF: knappen för sektionerna
     assert pg.locator('#oppna-pdfer [data-pdf=sektioner]').is_visible()
 

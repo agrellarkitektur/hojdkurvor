@@ -199,6 +199,18 @@ with sync_playwright() as p:
     print('9) eget gränsmått:', lagt, g0, '→', pg.locator('.pv-gmattext').count())
     assert lagt and pg.locator('.pv-gmattext').count() == g0 + 1
     avmarkera()
+    # 9b (0.17.4). ett andra gränsmått från ett hörn som redan har ett, åt ett annat håll
+    g1 = pg.locator('.pv-gmattext').count()
+    andra = False
+    for hx, hy in ((539860, 6427700), (539866, 6427700), (539866, 6427705), (539860, 6427705)):
+        klick(hx, hy)
+        knapp = pg.locator('.planvy-smart button', has_text='Mått till en annan tomtgräns härifrån')
+        if pg.is_visible('.planvy-smart') and knapp.count() and knapp.is_enabled():
+            knapp.click(); pg.wait_for_timeout(150); andra = True; break
+        avmarkera()
+    print('9b) andra gränsmåttet:', andra, g1, '→', pg.locator('.pv-gmattext').count())
+    assert andra and pg.locator('.pv-gmattext').count() == g1 + 1
+    avmarkera()
 
     # 10. ett hus från Lantmäteriet döljs ur smartmenyn och visas med Se dolda
     hus = pg.evaluate("""(() => { const t = TERRANG_TEST.planvy._test, vol = TERRANG_TEST.planvy.volymer();

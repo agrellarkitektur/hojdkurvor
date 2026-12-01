@@ -1067,11 +1067,18 @@
         const e = skalFor(k.id);
         if (e && granser.length && (e.status === 'ny' || e.status === 'tillbyggnad')) {
           const hi = e.yttre.findIndex(q => nara(q, kx.p));
-          const finns = hi >= 0 && SP().matt(S.volymer, granser, { visa: S.visa }).some(m => m.typ === 'grans' && m.enhet === e.id && !m.dold && nara(m.fran, kx.p));
-          const egen = hi >= 0 && annotFor({ agare: e.agare, enhet: e.id, nyckel: `gh|${hi}` }).horn != null;
-          if (egen) L.push({ text: 'Ta bort måttet till gräns', fn: () => andra(() => SP().satAnnot(S.volymer, { agare: e.agare, enhet: e.id, nyckel: `gh|${hi}` }, null)) });
-          else L.push({ text: 'Mått till tomtgräns härifrån', av: hi < 0 || finns, tips: hi < 0 ? 'Hörnet ligger inne i byggnaden' : finns ? 'Hörnet har redan ett mått till gräns' : 'Vinkelrätt mot närmaste gräns; dra måttet till en annan gräns om det behövs',
-            fn: () => { andra(() => SP().satAnnot(S.volymer, { agare: e.agare, enhet: e.id, nyckel: `gh|${hi}` }, { horn: hi })); visaSkalet(e); } });
+          // två mått till gräns från samma hörn (0.17.4): det andra går till närmaste gräns åt ett annat håll
+          const fran = hi >= 0 ? SP().matt(S.volymer, granser, { visa: S.visa }).filter(m => m.typ === 'grans' && m.enhet === e.id && !m.dold && nara(m.fran, kx.p)) : [];
+          const ref = n => ({ agare: e.agare, enhet: e.id, nyckel: n });
+          const nycklar = hi >= 0 ? [`gh|${hi}`, `gh|${hi}|2`] : [];
+          const egna = nycklar.filter(n => annotFor(ref(n)).horn != null);
+          egna.forEach((n, i) => L.push({ text: egna.length > 1 ? (i ? 'Ta bort det andra måttet till gräns' : 'Ta bort det första måttet till gräns') : 'Ta bort måttet till gräns',
+            fn: () => andra(() => SP().satAnnot(S.volymer, ref(n), null)) }));
+          const ledig = nycklar.find(n => !egna.includes(n));
+          if (hi < 0 || (ledig && fran.length < 2)) L.push({ text: fran.length ? 'Mått till en annan tomtgräns härifrån' : 'Mått till tomtgräns härifrån', av: hi < 0,
+            tips: hi < 0 ? 'Hörnet ligger inne i byggnaden' : fran.length ? 'Vinkelrätt mot närmaste gräns åt ett annat håll än det första måttet; dra det till en annan gräns om det behövs' : 'Vinkelrätt mot närmaste gräns; dra måttet till en annan gräns om det behövs',
+            fn: () => { andra(() => SP().satAnnot(S.volymer, ref(ledig), { horn: hi })); visaSkalet(e); } });
+          else if (!egna.length) L.push({ text: 'Mått till tomtgräns härifrån', av: true, tips: 'Hörnet har redan två mått till gräns' });
         }
         return ut;
       }

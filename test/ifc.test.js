@@ -149,7 +149,44 @@ assert.ok(Math.abs(B.avstandTillRing(bygg[0].fotavtryck, 539716, 6427625) - 5) <
   assert.ok(lok.text.includes("'Hojdkurvor_Trad'") && lok.text.includes('Gran (gissad)'), 'arten, gissad för granen');
   assert.strictEqual(Ifc.trad(tr, { dx: X0, dy: Y0, dz: Z0, lokal: true, projekt: 'Prov', projektId: 'p1' }).text.match(/IFCGEOGRAPHICELEMENT\('([^']+)'/)[1],
     lok.text.match(/IFCGEOGRAPHICELEMENT\('([^']+)'/)[1], 'samma träd, samma id');
+  // 0.17.4 (GV): 3D-vyns detaljerade modeller som trianglar, stam och krona med var sin stil, och den enkla formen
+  // när modellerna är avslagna
+  assert.ok(/IFCTRIANGULATEDFACESET\(/.test(lok.text) && /'Tessellation'/.test(lok.text), 'trädens modeller som trianglar');
+  assert.ok(!/IFCFACETEDBREP/.test(lok.text), 'inte den enkla kronan');
+  const fs3 = lok.text.match(/IFCTRIANGULATEDFACESET\(/g).length;
+  assert.ok(fs3 >= 6 && fs3 <= 9, 'två eller tre delar per träd: ' + fs3);
+  const T3 = globalThis.Trad3D, enTrad = tr[0], m = T3.modell(T3.typ(enTrad), 'detaljerad');
+  // högsta punkten är trädets höjd (modellen är 1 m hög)
+  const zs = [...lok.text.matchAll(/IFCCARTESIANPOINTLIST3D\(\((.*?)\),\$\)/g)].slice(0, 3).flatMap(mm => [...mm[1].matchAll(/\(([-\d.E]+),([-\d.E]+),([-\d.E]+)\)/g)].map(x => +x[3]));
+  assert.ok(Math.abs(Math.max(...zs) - enTrad.hojd * Math.max(...Array.from(m.pos).filter((v, i) => i % 3 === 1))) < 0.05, 'toppen på trädets höjd');
+  const enkel = Ifc.trad(tr, { dx: X0, dy: Y0, dz: Z0, lokal: true, projekt: 'Prov', projektId: 'p1', modeller: false });
+  assert.ok(/IFCFACETEDBREP/.test(enkel.text) && !/IFCTRIANGULATEDFACESET/.test(enkel.text), 'den enkla formen utan modellerna');
   if (process.env.IFC_UT) fs.writeFileSync(path.join(process.env.IFC_UT, 'trad_lokal.ifc'), lok.text);
+}
+
+// ------------------------------------------------------------------
+// Skissen och allt i en fil (0.17.4)
+// ------------------------------------------------------------------
+{
+  globalThis.Kroppgeo = require('../js/kroppgeo.js');
+  const V = globalThis.Volym3D = require('../js/volym3d.js');
+  const ny = (id, x, y, h, f) => { const v = V.nyKropp({ bas: 'block', hojd: h }, x, y, 101, id, 'Byggnad ' + id); if (f) f(v); V.uppdatera(v); return v; };
+  const a = ny('a', X0 + 20, Y0 + 20, 6, v => V.satTak(v, 'sadel'));
+  const b = Object.assign(ny('b', X0 + 40, Y0 + 20, 3), { status: 'rivs' });
+  const c = Object.assign(ny('c', X0 + 60, Y0 + 20, 4), { roll: 'omgivning', kalla: '123' });
+  const sk = Ifc.skiss([a, b, c], { dx: X0, dy: Y0, dz: Z0, lokal: true, projekt: 'Prov', projektId: 'p1' });
+  assert.strictEqual(sk.antal, 2, 'det som rivs är inte med');
+  assert.ok(sk.text.includes("'Hojdkurvor_Skiss'") && sk.text.includes("'Omgivning'") && sk.text.includes("IFCIDENTIFIER('123')"), 'status, roll och ersatt hus');
+  // placeringen i fotavtryckets mitt vid golvet, lokalt
+  assert.ok(sk.text.includes('IFCCARTESIANPOINT((20.,20.,1.))'), 'placeringen');
+  const hojd = +sk.text.match(/'Hojd',\$,IFCPOSITIVELENGTHMEASURE\(([\d.]+)\)/)[1];
+  assert.ok(Math.abs(hojd - (V.topp(a) - 101)) < 0.01, 'höjden till nocken');
+  const md = Ifc.modell({ byggnader: [], volymer: [a, c], trad: [{ x: X0 + 5, y: Y0 + 5, zMark: 101, hojd: 10, krona: 5 }] }, { dx: X0, dy: Y0, dz: Z0, lokal: true, projekt: 'Prov', projektId: 'p1' });
+  assert.deepStrictEqual(md.antal, { byggnader: 0, skiss: 2, trad: 1 });
+  assert.strictEqual((md.text.match(/IFCPROJECT\(/g) || []).length, 1, 'ett projekt');
+  assert.strictEqual((md.text.match(/IFCRELCONTAINEDINSPATIALSTRUCTURE\(/g) || []).length, 1);
+  assert.ok(md.text.match(/IFCGEOGRAPHICELEMENT\('([^']+)'/)[1] === Ifc.trad([{ x: X0 + 5, y: Y0 + 5, zMark: 101, hojd: 10, krona: 5 }], { dx: X0, dy: Y0, dz: Z0, lokal: true, projekt: 'Prov', projektId: 'p1' }).text.match(/IFCGEOGRAPHICELEMENT\('([^']+)'/)[1], 'samma id som i trädfilen');
+  if (process.env.IFC_UT) { fs.writeFileSync(path.join(process.env.IFC_UT, 'skiss_lokal.ifc'), sk.text); fs.writeFileSync(path.join(process.env.IFC_UT, 'modell_lokal.ifc'), md.text); }
 }
 
 console.log('ifc.test.js: allt ok');

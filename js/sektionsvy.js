@@ -121,6 +121,7 @@
    * slag är 'skiss' (projektets kroppar) eller 'befintlig' (husen och omgivningen). Kroppar med samma grupp skärs som en
    * (ändarna fogas inom 0,35 m), till exempel ett hus med väggarna och taket ur laserdatan i olika mesh.
    * Ger { langd, djup, snitt: [{ slag, pts, sluten }], vy: [{ slag, pts }], markVy: [[[d, z], …]], trad: [{ pts, sluten, snitt }],
+   *   tradlage: [{ d, z, krona, hojd, form, snitt, djup }] (0.17.4, GW: varje träd som syns, för blocken i DXF:en),
    *   antal: { kroppar, snitt, trad }, upplosning }.
    */
   function rita(opt) {
@@ -128,7 +129,7 @@
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, nx = -uy, ny = ux;
     const DT = (x, y, z) => { const dx = x - a[0], dy = y - a[1]; return [dx * ux + dy * uy, dx * nx + dy * ny, z]; };
-    const ut = { langd: L, djup, snitt: [], vy: [], markVy: [], trad: [], antal: { kroppar: 0, snitt: 0, trad: 0 } };
+    const ut = { langd: L, djup, snitt: [], vy: [], markVy: [], trad: [], tradlage: [], antal: { kroppar: 0, snitt: 0, trad: 0 } };
     if (!(L > 0)) return ut;
     const MARG = 0.5;
     const inom = (d0, d1, t0, t1) => d1 >= -MARG && d0 <= L + MARG && t1 >= 0 && t0 <= djup;
@@ -364,7 +365,7 @@
         for (let k = 0; k + 1 < sl.length; k++) bitar.push(...synligaBitar(sl[k], sl[k + 1], res * 2));
         for (const l of kedja(bitar)) { ut.trad.push({ pts: l.sluten ? l.pts.concat([l.pts[0]]) : l.pts, snitt }); med = true; }
       }
-      if (med) ut.antal.trad++;
+      if (med) { ut.antal.trad++; ut.tradlage.push({ d: q[0], z: t.zMark, krona: Math.max(0.5, t.krona), hojd: t.hojd, form: ts.vyForm(t, opt.tradsymbol), snitt, djup: djupT }); }
     }
     return ut;
   }

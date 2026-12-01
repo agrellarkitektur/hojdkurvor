@@ -511,7 +511,11 @@
         const SL = { skiss: 'SKISS', befintlig: 'BYGGNAD' };
         for (const l of v.snitt) objekt.push({ typ: 'pl', lager: 'SEKTION_SNITT_' + (SL[l.slag] || 'BYGGNAD'), pts: l.pts.map(p => [p[0], ty(p[1])]), sluten: l.sluten });
         for (const l of v.vy) objekt.push({ typ: 'pl', lager: 'SEKTION_VY_' + (SL[l.slag] || 'BYGGNAD'), pts: l.pts.map(p => [p[0], ty(p[1])]) });
-        for (const l of v.trad) objekt.push({ typ: 'pl', lager: 'SEKTION_TRAD', pts: l.pts.map(p => [p[0], ty(p[1])]) });
+        // träden som block (0.17.4, GW), insatta i stammen vid marken och skalade efter kronan och höjden, så att de
+        // går att byta mot egna symboler; de synliga delarna (det som inte skyms) på ett eget lager som är avslaget
+        for (const t of v.tradlage || []) objekt.push({ typ: 'insert', lager: 'SEKTION_TRAD', block: SEKTION_BLOCK[t.form] || SEKTION_BLOCK.lov, x: t.d, y: ty(t.z), s: t.krona, sy: t.hojd, sz: 1,
+          attribut: { HOJD: t.hojd.toFixed(1), KRONA: t.krona.toFixed(1), DJUP: t.djup.toFixed(1) } });
+        for (const l of v.trad) objekt.push({ typ: 'pl', lager: 'SEKTION_TRAD_SYNLIGT', pts: l.pts.map(p => [p[0], ty(p[1])]) });
         for (const l of v.markVy) objekt.push({ typ: 'pl', lager: 'SEKTION_MARK_VY', pts: l.map(p => [p[0], ty(p[1])]) });
       }
       for (const [d, z, k] of s.punkter) if (k !== 2 && k !== 9) objekt.push({ typ: 'punkt', lager: 'SEKTION_PUNKTER', x: d, y: ty(z) });
@@ -528,8 +532,20 @@
       }
       yOff -= (zmax - ref) + 25;
     }
+    const harTrad = sektioner.some(s => s.vy && (s.vy.tradlage || []).length);
+    // SEKTION_TRAD_SYNLIGT är avslaget (negativ färg): slå på det och av SEKTION_TRAD för träd utan det som skyms
     return Dxf.skriv({ SEKTION_MARK: 30, SEKTION_YTA: 3, SEKTION_PUNKTER: 8, SEKTION_TEXT: 7, SEKTION_REF: 9,
-      ...(sektioner.some(s => s.vy) ? { SEKTION_SNITT_BYGGNAD: 7, SEKTION_SNITT_SKISS: 1, SEKTION_VY_BYGGNAD: 8, SEKTION_VY_SKISS: 1, SEKTION_TRAD: 3, SEKTION_MARK_VY: 32 } : {}) }, objekt, {});
+      ...(sektioner.some(s => s.vy) ? { SEKTION_SNITT_BYGGNAD: 7, SEKTION_SNITT_SKISS: 1, SEKTION_VY_BYGGNAD: 8, SEKTION_VY_SKISS: 1, SEKTION_TRAD: 3, SEKTION_TRAD_SYNLIGT: -3, SEKTION_MARK_VY: 32 } : {}) },
+      objekt, harTrad ? { block: sektionBlock() } : {});
+  }
+  /** Blocken för träden i sektionerna (0.17.4, GW): 1 m brett och 1 m högt med stammens fot i origo (Tradsymbol.vy). */
+  const SEKTION_BLOCK = { lov: 'TRAD_VY_LOV', tall: 'TRAD_VY_TALL', gran: 'TRAD_VY_GRAN' };
+  function sektionBlock() {
+    const ts = TS(), ut = {};
+    const attribut = [['HOJD', 'Trädets höjd, m'], ['KRONA', 'Kronans bredd, m'], ['DJUP', 'Avstånd bakom snittet, m']]
+      .map(([tagg, text], i) => ({ tagg, text, x: 0, y: -0.1 - i * 0.05, h: 0.5 }));
+    for (const [form, namn] of Object.entries(SEKTION_BLOCK)) ut[namn] = { objekt: ts.vy(form).map(d => ({ typ: 'pl', pts: d.pts, sluten: !!d.sluten })), attribut };
+    return ut;
   }
 
   /** Sektionslinjerna i plan. */

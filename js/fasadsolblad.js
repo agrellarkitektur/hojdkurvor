@@ -302,7 +302,8 @@
             }
             if (!rgb) { const g = lodrat ? Math.round(150 + 64 * lj) : Math.round(118 + 82 * lj); rgb = lodrat ? [g, g - 3, g - 10] : [g, g - 2, g - 6]; }
             // bitarna vid en annan kropp ritas lite tidigare, så att den andra kroppens kant hamnar över dem
-            enheter.push({ djup: djup(m[0], m[1], m[2]) - (lodrat ? 0 : 0.02) + (b.vidKropp ? 0.3 : 0), typ: 'yta', poly: b.q, rgb, kant: b.f, fas: fas ? fas.fi : null });
+            const dj = djup(m[0], m[1], m[2]) - (lodrat ? 0 : 0.02) + (b.vidKropp ? 0.3 : 0);
+            enheter.push({ djup: dj, typ: 'yta', poly: b.q, rgb, kant: b.f, fas: fas ? fas.fi : null });
           }
         }
       });
@@ -397,9 +398,36 @@
       // konturerna som egna streck strax framför bitarna intill (0.17.2): förut ritades de med biten och grannen lade
       // sig över halva strecket, så att linjerna blev streckade
       const streck = [];
+      // det närmaste djupet bland bitarna i varje hörn: en kontur ritas efter alla bitar som når den
+      const hornDjup = new Map();
+      for (const e of enheter) if (e.typ === 'yta') for (const q of e.poly) { const k = nyck(q), v = hornDjup.get(k); if (v == null || e.djup < v) hornDjup.set(k, e.djup); }
+      const hd = q => { const v = hornDjup.get(nyck(q)); return v == null ? Infinity : v; };
       for (const e of enheter) {
         if (e.typ !== 'yta' || !e.kant) continue;
-        e.poly.forEach((q, i) => { if (e.kant[i]) { const b = e.poly[(i + 1) % e.poly.length]; streck.push({ typ: 'kontur', a: q, b, djup: Math.min(djup(...q), djup(...b)) - 0.01 }); } });
+        // strax framför både kanten och biten själv (0.17.4, GN): bortre kanter (takets bakkant mot luften) ligger
+        // bakom biten intill, som annars täckte halva strecket så att konturen blev tunn
+        e.poly.forEach((q, i) => { if (e.kant[i]) { const b = e.poly[(i + 1) % e.poly.length]; streck.push({ typ: 'kontur', a: q, b, djup: Math.min(djup(...q), djup(...b), e.djup, hd(q), hd(b)) - 0.01 }); } });
+      }
+      // kanter mitt på en yta där två kroppar möts plant (lika höga tak, väggar i liv) är inga konturer (0.17.4, GO)
+      const vu = V3.utdragen ? vol.map(v => V3.utdragen(v)) : vol;
+      if (vol.length > 1 && V3.synligaKanter) {
+        const kvar = [];
+        for (const st of streck) for (const [a, b] of V3.synligaKanter([[st.a, st.b]], vu)) kvar.push(Object.assign({}, st, { a, b }));
+        streck.length = 0; streck.push(...kvar);
+      }
+      // linjerna där två kroppar möts (0.17.4, GN): en lägre kropps tak mot den högres vägg och väggar som korsar
+      // varandra är inga kanter i någon av meshen. Samma linjer som 3D-vyn (Volym3D.skarningar), bara de som syns
+      // när kropparna slås ihop, i bitar om högst en meter så att de sorteras rätt mot ytorna
+      if (vol.length > 1 && V3.skarningar && V3.synligaKanter) {
+        let sk = [];
+        try { sk = V3.synligaKanter(V3.skarningar(vu), vu); } catch (e) { sk = []; }
+        for (const [a, b] of sk) {
+          const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])));
+          for (let j = 0; j < n; j++) {
+            const p0 = a.map((c, i) => c + (b[i] - c) * j / n), p1 = a.map((c, i) => c + (b[i] - c) * (j + 1) / n);
+            streck.push({ typ: 'kontur', a: p0, b: p1, djup: Math.min(djup(...p0), djup(...p1)) - 0.8 });
+          }
+        }
       }
       enheter.push(...streck);
       enheter.sort((p, q) => q.djup - p.djup);

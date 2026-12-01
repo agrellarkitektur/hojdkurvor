@@ -378,7 +378,8 @@ python3.12 test/data/make_landskap.py test/data test/data/wkt5845.txt
 
 Kräver numpy, scipy, GDAL (osgeo) och copclib (`pip install copclib`). Saknas GDAL går
 höjdrutorna och ortofotona att skriva med rasterio i stället (drivrutinen `COG`, samma
-inställningar); det gjordes vid granskningen 19 november 2026. `make_dtm.py` skapar
+inställningar): `PYTHONPATH=test/gdal_ersattare python3.12 test/data/make_dtm.py test/data`, och samma för
+`make_orto.py` (ersättaren i `test/gdal_ersattare/osgeo/`, från 0.17.4). `make_dtm.py` skapar
 höjdmodellens två rutor (`m642_53.tif`, `m642_54.tif`) och `make_landskap.py`
 en COPC-fil med träd och ett hus (`y21c007-64275_5375_25.copc.laz`) och facit
 (`facit.json`) på samma markyta.

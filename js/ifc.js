@@ -126,6 +126,24 @@
     ];
   }
 
+  /** Ny fil: raderna, skrivaren e och grunden. nyckel ger GlobalId för projektet och platsen. */
+  function nyFil(opt, nyckel, beskrivning) {
+    const rader = [];
+    let n = 0;
+    const e = s => { n++; rader.push(`#${n}=${s};`); return '#' + n; };
+    const g = grund(e, opt, nyckel, beskrivning);
+    return { rader, e, g };
+  }
+  function slutfor(f, opt, standardNamn, delar, nyckel) {
+    if (delar.length) f.e(`IFCRELCONTAINEDINSPATIALSTRUCTURE('${guid(nyckel + ':innehall')}',$,$,$,(${delar.join(',')}),${f.g.site})`);
+    return filhuvud(opt, standardNamn).concat(f.rader, ['ENDSEC;', 'END-ISO-10303-21;']).join('\r\n') + '\r\n';
+  }
+  const omvandling = opt => {
+    const { dx = 0, dy = 0 } = opt, tr = TR();
+    return tr && tr.tillLokal ? tr.tillLokal(dx, dy) : ((x, y) => [x - dx, y - dy]);
+  };
+  const basNyckel = opt => (opt.projektId || opt.projekt || 'hojdkurvor') + (opt.lokal ? ':lokal' : ':sweref');
+
   /**
    * Bygger IFC-filen. byggnader: som från Byggnad.hamta + Byggnad.hojder.
    * opt: { dx, dy, dz, projekt, projektId, filnamn, kalla, systemNamn, lokal }
@@ -133,16 +151,16 @@
    * Returnerar { text, antal, utanHojd } där utanHojd är antalet byggnader som inte kom med.
    */
   function byggnader(lista, opt = {}) {
-    const { dx = 0, dy = 0, dz = 0 } = opt;
-    const tr = TR();
-    const t = tr && tr.tillLokal ? tr.tillLokal(dx, dy) : ((x, y) => [x - dx, y - dy]);
-    const nyckel = (opt.projektId || opt.projekt || 'hojdkurvor') + (opt.lokal ? ':lokal' : ':sweref');
-    const rader = [];
-    let n = 0;
-    const e = s => { n++; rader.push(`#${n}=${s};`); return '#' + n; };
+    const nyckel = basNyckel(opt);
+    const f = nyFil(opt, nyckel, `Befintliga byggnader från ${opt.kalla || 'Höjdkurvor'}`);
+    const r = delByggnader(f, lista, opt);
+    return { text: slutfor(f, opt, 'byggnader.ifc', r.delar, nyckel), antal: r.delar.length, utanHojd: r.utanHojd };
+  }
+  /** Byggnaderna i en fil f (nyFil). Ger { delar, utanHojd }. */
+  function delByggnader(f, lista, opt) {
+    const { dz = 0 } = opt, e = f.e, { zAxel, wcs, body, platsPl } = f.g;
+    const t = omvandling(opt), nyckel = basNyckel(opt);
     const lista3 = v => '(' + v.join(',') + ')';
-
-    const { zAxel, wcs, body, site, platsPl } = grund(e, opt, nyckel, `Befintliga byggnader från ${opt.kalla || 'Höjdkurvor'}`);
 
     // ett gemensamt utseende: ljust grått
     const farg = e("IFCCOLOURRGB($,0.78,0.76,0.72)");
@@ -152,7 +170,7 @@
     const delar = [];
     let utanHojd = 0;
     const sedda = new Map();
-    for (const b of lista) {
+    for (const b of lista || []) {
       if (b.hojd == null || b.mark == null) { utanHojd++; continue; }
       const yttre = stad(b.fotavtryck.map(p => t(p[0], p[1])), true);
       if (!yttre) { utanHojd++; continue; }
@@ -189,30 +207,30 @@
       e(`IFCRELDEFINESBYPROPERTIES('${guid(gid + ':relpset')}',$,$,$,(${proxy}),${pset})`);
       delar.push(proxy);
     }
-    if (delar.length) e(`IFCRELCONTAINEDINSPATIALSTRUCTURE('${guid(nyckel + ':innehall')}',$,$,$,${lista3(delar)},${site})`);
-
-    const huvud = filhuvud(opt, 'byggnader.ifc');
-    return { text: huvud.concat(rader, ['ENDSEC;', 'END-ISO-10303-21;']).join('\r\n') + '\r\n', antal: delar.length, utanHojd };
+    return { delar, utanHojd };
   }
 
   /** Arten i text för egenskaperna. */
   const ARTNAMN = { lov: 'Lövträd', bjork: 'Björk', gran: 'Gran', tall: 'Tall' };
   /**
-   * Träd (0.17.3, ED steg 1): ett IfcGeographicElement per träd med ursprunget i stammen vid marken, en stam (cylinder)
-   * och en krona (facetterad: rund för lövträd, platt för tall, kon för gran), och egenskaperna Hojdkurvor_Trad.
+   * Träd (0.17.3, ED steg 1): ett IfcGeographicElement per träd med ursprunget i stammen vid marken och egenskaperna
+   * Hojdkurvor_Trad. Formen är 3D-vyns detaljerade modell (0.17.4, GV); utan Trad3D (eller med opt.modeller = false)
+   * en stam (cylinder) och en krona (facetterad: rund för lövträd, platt för tall, kon för gran).
    * trad: [{ x, y, zMark, hojd, krona, art }]. opt som för byggnader, och laserDatum. Samma träd får samma id
    * (läget avrundat till decimeter).
    */
   function trad(lista, opt = {}) {
-    const { dx = 0, dy = 0, dz = 0 } = opt;
-    const tr = TR();
-    const t = tr && tr.tillLokal ? tr.tillLokal(dx, dy) : ((x, y) => [x - dx, y - dy]);
-    const nyckel = (opt.projektId || opt.projekt || 'hojdkurvor') + (opt.lokal ? ':lokal' : ':sweref') + ':trad';
-    const rader = [];
-    let n = 0;
-    const e = s => { n++; rader.push(`#${n}=${s};`); return '#' + n; };
+    const nyckel = basNyckel(opt) + ':trad';
+    const f = nyFil(opt, nyckel, `Träd från ${opt.kalla || 'Höjdkurvor'}`);
+    const delar = delTrad(f, lista, opt);
+    return { text: slutfor(f, opt, 'trad.ifc', delar, nyckel), antal: delar.length };
+  }
+  /** Träden i en fil f (nyFil). Ger delarna. */
+  function delTrad(f, lista, opt) {
+    const { dz = 0 } = opt, e = f.e, { zAxel, wcs, body, platsPl } = f.g;
+    const t = omvandling(opt);
+    const nyckel = basNyckel(opt) + ':trad';
     const lista3 = v => '(' + v.join(',') + ')';
-    const { zAxel, wcs, body, site, platsPl } = grund(e, opt, nyckel, `Träd från ${opt.kalla || 'Höjdkurvor'}`);
     const stil = (namn, r, g, b) => e(`IFCSURFACESTYLE(${text(namn)},.BOTH.,(${e(`IFCSURFACESTYLESHADING(${e(`IFCCOLOURRGB($,${r},${g},${b})`)},0.)`)}))`);
     const stamStil = stil('Stam', 0.42, 0.33, 0.25), kronStil = stil('Krona', 0.36, 0.52, 0.3);
     const T3 = typeof Trad3D !== 'undefined' ? Trad3D : (typeof globalThis !== 'undefined' ? globalThis.Trad3D : null);
@@ -238,19 +256,60 @@
       const ringar = [-0.75, -0.35, 0, 0.35, 0.75].map(s => ring(r * Math.sqrt(1 - s * s), mitt + ry * s));
       return { stam: mitt - ry, form: [ringar, [0, 0, mitt - ry], [0, 0, mitt + ry]] };
     }
+    const vitStil = stil('Stam, björk', 0.86, 0.85, 0.8);
+    /**
+     * 3D-vyns detaljerade modell (0.17.4, GV): Trad3D.modell skalad till kronan och höjden och vriden som i 3D-vyn,
+     * som trianglar (IfcTriangulatedFaceSet) i tre delar efter färgen: stam, björkstam och krona. null utan Trad3D.
+     */
+    function detaljerad(q) {
+      if (!T3 || !T3.modell || !T3.typ || opt.modeller === false) return null;
+      const tq = { x: q.x, y: q.y, hojd: q.hojd, krona: q.krona, art: q.art };
+      const m = T3.modell(T3.typ(tq), 'detaljerad'), va = T3.variation(tq);
+      if (!m || !m.pos || !m.pos.length) return null;
+      const cv = Math.cos(va.vrid), sv = Math.sin(va.vrid), kr = Math.max(1, q.krona), hh = Math.max(1, q.hojd);
+      const grupper = { stam: { p: [], k: new Map(), i: [] }, vit: { p: [], k: new Map(), i: [] }, krona: { p: [], k: new Map(), i: [] } };
+      const slag = f => (f[1] > f[0] * 1.12 && f[1] > f[2] * 1.12 ? 'krona' : f[0] > 0.7 && f[1] > 0.7 ? 'vit' : 'stam');
+      for (let i = 0; i < m.pos.length; i += 9) {
+        const g = grupper[slag([m.farg[i], m.farg[i + 1], m.farg[i + 2]])], tri = [];
+        for (let j = 0; j < 3; j++) {
+          const x = m.pos[i + j * 3] * kr, y = m.pos[i + j * 3 + 1] * hh, z = m.pos[i + j * 3 + 2] * kr;
+          // 3D-vyns y uppåt och z söderut blir IFC:s z uppåt och y norrut
+          const p = [x * cv + z * sv, x * sv - z * cv, y].map(c => Math.round(c * 1000) / 1000);
+          const nk = p.join(',');
+          let ix = g.k.get(nk);
+          if (ix == null) { g.p.push(p); ix = g.p.length; g.k.set(nk, ix); }
+          tri.push(ix);
+        }
+        if (tri[0] !== tri[1] && tri[1] !== tri[2] && tri[0] !== tri[2]) g.i.push(tri);
+      }
+      const ut = [];
+      for (const [namn, g] of Object.entries(grupper)) {
+        if (!g.i.length) continue;
+        const pl = e(`IFCCARTESIANPOINTLIST3D((${g.p.map(p => `(${tal(p[0])},${tal(p[1])},${tal(p[2])})`).join(',')}),$)`);
+        const fs = e(`IFCTRIANGULATEDFACESET(${pl},$,$,(${g.i.map(t3 => `(${t3.join(',')})`).join(',')}),$)`);
+        e(`IFCSTYLEDITEM(${fs},(${namn === 'krona' ? kronStil : namn === 'vit' ? vitStil : stamStil}),$)`);
+        ut.push(fs);
+      }
+      return ut.length ? ut : null;
+    }
     const delar = [];
     const sedda = new Map();
     const T3art = q => ARTNAMN[q.art] || ARTNAMN[artFor(q)] + ' (gissad)';
-    for (const q of lista) {
+    for (const q of lista || []) {
       if (!(q.zMark === q.zMark) || q.zMark == null || !(q.hojd > 0)) continue;
       const [lx, ly] = t(q.x, q.y);
-      const k = krona(q);
-      const stamR = Math.min(0.4, Math.max(0.08, q.krona * 0.025));
-      const stam = e(`IFCEXTRUDEDAREASOLID(${e(`IFCCIRCLEPROFILEDEF(.AREA.,$,$,${tal(stamR)})`)},${wcs},${zAxel},${tal(Math.max(0.2, k.stam))})`);
-      e(`IFCSTYLEDITEM(${stam},(${stamStil}),$)`);
-      const kr = brep(...k.form);
-      e(`IFCSTYLEDITEM(${kr},(${kronStil}),$)`);
-      const form = e(`IFCPRODUCTDEFINITIONSHAPE($,$,(${e(`IFCSHAPEREPRESENTATION(${body},'Body','SolidModel',(${stam},${kr}))`)}))`);
+      let form;
+      const det = detaljerad(q);
+      if (det) form = e(`IFCPRODUCTDEFINITIONSHAPE($,$,(${e(`IFCSHAPEREPRESENTATION(${body},'Body','Tessellation',(${det.join(',')}))`)}))`);
+      else {
+        const k = krona(q);
+        const stamR = Math.min(0.4, Math.max(0.08, q.krona * 0.025));
+        const stam = e(`IFCEXTRUDEDAREASOLID(${e(`IFCCIRCLEPROFILEDEF(.AREA.,$,$,${tal(stamR)})`)},${wcs},${zAxel},${tal(Math.max(0.2, k.stam))})`);
+        e(`IFCSTYLEDITEM(${stam},(${stamStil}),$)`);
+        const kr = brep(...k.form);
+        e(`IFCSTYLEDITEM(${kr},(${kronStil}),$)`);
+        form = e(`IFCPRODUCTDEFINITIONSHAPE($,$,(${e(`IFCSHAPEREPRESENTATION(${body},'Body','SolidModel',(${stam},${kr}))`)}))`);
+      }
       const lage = e(`IFCAXIS2PLACEMENT3D(${pkt(lx, ly, q.zMark - dz)},$,$)`);
       const pl = e(`IFCLOCALPLACEMENT(${platsPl},${lage})`);
       const id = `${Math.round(q.x * 10)},${Math.round(q.y * 10)}`;
@@ -271,10 +330,94 @@
       e(`IFCRELDEFINESBYPROPERTIES('${guid(gid + ':relpset')}',$,$,$,(${objekt}),${pset})`);
       delar.push(objekt);
     }
-    if (delar.length) e(`IFCRELCONTAINEDINSPATIALSTRUCTURE('${guid(nyckel + ':innehall')}',$,$,$,${lista3(delar)},${site})`);
-    const huvud = filhuvud(opt, 'trad.ifc');
-    return { text: huvud.concat(rader, ['ENDSEC;', 'END-ISO-10303-21;']).join('\r\n') + '\r\n', antal: delar.length };
+    return delar;
   }
 
-  return { byggnader, trad, guid, text, tal };
+  /** Status och slag i text för egenskaperna. */
+  const STATUSNAMN = { ny: 'Ny', tillbyggnad: 'Tillbyggnad', befintlig: 'Befintlig', rivs: 'Rivs' };
+  const V3 = () => (typeof Volym3D !== 'undefined' ? Volym3D : (typeof globalThis !== 'undefined' ? globalThis.Volym3D : null));
+  /**
+   * Skissens kroppar (0.17.4): ett IfcBuildingElementProxy per kropp med samma form som i 3D-vyn (Volym3D.harledd,
+   * trianglar), placerad vid golvet, med status, roll, golv och höjd i egenskaperna Hojdkurvor_Skiss. Det som rivs är
+   * inte med. volymer: projektets kroppar. opt som för byggnader.
+   */
+  function skiss(volymer, opt = {}) {
+    const nyckel = basNyckel(opt) + ':skiss';
+    const f = nyFil(opt, nyckel, `Skiss från ${opt.kalla || 'Höjdkurvor'}`);
+    const delar = delSkiss(f, volymer, opt);
+    return { text: slutfor(f, opt, 'skiss.ifc', delar, nyckel), antal: delar.length };
+  }
+  function delSkiss(f, volymer, opt) {
+    const { dz = 0 } = opt, e = f.e, { body, platsPl } = f.g, V = V3();
+    if (!V || !V.harledd) return [];
+    const t = omvandling(opt), nyckel = basNyckel(opt) + ':skiss';
+    const lista3 = v => '(' + v.join(',') + ')';
+    const stil = (namn, r, g, b) => e(`IFCSURFACESTYLE(${text(namn)},.BOTH.,(${e(`IFCSURFACESTYLESHADING(${e(`IFCCOLOURRGB($,${r},${g},${b})`)},0.)`)}))`);
+    const stilar = {};
+    const stilFor = v => {
+      const k = v.roll === 'omgivning' || v.status === 'befintlig' ? 'befintlig' : 'ny';
+      return stilar[k] || (stilar[k] = k === 'ny' ? stil('Skiss, ny', 0.96, 0.93, 0.88) : stil('Skiss, befintlig', 0.78, 0.76, 0.72));
+    };
+    const delar = [];
+    for (const v of volymer || []) {
+      if (!v || v.status === 'rivs' || !v.fotavtryck || v.fotavtryck.length < 3 || !(v.golv === v.golv) || v.golv == null) continue;
+      let h;
+      try { h = V.harledd(V.utdragen ? V.utdragen(v) : v); } catch (err) { continue; }
+      const m = h && h.mesh;
+      if (!m || !m.index || m.index.length < 3) continue;
+      // placeringen i fotavtryckets mitt vid golvet, hörnen relativt den
+      const c = v.fotavtryck.reduce((a, q) => [a[0] + q[0] / v.fotavtryck.length, a[1] + q[1] / v.fotavtryck.length], [0, 0]);
+      const [lx, ly] = t(c[0], c[1]);
+      const pts = [], nyck = new Map(), tri = [];
+      const idx = k => {
+        const [px, py] = t(m.pos[k * 3], m.pos[k * 3 + 1]);
+        const q = [px - lx, py - ly, m.pos[k * 3 + 2] - v.golv].map(x => Math.round(x * 1000) / 1000), nk = q.join(',');
+        let i = nyck.get(nk);
+        if (i == null) { pts.push(q); i = pts.length; nyck.set(nk, i); }
+        return i;
+      };
+      for (let i = 0; i + 2 < m.index.length; i += 3) {
+        const a = idx(m.index[i]), b = idx(m.index[i + 1]), cc = idx(m.index[i + 2]);
+        if (a !== b && b !== cc && a !== cc) tri.push([a, b, cc]);
+      }
+      if (!tri.length) continue;
+      const pl = e(`IFCCARTESIANPOINTLIST3D((${pts.map(q => `(${tal(q[0])},${tal(q[1])},${tal(q[2])})`).join(',')}),$)`);
+      const fs = e(`IFCTRIANGULATEDFACESET(${pl},$,$,(${tri.map(q => `(${q.join(',')})`).join(',')}),$)`);
+      e(`IFCSTYLEDITEM(${fs},(${stilFor(v)}),$)`);
+      const form = e(`IFCPRODUCTDEFINITIONSHAPE($,$,(${e(`IFCSHAPEREPRESENTATION(${body},'Body','Tessellation',(${fs}))`)}))`);
+      const lage = e(`IFCAXIS2PLACEMENT3D(${e(`IFCCARTESIANPOINT((${tal(lx)},${tal(ly)},${tal(v.golv - dz)}))`)},$,$)`);
+      const plc = e(`IFCLOCALPLACEMENT(${platsPl},${lage})`);
+      const gid = guid(`${nyckel}:${v.id}`);
+      const status = v.roll === 'omgivning' ? 'Omgivning' : STATUSNAMN[v.status] || 'Ny';
+      const topp = V.topp ? V.topp(v) : v.golv + (v.takfot || 0);
+      const proxy = e(`IFCBUILDINGELEMENTPROXY('${gid}',$,${text(v.namn || 'Skissad byggnad')},${text(status)},${text(v.roll === 'omgivning' ? 'Omgivning, skissad' : 'Skissad byggnad')},${plc},${form},${text(v.id != null ? String(v.id) : null)},.ELEMENT.)`);
+      const eg = [
+        ['Status', `IFCLABEL(${text(status)})`],
+        ['Golv_RH2000', `IFCLENGTHMEASURE(${tal(v.golv)})`],
+        ['Hojd', `IFCPOSITIVELENGTHMEASURE(${tal(Math.max(0.01, topp - v.golv))})`],
+        ['Topphojd_RH2000', `IFCLENGTHMEASURE(${tal(topp)})`],
+        ['Takform', v.takform ? `IFCLABEL(${text(v.takform)})` : null],
+        ['Vaningar', V.vaningar ? `IFCINTEGER(${Math.max(1, Math.round(V.vaningar(v)))})` : null],
+        ['Ersatter_hus', v.kalla ? `IFCIDENTIFIER(${text(String(v.kalla))})` : null],
+        ['Kalla', `IFCLABEL(${text('Skissad i Höjdkurvor')})`],
+      ].filter(([, x]) => x).map(([namn2, x]) => e(`IFCPROPERTYSINGLEVALUE(${text(namn2)},$,${x},$)`));
+      const pset = e(`IFCPROPERTYSET('${guid(gid + ':pset')}',$,'Hojdkurvor_Skiss',$,${lista3(eg)})`);
+      e(`IFCRELDEFINESBYPROPERTIES('${guid(gid + ':relpset')}',$,$,$,(${proxy}),${pset})`);
+      delar.push(proxy);
+    }
+    return delar;
+  }
+
+  /**
+   * Allt i en fil (0.17.4): befintliga byggnader, skissen och träden, med samma id som i de separata filerna.
+   * delar: { byggnader, volymer, trad }. Ger { text, antal: { byggnader, skiss, trad } }.
+   */
+  function modell(delar, opt = {}) {
+    const nyckel = basNyckel(opt) + ':modell';
+    const f = nyFil(opt, nyckel, `Byggnader, skiss och träd från ${opt.kalla || 'Höjdkurvor'}`);
+    const b = delByggnader(f, delar.byggnader || [], opt), sk = delSkiss(f, delar.volymer || [], opt), tr = delTrad(f, delar.trad || [], opt);
+    return { text: slutfor(f, opt, 'modell.ifc', b.delar.concat(sk, tr), nyckel), antal: { byggnader: b.delar.length, skiss: sk.length, trad: tr.length } };
+  }
+
+  return { byggnader, trad, skiss, modell, guid, text, tal };
 }));

@@ -247,6 +247,13 @@ prov('0.16.6: måtten i rader, egna gränsmått och yttermått, texter och numme
   const g = S.matt(v, TOMT2).find(x => x.nyckel === `gh|${hi}`);
   assert(g && g.egen && g.typ === 'grans');
   nara(g.d, 18, 1e-6, 'till norra gränsen (y = 30)');
+  // ett andra från samma hörn (0.17.4): åt ett annat håll än det första, till närmaste av de andra (väst eller syd, 22 m)
+  S.satAnnot(v, { agare: 'till', enhet: 'till', nyckel: `gh|${hi}|2` }, { horn: hi });
+  const g2 = S.matt(v, TOMT2).find(x => x.nyckel === `gh|${hi}|2`);
+  assert(g2 && g2.egen, 'det andra måttet');
+  nara(g2.d, 22, 1e-6, 'till en annan gräns: ' + (g2 && g2.d));
+  assert(Math.abs(g2.till[1] - 30) > 1, 'inte samma gräns som det första');
+  S.satAnnot(v, { agare: 'till', enhet: 'till', nyckel: `gh|${hi}|2` }, null);
   // ett eget yttermått (ys|<sida>) på en sida som inte har något
   const sd = K.sidor(e.yttre), auto = new Set(S.matt(v, TOMT2).filter(x => x.enhet === 'till' && x.typ === 'sida').map(x => x.nyckel));
   const fri = sd.find(s => !S.matt(v, TOMT2).some(x => x.enhet === 'till' && x.typ === 'sida' && Math.abs(x.fran[0] - s.a[0]) < 1e-6 && Math.abs(x.fran[1] - s.a[1]) < 1e-6));

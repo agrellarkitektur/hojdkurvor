@@ -960,7 +960,20 @@
     });
   }
 
+  /**
+   * Kropparna som de ritas på analysernas kartor (0.17.4, GO): befintliga kroppar (status befintlig och omgivningen,
+   * t.ex. ersatta hus) för sig och de skissade som yttre skal, utan linjer där kropparna i en byggnad möts. Det som
+   * rivs är inte med. Ger { befintliga: [[ring, …]], skiss: [[ring, …]] }, en lista ringar (med gårdar) per enhet.
+   */
+  function kartytor(volymer) {
+    const lista = forAnalys(volymer).filter(v => v && v.fotavtryck && v.fotavtryck.length >= 3);
+    const bef = lista.filter(v => omgivning(v) || status(v) === 'befintlig');
+    const nya = lista.filter(v => !bef.includes(v));
+    return { befintliga: skal(bef).map(s => s.ringar), skiss: skal(nya).map(s => s.ringar) };
+  }
+
   return {
+    kartytor,
     STATUS, SLAG, slag, satSlag, planmarke, for3d, gavlar, anslutTak, status, normalisera, forAnalys, ersatta, area, moturs, rensa, sidor, arRektangel, vinkel,
     omgivning, harFasader, bta, medDockade, entrePunkt, entrePunkter, entreer, entrePil, ENTRE_PIL, flyttaEntre, andra, nyRektangel, nyPolygon, franHus, satFotavtryck, satHorn, korsarSig, byaMedHus, satTakform, nockVal, satNock, flytta, vrid,
     tal, tolka, strackor, gransmatt, relativaMatt, fogsidor, anliggande, yttermattSidor, hojdText, fgText, bya,

@@ -40,7 +40,7 @@
    *          { typ: 'cirkel', lager, x, y, z, r }
    *          { typ: 'text', lager, x, y, z, h, text, vinkel (grader moturs), centrerad (mitten i x, y) }
    *          { typ: 'yta', lager, pts: [[x,y,z] × 3 eller 4] } (3DFACE)
-   *          { typ: 'insert', lager, block, x, y, z, s, sz, vinkel, attribut: { TAGG: värde } } (0.17.3)]
+   *          { typ: 'insert', lager, block, x, y, z, s, sy, sz, vinkel, attribut: { TAGG: värde } } (0.17.3; sy 0.17.4)]
    * dx, dy, dz dras av från koordinaterna.
    * block (0.17.3): { NAMN: { objekt: [...] i blockets egna koordinater (pl, cirkel, punkt), attribut: [{ tagg, text,
    *   x, y, h, synlig }] } }. Blockens objekt ligger på lager 0 och tar insättningens lager.
@@ -125,7 +125,7 @@
         const attr = Object.entries(e.attribut || {}), ix = f(X(e.x, e.y)), iy = f(Y(e.x, e.y)), iz = f((e.z || 0) - (e.z != null ? dz : 0));
         const def = (block && block[e.block] && block[e.block].attribut) || [];
         g(0, 'INSERT'); g(8, L(e.lager)); if (attr.length) g(66, 1); g(2, e.block); g(10, ix); g(20, iy); g(30, iz);
-        g(41, f(e.s || 1)); g(42, f(e.s || 1)); g(43, f(e.sz || e.s || 1));
+        g(41, f(e.s || 1)); g(42, f(e.sy || e.s || 1)); g(43, f(e.sz || e.s || 1));
         const v = (e.vinkel || 0) - vrid;
         if (v) g(50, f(v));
         if (attr.length) {

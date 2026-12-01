@@ -200,7 +200,9 @@ with sync_playwright() as p:
     assert 'IMAGEATTACH' in guide and '_lutning.jpg' in guide, 'guiden nämner bilderna och AutoCAD'
     samlad = [n for n in namn_i_zip if '_samlad_' in n]
     print('  samlad:', samlad)
-    assert len(samlad) == 2 and all('/' not in n for n in samlad), 'samlad DXF lokal och sweref i roten'
+    assert len([n for n in samlad if n.endswith('.dxf')]) == 2 and all('/' not in n for n in samlad), 'samlad DXF lokal och sweref i roten'
+    # 0.17.4: samlad IFC med husen, skissen och träden när minst två av dem finns
+    assert len([n for n in samlad if n.endswith('.ifc')]) in (0, 2), samlad
     # 0.13.0: projektfilen i roten, och skissen som volymer (3DFACE) i DXF:en
     pf = [n for n in namn_i_zip if n.endswith('.hojdkurvor')]
     assert len(pf) == 1 and '/' not in pf[0], 'projektfilen i roten'

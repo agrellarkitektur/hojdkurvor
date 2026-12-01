@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   /** Versionen den här filen hör till. Ska vara samma som i version.js (test/version.test.js kontrollerar). */
-  const FILVERSION = '0.17.3';
+  const FILVERSION = '0.17.4';
   const VERSION = window.HOJDKURVOR ? window.HOJDKURVOR.version : FILVERSION;
   /**
    * Säger till när webbläsaren eller webbhotellet har gamla filer kvar, så att sidan blandar versioner.
@@ -2131,7 +2131,17 @@
     volymer.forEach(v => {
       if ((v.golv == null || !(v.golv === v.golv)) && kor.dtmZ) { const c = Platsanalys.tyngdpunkt(v.fotavtryck); v.golv = Math.round(Analys.nod(kor.dtmZ, kor.dtmZ.z, c[0], c[1]) * 100) / 100; }
     });
-    senaste.volymer = volymer.filter(v => v.golv != null && v.golv === v.golv);
+    // kroppar som ligger helt utanför utsnittet (t.ex. kvar från en äldre skiss på ett annat ställe) kommer inte med i
+    // analyserna och filerna (0.17.4), så att Zooma allt i ritprogrammet visar projektet; de finns kvar i projektet
+    const utanfor = volymer.filter(v => utanforUtsnittet(v.fotavtryck, kor.r));
+    if (utanfor.length) kor.varningar.push(`Skissen: ${utanfor.length === 1 ? `${utanfor[0].namn || 'en kropp'} ligger` : `${utanfor.length} kroppar (${utanfor.map(v => v.namn || v.id).slice(0, 5).join(', ')}${utanfor.length > 5 ? ' …' : ''}) ligger`} utanför utsnittet och kom inte med i analyserna och filerna.`);
+    senaste.volymer = volymer.filter(v => v.golv != null && v.golv === v.golv && !utanfor.includes(v));
+  }
+  /** Om ett fotavtryck ligger helt utanför utsnittet r (med 10 m marginal) (0.17.4). */
+  function utanforUtsnittet(fot, r, marg = 10) {
+    if (!r || !Array.isArray(fot) || !fot.length) return false;
+    const xs = fot.map(p => p[0]), ys = fot.map(p => p[1]);
+    return Math.max(...xs) < r.xmin - marg || Math.min(...xs) > r.xmax + marg || Math.max(...ys) < r.ymin - marg || Math.min(...ys) > r.ymax + marg;
   }
 
   /** Träd, höjd över mark och skuggstudie ur ytmodellen. */
@@ -2152,7 +2162,10 @@
           // träd på eller precis vid en byggnad är oftast takkanten, inte ett träd (0.8.0)
           const { kvar: tradHittade, borttagna: tradVidHus } = Byggnad.tradVidByggnader(hittade, senaste.byggnader, TRAD_VID_HUS);
           // egna val för enskilda träd (0.11.0): dolda och rättade
-          const { trad, dolda } = Objektval.tillampaTrad(tradHittade, tradval());
+          const { trad: tradMedUtanfor, dolda } = Objektval.tillampaTrad(tradHittade, tradval());
+          // egna träd utanför utsnittet (kvar från en äldre plats) kommer inte med (0.17.4)
+          const trad = tradMedUtanfor.filter(iUtsnitt);
+          if (trad.length < tradMedUtanfor.length) varningar.push(`Träd: ${tradMedUtanfor.length - trad.length} egna träd ligger utanför utsnittet och kom inte med.`);
           // egna träd (ritade eller flyttade i planvyn) får markhöjden ur markmodellen (0.16.7, EZ)
           for (const t of trad.concat(dolda)) if (t.zMark == null) { const z = Analys.nod(y, y.dtm, t.x, t.y); if (z === z) t.zMark = z; }
           senaste.tradAlla = tradHittade; senaste.trad = trad; tradDolda = dolda;
@@ -2182,7 +2195,7 @@
             `  DXF: ett block per träd på lagret TRAD_KRONA (${Tradsymbol.VAL.find(v => v[0] === sym)[1].toLowerCase()}), insatt i stammen på marken och skalat efter kronan,`,
             '  med attributen HOJD, KRONA, ART, TOPP och MARK (dolda). Blocken heter TRAD_LOV, TRAD_BARR och TRAD_RING och har radien 1,',
             '  så att de kan bytas mot egna block. TRAD_STAM: punkt på marken. TRAD_TEXT: höjden.',
-            `  IFC (IFC4): ${tradIfc} träd som egna objekt (IfcGeographicElement) med stam och krona, ursprunget i stammen vid marken och`,
+            `  IFC (IFC4): ${tradIfc} träd som egna objekt (IfcGeographicElement) med 3D-vyns trädmodell (stam och krona), ursprunget i stammen vid marken och`,
             '  höjd, krona och art i egenskaperna Hojdkurvor_Trad. Läses in i Revit och Archicad; CSV:n kan användas för att placera egna',
             '  objekt (till exempel Enscape-proxies) på punkterna. _lokal och _sweref som för DXF-filerna.',
             '  CSV: id;x;y;x_lokal;y_lokal;markhojd;tradhojd_m;topphojd;kronbredd_m;art (höjder minus Z0; art utan val är gissad ur formen).');
@@ -2353,12 +2366,47 @@
     } catch (e) { console.error(e); varningar.push('Koordinatkryssen: ' + e.message); }
   }
   function skapaSkissfiler(kor) {
-    const { X0, Y0, Z0, filer, namn, r, sammanExtra, senaste } = kor;
+    const { X0, Y0, Z0, epsg, extraInfo, filer, namn, r, sammanExtra, senaste, varningar } = kor;
     if (senaste.volymer.length) {
       filer[`skiss/${namn}_volymer_lokal.dxf`] = Platsanalys.dxfVolymer(senaste.volymer, r, X0, Y0, Z0);
       filer[`skiss/${namn}_volymer_sweref.dxf`] = Platsanalys.dxfVolymer(senaste.volymer, r, 0, 0, 0);
       sammanExtra.push(['Skiss', `${senaste.volymer.length} volymer`]);
+      // skissen som IFC (0.17.4), samma form som i 3D-vyn
+      try {
+        const opt = ifcInst(kor);
+        const il = Ifc.skiss(senaste.volymer, Object.assign({ dx: X0, dy: Y0, dz: Z0, lokal: true, filnamn: `${namn}_volymer_lokal.ifc` }, opt));
+        if (il.antal) {
+          filer[`skiss/${namn}_volymer_lokal.ifc`] = il.text;
+          filer[`skiss/${namn}_volymer_sweref.ifc`] = Ifc.skiss(senaste.volymer, Object.assign({ lokal: false, filnamn: `${namn}_volymer_sweref.ifc` }, opt)).text;
+          extraInfo.push('', 'SKISS',
+            `  skiss/: kropparna som DXF (fotavtryck, takfot och ytor) och IFC (${il.antal} ${il.antal === 1 ? 'kropp' : 'kroppar'} med samma form som i 3D-vyn, IfcBuildingElementProxy`,
+            '  med status, golv och höjd i egenskaperna Hojdkurvor_Skiss). Det som rivs är inte med i IFC:n.');
+        }
+      } catch (e) { console.error(e); varningar.push('Skissen som IFC: ' + e.message); }
     }
+  }
+  /** Det som är gemensamt för IFC-filerna. */
+  function ifcInst(kor) {
+    return { projekt: $('projekt').value.trim() || kor.namn, projektId: state.projektId || kor.namn, systemNamn: T.zon(kor.epsg).namn,
+      kalla: `Höjdkurvor ${window.HOJDKURVOR ? window.HOJDKURVOR.version : ''}`.trim(), laserDatum: kor.laserDatum };
+  }
+  /**
+   * Samlad IFC i roten (0.17.4): befintliga byggnader med höjd, skissen och träden i en fil, med samma id som i de
+   * separata filerna. Bara när minst två av delarna finns.
+   */
+  function skapaSamladIfc(kor) {
+    const { X0, Y0, Z0, extraInfo, filer, namn, senaste, varningar } = kor;
+    const delar = { byggnader: (senaste.byggnader || []).filter(b => b.hojd != null && b.mark != null), volymer: (senaste.volymer || []).filter(v => Kropp.status(v) !== 'rivs'), trad: senaste.trad || [] };
+    if ([delar.byggnader, delar.volymer, delar.trad].filter(l => l.length).length < 2) return;
+    try {
+      const opt = ifcInst(kor);
+      const il = Ifc.modell(delar, Object.assign({ dx: X0, dy: Y0, dz: Z0, lokal: true, filnamn: `${namn}_samlad_lokal.ifc` }, opt));
+      filer[`${namn}_samlad_lokal.ifc`] = il.text;
+      filer[`${namn}_samlad_sweref.ifc`] = Ifc.modell(delar, Object.assign({ lokal: false, filnamn: `${namn}_samlad_sweref.ifc` }, opt)).text;
+      extraInfo.push('', 'SAMLAD IFC',
+        `  _samlad_lokal.ifc och _samlad_sweref.ifc innehåller ${[il.antal.byggnader && `${il.antal.byggnader} befintliga byggnader`, il.antal.skiss && `${il.antal.skiss} skissade kroppar`, il.antal.trad && `${il.antal.trad} träd`].filter(Boolean).join(', ')} i en fil,`,
+        '  med samma id som i filerna under byggnader/, skiss/ och trad/, så att en ny export kan ersätta en gammal.');
+    } catch (e) { console.error(e); varningar.push('Samlad IFC: ' + e.message); }
   }
 
   /** Skydd och risker från andra myndigheter. */
@@ -2870,6 +2918,8 @@
               horisont: hor,
               horisontMark: horMark,
               horisontPunkt: `${ogonTxt} m över mark ${varText}`,
+              // punkten och höjden i underrubriken (0.17.4, GX)
+              punkt: { lat: horLL.lat, lon: horLL.lon, plus: z0, text: `${ogonTxt} m över mark` },
               horisontText: `Horisont: terräng, sedd ${ogonTxt} m över mark ${varText}.`,
               horisontNot: `Horisont ur Markhöjdmodell (5 km)${kor.laserTM ? ` och Laserdata skog ${kor.laserDatum} (400 m)` : ''}.` +
                 (kor.laserTM ? (medTomt ? ' Träd och byggnader inom utsnittet ingår.' : ' Träd och byggnader inom utsnittet ingår inte.') + rensatTxt : ' Laserdata saknas, så bara terrängen ingår.') + luckor,
@@ -2895,7 +2945,7 @@
         filer[`soldiagram/soldiagram_${SOL_AR}_svart.pdf`] = sd.svart;
         filer[`soldiagram/soldiagram_${SOL_AR}_vit.pdf`] = sd.vit;
         extraInfo.push('', 'SOLDIAGRAM',
-          `  Dagjämningar och solstånd ${SOL_AR} för utsnittets mitt, ${fmt(mitt.lat, 4)}° N ${fmt(mitt.lon, 4)}° Ö.`,
+          `  Dagjämningar och solstånd ${SOL_AR} för ${state.horPunkt && extra.horisont ? 'vald punkt' : 'utsnittets mitt'}, ${Sol.koordText(horLL.lat, horLL.lon)} (latitud, longitud).`,
           '  Beräknat med NOAA:s solalgoritm och Meeus, kontrollerat mot NREL SPA.');
         // fler höjder i samma punkt (0.17.3, DY): horisonten räknas om från varje höjd, bara bladen i mappen
         const fler = kor.solHojder || [];
@@ -2910,7 +2960,8 @@
             const hor = Analys.horisont(mittTM[0], mittTM[1], z, c.nara, c.fjarr, c.konvH);
             const horMark = kor.laserTM ? Analys.horisont(mittTM[0], mittTM[1], z, c.bara, c.fjarr, c.konvH) : null;
             const sdx = await skapaSoldiagram(Object.assign({}, extra, { horisont: hor, horisontMark: horMark,
-              horisontPunkt: `${txt} ${c.varText}`, horisontText: `Horisont: terräng, sedd ${txt} ${c.varText}.` }));
+              horisontPunkt: `${txt} ${c.varText}`, horisontText: `Horisont: terräng, sedd ${txt} ${c.varText}.`,
+              punkt: { lat: horLL.lat, lon: horLL.lon, plus: z, text: h.plus != null ? '' : txt } }));
             const etikett = h.plus != null ? `plus_${fmt(h.plus, 2).replace(/\s/g, '')}` : `${fmt(h.hojd, h.hojd % 1 ? 1 : 0)}m`;
             filer[`soldiagram/soldiagram_${SOL_AR}_${etikett}_svart.pdf`] = sdx.svart;
             filer[`soldiagram/soldiagram_${SOL_AR}_${etikett}_vit.pdf`] = sdx.vit;
@@ -3227,8 +3278,8 @@
     skapaSkissfiler: 'Skissfilerna', skapaKoordinatkryss: 'Koordinatkryssen', skapaSkydd: 'Skydd', skapaSektioner: 'Sektionerna', skapaFastigheter: 'Fastighetsindelningen', skapaMarktacke: 'Marktäcket',
     skapaStrandskydd: 'Strandskyddet', skapaOrtofoto: 'Ortofotot', skapaStompunkter: 'Stompunkterna', skapaVagar: 'Vägarna', skapaSol: 'Solen',
     skapaFasadsol: 'Sol på fasaderna', skapaLagerPdf: 'Lager-PDF:en', skapaBlad: 'Platsanalysbladet', skrivBildguide: 'Bildguiden',
-    skapaProjektfilen: 'Projektfilen', skapaSamladDxf: 'Den samlade DXF:en', forberedZip: 'Zip-filen', noteraHamtminne: 'Hämtminnet' };
-  const SKAPA_STEG = [skapaTerrang, skapaLaser, skapaByggnader, stallVolymerPaMarken, skapaAnalyser, skapaMarklager, skapaSkissfiler, skapaKoordinatkryss, skapaSkydd, skapaSektioner, skapaFastigheter, skapaMarktacke, skapaStrandskydd, skapaOrtofoto, skapaStompunkter, skapaVagar, skapaSol, skapaFasadsol, skapaLagerPdf, skapaBlad, skrivBildguide, skapaProjektfilen, skapaSamladDxf, forberedZip, noteraHamtminne, visaKlart];
+    skapaProjektfilen: 'Projektfilen', skapaSamladDxf: 'Den samlade DXF:en', skapaSamladIfc: 'Den samlade IFC:n', forberedZip: 'Zip-filen', noteraHamtminne: 'Hämtminnet' };
+  const SKAPA_STEG = [skapaTerrang, skapaLaser, skapaByggnader, stallVolymerPaMarken, skapaAnalyser, skapaMarklager, skapaSkissfiler, skapaKoordinatkryss, skapaSkydd, skapaSektioner, skapaFastigheter, skapaMarktacke, skapaStrandskydd, skapaOrtofoto, skapaStompunkter, skapaVagar, skapaSol, skapaFasadsol, skapaLagerPdf, skapaBlad, skrivBildguide, skapaProjektfilen, skapaSamladDxf, skapaSamladIfc, forberedZip, noteraHamtminne, visaKlart];
 
   // Avbryt (0.16.8): stoppar hämtningarna direkt och körningen före nästa steg
   let skapaStopp = null;
@@ -5598,7 +5649,7 @@
       satFasadsol3d(null);
       const fran3d = new Set(ut.volymer.map(v => v.id));
       state.volymer = ut.volymer.map(v => Object.assign({}, v)).concat(utanfor3d.filter(v => !fran3d.has(v.id)));
-      if (state.senaste) { state.senaste.volymer = state.volymer.filter(v => v.golv === v.golv && v.golv != null).map(v => Object.assign({}, v)); planeraResultatSpara(); }
+      if (state.senaste) { state.senaste.volymer = state.volymer.filter(v => v.golv === v.golv && v.golv != null && !utanforUtsnittet(v.fotavtryck, state.utsnitt)).map(v => Object.assign({}, v)); planeraResultatSpara(); }
       sparaVolymer(); ritaVolymer();
     }
     $('vy3d-modellera').setAttribute('aria-pressed', String(ut.redigera));

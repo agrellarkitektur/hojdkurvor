@@ -1,9 +1,23 @@
 # Överlämning
 
 Läget när en session slutar, så att nästa kan ta vid. Skrivs om vid varje
-överlämning; historiken finns i git. Senast: 1 december 2026, 0.17.3.
+överlämning; historiken finns i git. Senast: 1 december 2026, 0.17.4.
 
 ## Läget
+
+- **0.17.4** 1 december (grenen `v0.17.4`): **rättelser efter ägarens test samma dag** av 0.17.2 och 0.17.3 (GM, GP,
+  GQ och GU godkända; GN, GO, GV, GW, GX och sex övriga synpunkter). Ägaren bad om att köra 0.17.4 och publicera.
+  Byggt: 3D-vyns trädmodeller i IFC:n (GV), träden som block i sektionernas DXF (GW), punkten och plushöjden på
+  soldiagrammet (GX), konturerna och skärningslinjerna i sol på fasaderna (GN), ersatta hus och skalen på
+  analysernas kartor (GO), två mått till gräns från ett hörn, inget utanför utsnittet i filerna, skissen som IFC och en
+  samlad IFC, texten om att träden är ungefärliga. **Till 0.17.5** (för stora för en rättelse): flytta numeriskt i 3D
+  med smartmenyn (HF) och samma palett och kroppar i planvyn som i 3D-vyn (HG). ED steg 2 blir ett eget
+  Archicad-tillägg som ägaren låter en annan session planera. Testpunkter GÅ, GÄ, GÖ, HA, HB (Måste) och HC–HE (Bra).
+  Se *0.17.4* nedan. Körda: alla 26 enhetstester (utökade `ifc`, `sektionsvy`, `kropp`, `situationsplan`),
+  `export_0173_test.py` (utökat för 0.17.4) och gränssnittstesterna i listan under *0.17.4*, i temat ritning. IFC-filerna
+  (träd, skiss, samlad) är validerade och lästa med IfcOpenShell, sektionens DXF med ezdxf, fasadsolbladet och
+  soldiagrammet renderade och granskade. **Inte provat**: Archicad och Revit (trädmodellerna, skissens IFC),
+  AutoCAD (blocken i sektionen), iPhone.
 
 - **Planen 1 december** (bara dokumentation): ägaren svarade på frågorna som var besked och inte test. Nästa
   versioner: 0.17.4 (rättelser vid behov), 0.17.5 (resten av Skissa i 3D), 0.17.6 (HMK), 0.17.7 (biblioteket), sedan
@@ -489,6 +503,45 @@ Läget när en session slutar, så att nästa kan ta vid. Skrivs om vid varje
   generellt bra ut.
 - **0.8.1** godkänd på Windows 27 oktober. iPhone (två fingrar i 3D) är
   fortfarande inte testad.
+
+## 0.17.4
+
+- **Trädmodellerna i IFC (GV)**: `Ifc.trad` skriver `Trad3D.modell(typ, 'detaljerad')` per träd, skalad (kronan i
+  plan, höjden i z) och vriden med `Trad3D.variation` som i 3D-vyn och `fasadsolblad.js`: 3D-vyns (x, y, z) blir
+  IFC:s (x·cos + z·sin, x·sin − z·cos, y). Trianglarna delas efter färgen i stam, björkstam och krona
+  (`IfcTriangulatedFaceSet`, 'Tessellation', en stil per del). Cirka 11 kB per träd. `opt.modeller = false` ger den
+  enkla formen (cylinder och facetterad krona) som förut.
+- **IFC-skrivaren** är delad i `nyFil`, `slutfor` och en skrivare per del (`delByggnader`, `delTrad`, `delSkiss`) som
+  lägger till i en fil. `Ifc.skiss(volymer, opt)`: en `IfcBuildingElementProxy` per kropp ur `Volym3D.harledd` (med
+  `utdragen`), placerad i fotavtryckets mitt vid golvet, egenskaperna `Hojdkurvor_Skiss` (Status, Golv, Hojd,
+  Topphojd, Takform, Vaningar, Ersatter_hus); rivs är inte med. `Ifc.modell({ byggnader, volymer, trad }, opt)`: allt
+  i en fil med samma GlobalId som i de separata filerna. I `app.js`: `ifcInst(kor)`, IFC:n i `skapaSkissfiler` och
+  steget `skapaSamladIfc` efter `skapaSamladDxf` (bara när minst två delar finns).
+- **Sektionens träd som block (GW)**: `Sektionsvy.rita` ger `tradlage` (d, z, krona, höjd, form, snitt, djup) för
+  varje träd som syns. `Analys.dxfSektioner` sätter in blocken `TRAD_VY_LOV/TALL/GRAN` (`sektionBlock`, ur
+  `Tradsymbol.vy`, 1 × 1 m) med skalan krona × höjd (`Dxf` insert har fått `sy`, kod 42) och attributen HOJD, KRONA,
+  DJUP. De synliga linjerna ligger på `SEKTION_TRAD_SYNLIGT`, avslaget med negativ färg. PDF:en är oförändrad.
+- **Soldiagrammet (GX)**: `Sol.koordText(lat, lon)` (sex decimaler, punkt). `opt.punkt = { lat, lon, plus, text }`
+  från `skapaSol` (horisontpunkten, z0 och ögonhöjden; för fler höjder plushöjden). Platsen på en egen rad, punkten och
+  höjden under.
+- **Konturerna på fasadsolbladet (GN)**: konturstrecken får djupet `min(kanten, biten, hornDjup)` − 0,01, där
+  `hornDjup` är den närmaste biten i varje hörn, så att ingen bit intill ritas över halva strecket. Kanter som
+  `Volym3D.synligaKanter` stryker (inne i en annan kropp eller mitt på en plan yta) ritas inte.
+  `Volym3D.skarningar` ger linjerna där kroppar möts; de ritas i bitar om en meter med djupet − 0,8.
+- **Kartorna (GO)**: `Kropp.kartytor(volymer)` = { befintliga, skiss } som ringar per enhet (`skal`); befintliga är
+  status befintlig och omgivningen. Används i `Platsanalysblad.ritaVolymer`, `Utskrift` (kartan i skala och
+  skuggstudien), med reserv utan Kropp i enhetstesterna.
+- **Två gränsmått från ett hörn**: nycklarna `gh|<hörn>` och `gh|<hörn>|2`. `gransVinkelratt(c, gpts, mot, undan)`
+  hoppar utan vald sträcka över riktningar inom 30° från måtten som redan går från hörnet (`undan` räknas i `matt`).
+  Smartmenyn i `planvy.js` (`menyFor`, hörn) visar ta bort per eget mått och *Mått till en annan tomtgräns härifrån*.
+- **Utanför utsnittet**: `utanforUtsnittet(fot, r, 10)` i `app.js`; `stallVolymerPaMarken` och den levande
+  uppdateringen av `senaste.volymer` hoppar över kroppar helt utanför, och trädsteget filtrerar `tillampaTrad` med
+  `iUtsnitt`. Varningar i statusen.
+- **Texterna**: `Situationsplan` `TRAD_NOT` i upplysningen när det finns träd (också i `rutor`, samma `rama`),
+  teckenförklaringen *Träd (laserdata, ungefärliga)*; Utskrift *Träd ur laserdata (ungefärliga)*; sektionsbladets not.
+- Gränssnittstester körda för 0.17.4: `export_0173_test.py` och `situationsplan_test.py`, `fasadsol_test.py`,
+  `planvy_test.py`, `smartmeny_test.py`, `rattelser_0172_test.py`, `planverktyg_test.py`, `projekt_test.py`,
+  `resultat_test.py`, `skissa3d_test.py`, `rattelser_0168_test.py`, `ui_test.py` (resultatet under *Läget*).
 
 ## 0.17.3
 
@@ -1604,8 +1657,8 @@ november). Besluten 1 december står under *Besked 1 december 2026* i `docs/SYNP
 | 0.17.1 | Rättelser efter testet av 0.17.0 (byggd 30 november; testas som GB–GL) |
 | 0.17.2 | Rättelser efter testet av 0.17.1 (byggd 1 december; testas som GM–GR) |
 | 0.17.3 | Träd och sektioner i exporterna (DZ, EA, ED steg 1, EC) och soldiagram på höjd (DY) (byggd 1 december; testas som GU–GZ) |
-| 0.17.4 | Rättelser efter ägarens test av 0.17.2–0.17.3, om det behövs |
-| 0.17.5 | Resten av Skissa i 3D: mur och polygon, pelare/stolpe, Vrid i tre klick, snäpp mot laserdatan, planvyn för de nya kropparna, gavelspetsar, höjd för hus utan laserhöjd, texten om att skissandet hålls enkelt |
+| 0.17.4 | Rättelser efter ägarens test av 0.17.2–0.17.3 (byggd 1 december; testas som GÅ–HE) |
+| 0.17.5 | Resten av Skissa i 3D: smartmenyn och flytta numeriskt i 3D (HF), samma palett och kroppar i planvyn (HG), mur och polygon, pelare/stolpe, Vrid i tre klick, snäpp mot laserdatan, planvyn för de nya kropparna, gavelspetsar, höjd för hus utan laserhöjd, texten om att skissandet hålls enkelt |
 | 0.17.6 | Redovisning enligt HMK – Kartografi 2025 (FS), fältet anteckning, ortofoto i platsanalysbladet, IfcMapConversion |
 | 0.17.7 | Omgivningen etapp 3, biblioteket (CÅ, CT–CV); beror på svaret från Lantmäteriet (BÅ, CF) |
 | 0.18.0 | Arbetsgången (CD, CC, BK; Skapa delas i Hämta underlag och Skapa analys) och ikonbaserat gränssnitt (BL) |
@@ -1615,12 +1668,14 @@ november). Besluten 1 december står under *Besked 1 december 2026* i `docs/SYNP
 | 0.22.0 → | Geologi (etapp 0–4), bilagor (AM, AN, DS) och resten; nya analyser omgång 2 |
 | ej bestämd | Omgivningen etapp 4 (CÄ, efter juristgranskning); sol på fasaderna: pagoda, STRÅNG, reflexer, krökta ytor, parametrar per träd, åtgärder (CW–CY, GS, FQ, FR; inte prioriterat) |
 
-1. För in ägarens testresultat. Ägaren testar ikapp före nästa bygge (beslut 1 december). Testpunkterna står under två
-   rubriker i `docs/SYNPUNKTER.md`: *Måste testas före nästa version* (GM–GQ för 0.17.2 och GU–GX för 0.17.3) och
-   *Bra att testa vid tillfälle* (resten). De gamla från 0.14.3–0.16.1 är strukna utom CH och DC. Rättelser blir
-   0.17.4. Nya testpunkter sorteras när de skrivs: det som kan ge fel underlag eller som nästa version bygger på är
-   *Måste*, bekvämlighet, utseende och mobilen är *Bra*.
-2. Sedan 0.17.5, resten av Skissa i 3D, i ordningen mur och polygon (med pelare/stolpe som egen objektstyp), Vrid i
+1. För in ägarens testresultat av 0.17.4 (GÅ, GÄ, GÖ, HA, HB under *Måste testas före nästa version* i
+   `docs/SYNPUNKTER.md`; HC–HE och de äldre under *Bra att testa vid tillfälle*). Rättelser tas först i 0.17.5, eller
+   som en egen version med planen ett steg framåt (fråga ägaren). Nya testpunkter sorteras när de skrivs: det som kan ge fel underlag eller som nästa version bygger
+   på är *Måste*, bekvämlighet, utseende och mobilen är *Bra*.
+2. Sedan 0.17.5, resten av Skissa i 3D. Ägaren 1 december: funktionerna och utseendet ska vara gemensamma i 2D och
+   3D, så börja med smartmenyn i 3D-vyn (klick på hörn eller sida, Flytta härifrån och Rotera med inskrivet mått, HF)
+   och planvyns palett som 3D-vyns med sfär och cylinder (HG). Bygg en gemensam smartmeny och palett, inte två. Sedan
+   mur och polygon (med pelare/stolpe som egen objektstyp), Vrid i
    tre klick, snäpp mot laserdatan, planvyn för de nya kropparna. Geometrin finns i `Kroppgeo`, prototypens
    `startaRita`, `ritKlick`, `klarRita` och `parallellKant`. Planvyn låter de nya kropparna vara (`Kropp.satHorn` m.fl.
    gör inget med `nyForm`) tills det steget är gjort. Lägg till texten om att skissandet medvetet hålls enkelt.
@@ -1690,6 +1745,13 @@ har det skripten använder: `GetDriverByName('MEM').Create`, `Open`, `Translate`
 gjordes 19 november; ersättaren ligger inte i repot. Ett helt varv av `ui_test.py` tar
 12–15 minuter med swiftshader. Testservern svarar sedan 0.13.4 som Naturvårdsverkets tjänster
 och ger 502 på varannan Overpass-fråga, så två 502 i konsolfelen är väntade.
+
+**apt-get hänger** i testmiljön 1 december (paketförråden nås med vanlig http, som proxyn inte släpper igenom). Då
+fungerar `pip` (python3.12: `numpy<2`, `scipy<1.15`, copclib, rasterio, ezdxf, ifcopenshell; python3: pyproj,
+playwright, pillow och `python3 -m playwright install chromium` utan `--with-deps`) och GDAL-ersättaren i
+`test/gdal_ersattare/`: `PYTHONPATH=test/gdal_ersattare python3.12 test/data/make_dtm.py test/data` och samma för
+`make_orto.py` (`make_landskap.py` behöver ingen GDAL). Ta inte med ersättaren på `PYTHONPATH` när riktig GDAL finns.
+pdftoppm och pdftotext fanns redan.
 
 GDAL saknas från början. Kör `apt-get update` först, annars hittas inte
 paketen: `apt-get install gdal-bin python3-gdal poppler-utils`, och
