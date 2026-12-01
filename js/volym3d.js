@@ -755,9 +755,11 @@
   const vaningar = v => (v.vaningar > 0 ? Math.round(v.vaningar) : Math.max(1, Math.round((+v.takfot || 3) / 3)));
   /** Konturerna i en mesh ur harledd (Kroppgeo.kanter): veck, kanter och silhuetten för krökta ytor. */
   const kanter = (mesh, opt) => KG().kanter(mesh, opt);
+  /** Silhuetten för de krökta ytorna, sedd från ögat (Kroppgeo.silhuett). */
+  const silhuett = (mesh, oga) => KG().silhuett(mesh, oga);
 
   return {
-    BASFORMER, nyKropp, tillNyStil, takFor, lutningFor, satLutning, satTak, vaningar, kanter,
+    BASFORMER, nyKropp, tillNyStil, takFor, lutningFor, satLutning, satTak, vaningar, kanter, silhuett,
     nyStil, nyForm, gammaltTak, harledd, behallForm,
     utdragen, nockAxel, harTakfall,
     TYPER, ny, franVolym, uppdatera, fotavtryck, mitt, plan, hojdVid, takytor, inutiVolym, topp,

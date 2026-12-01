@@ -947,7 +947,8 @@
     const far = lista.map((v, i) => i);
     const rot = i => { while (far[i] !== i) { far[i] = far[far[i]]; i = far[i]; } return i; };
     for (let i = 0; i < lista.length; i++) for (let j = i + 1; j < lista.length; j++) {
-      if (status(lista[i]) !== status(lista[j]) || rot(i) === rot(j)) continue;
+      // omgivningen slås inte ihop med byggnaderna i projektet (0.17.2)
+      if (status(lista[i]) !== status(lista[j]) || omgivning(lista[i]) !== omgivning(lista[j]) || rot(i) === rot(j)) continue;
       if (horIhop(lista[i].fotavtryck, lista[j].fotavtryck)) far[rot(j)] = rot(i);
     }
     const grupper = new Map();

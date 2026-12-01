@@ -212,6 +212,15 @@ sidan kvar, vägghöjden inskriven med siffror och Enter), innergård och BTA, S
 testhuset (en kropp i omgivningen som inte räknas i BYA), och att 3D-vyn från planvyn går tillbaka dit; dessutom
 att en ny entré får samma form som den förra (FH). Kör i alla tre teman.
 
+```
+python3 test/rattelser_0172_test.py test/ut ritning
+```
+
+`rattelser_0172_test.py` (0.17.2) prövar rättelserna efter testet av 0.17.1: en sfär i Skissa har en silhuett som
+räknas om när vyn snurrar (GC), 3D-vyn öppnas igen utan Skissas blå ram, planvyn med sfären (bara mitten numrerad,
+inga hörngrepp, GF), två kroppar med olika golv (kryssrutan *Hel*, samma texter med och utan markering, GG) och en
+kropp i omgivningen ritad som ett befintligt hus (GE).
+
 `rattelser_test.py` (0.16.3) prövar rättelserna efter granskningen 26 november: panelen är inert
 och ramen saknar handtag under Skapa, och ett ändrat hörn låser inte upp Skapa (C1, C2); Tab når inte
 sidan bakom en öppen planvy (D6); två klick på Visa i 3D ger en vy (C17); en skiss från cad-apa

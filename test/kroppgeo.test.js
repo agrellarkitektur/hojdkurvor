@@ -247,4 +247,15 @@ prov('0.17.1: konturerna, valm som tak, skärmtak och sfären kvar som sfär', (
   assert(lagstaVagg > 10 + t.takfot - 0.3, 'skivan under taket, inte väggar');
 });
 
+prov('0.17.2 (GC): sfärens silhuett mot luften efter ögats läge', () => {
+  const s = K.harledd(kropp({ typ: 'sfar', b: 10 }, { takfot: 10 }));
+  const mitt = [0, 1, 2].map(j => { let t = 0, n = 0; for (let i = j; i < s.mesh.pos.length; i += 3) { t += s.mesh.pos[i]; n++; } return t / n; });
+  const fran = oga => K.silhuett(s.mesh, oga);
+  const ostan = fran([mitt[0] + 1e5, mitt[1], mitt[2]]), ovan = fran([mitt[0], mitt[1], mitt[2] + 1e5]);
+  assert(ostan.length > 16 && ovan.length > 16, `silhuetten: ${ostan.length}, ${ovan.length}`);
+  // sedd österifrån ligger silhuetten nära planet x = mitten, ovanifrån nära ekvatorn
+  assert(ostan.every(([a, b]) => Math.abs((a[0] + b[0]) / 2 - mitt[0]) < 1.2), 'österifrån');
+  assert(ovan.every(([a, b]) => Math.abs((a[2] + b[2]) / 2 - mitt[2]) < 1.2), 'ovanifrån');
+});
+
 console.log(`${antal} prov gick igenom`);

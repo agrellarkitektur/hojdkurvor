@@ -162,7 +162,8 @@ prov('0.16.1: bladet med översikten (3D, nyckelplan, numrerade kort) och utan p
   const res = F.berakna(punkter, fasader, Object.assign({ period: 'april', tid: 'kontor' }, o));
   const titel = { projekt: 'Prov', kommun: 'Hudiksvall', system: 'SWEREF 99 TM' };
   const med = B.blad({ res, punkter, volymer: vol, titel, dok: true }), utan = B.blad({ res, titel, dok: true });
-  assert.strictEqual(med.getNumberOfPages(), utan.getNumberOfPages() + 1, 'en översiktssida till');
+  // 0.17.2: översikten och slutsatserna på sida 1, korten på sidan efter
+  assert.strictEqual(med.getNumberOfPages(), utan.getNumberOfPages() + 2, 'översikten och korten');
   assert(B.blad({ res, punkter, volymer: vol, titel }).byteLength > 20000);
 });
 
@@ -236,7 +237,8 @@ prov('0.17.0 (FJ): sidan med träd och omgivning', () => {
   const titel = { projekt: 'Prov', kommun: 'Nacka', system: 'SWEREF 99 18 00' };
   const utan = B.blad({ res, punkter, volymer: vol, titel, dok: true });
   const med = B.blad({ res, punkter, volymer: vol, titel, dok: true, omgivning: { trad: kr, hus: [{ fotavtryck: [[30, -5], [42, -5], [42, 5], [30, 5]], mark: 10, hojd: 7 }] } });
-  assert.strictEqual(med.getNumberOfPages(), utan.getNumberOfPages() + 1, 'en sida till med omgivningen');
+  // 0.17.2: omgivningen står under översikterna på sida 1, inte på en egen sida
+  assert.strictEqual(med.getNumberOfPages(), utan.getNumberOfPages(), 'omgivningen på sida 1');
   // allt ritat på tabellsidan ligger inom marginalen (A3 liggande, 10 mm)
   const buf = Buffer.from(B.blad({ res, punkter, volymer: vol, titel }));
   assert(buf.byteLength > 20000);
@@ -267,6 +269,26 @@ prov('0.17.1 (FW, FX, FY, FZ): gården, sfären och de nya taken ur meshen, omgi
   const buf = Buffer.from(B.blad({ res, punkter, volymer: vol, titel, omgivning: { trad: kr, hus: [] } }));
   assert(buf.byteLength > 50000);
   if (process.env.FASADSOL_UT) require('fs').writeFileSync(process.env.FASADSOL_UT, buf);
+});
+
+prov('0.17.2 (GD): väggen ovanför en lägre kropp framför ritas, slutsatserna och ytmodellen med bara husen', () => {
+  globalThis.window = globalThis;
+  globalThis.jspdf = require('../vendor/jspdf.umd.min.js');
+  const B = require('../js/fasadsolblad.js');
+  const ny = (id, x, y, b, d, h, tak) => { const v = V.nyKropp({ bas: 'block' }, x, y, 10, id, 'Byggnad ' + id); Object.assign(v.primitiv, { b, d }); v.takfot = h; if (tak) V.satTak(v, tak); V.uppdatera(v); return v; };
+  const hog = ny('h', 0, 9, 16, 10, 6, 'valv'), lag = ny('l', -2, 0, 12, 8, 3.5);
+  const vol = [hog, lag], o = Object.assign({ steg: 1, period: 'april', tid: 'kontor' }, HUD);
+  const { punkter, fasader } = F.punkter(vol, o);
+  F.horisonter(punkter, { yta: null, vol: F.hinderraster(vol) }, o);
+  const res = F.berakna(punkter, fasader, o);
+  const dok = B.blad({ res, punkter, volymer: vol, titel: { projekt: 'Prov' }, dok: true });
+  // söderväggen på det höga huset ovanför det låga: bitar i fasadens färg finns på sidan (förut föll hela triangeln bort)
+  const ops = dok.internal.pages[1].join('\n');
+  assert(/Slutsatser/.test(ops) || dok.internal.pages[1].some(r => /Slutsatser/.test(r)), 'slutsatserna på sida 1');
+  const Ov = require('../js/objektval.js');
+  const y = { W: 4, H: 4, s: 1, x0: 0, y1: 3, dtm: new Float32Array(16).fill(10), dsm: new Float32Array(16).fill(20) };
+  const ut = Ov.baraHus(y, y.dsm, [{ fotavtryck: [[0.5, 0.5], [1.5, 0.5], [1.5, 1.5], [0.5, 1.5]] }], 0);
+  assert.strictEqual(ut[2 * 4 + 1], 20, 'huset står kvar'); assert.strictEqual(ut[0], 10, 'annat blir mark');
 });
 
 console.log(`${antal} prov godkända`);

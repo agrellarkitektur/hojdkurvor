@@ -764,6 +764,8 @@ body.vy3d-oppen { overflow: hidden; }
 .pv-befintlig { fill: var(--pv-papper); stroke-width: 1.2; }
 .pv-rivs { fill: none; stroke-width: 1.2; stroke-dasharray: 6 4; }
 .pv-vald { stroke: var(--pv-vald); }
+.pv-omghus { stroke: var(--pv-gra); stroke-width: 1; }
+.pv-omghus.pv-vald { stroke: var(--pv-vald); stroke-width: 2; }
 /* den markerade byggnaden visar sina kroppar var för sig (0.16.0); fyllningen släpper igenom konturerna */
 .pv-oppen { fill-opacity: .55; }
 .pv-oppen:not(.pv-vald) { stroke-dasharray: 8 3; }

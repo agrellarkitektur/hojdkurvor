@@ -110,7 +110,7 @@
     // omgivningen måttsätts inte (0.17.0, CS)
     volymer = (volymer || []).filter(v => !K().omgivning(v));
     const Kr = K(), visa = Object.assign({ grans: true, ytter: true, relativa: true }, opt.visa || {});
-    const enh = opt.enheter || enheter(volymer, opt);
+    const enh = (opt.enheter || enheter(volymer, opt)).filter(e => !e.volymer.every(v => K().omgivning(v)));
     const per = new Map((volymer || []).map(v => [v.id, v]));
     const annot = (e, nyckel) => { const v = per.get(e.agare), a = v && v.matt && v.matt[`${e.id}|${nyckel}`]; return a || {}; };
     const egna = (e, prefix) => egnaFor(volymer, e, prefix);
@@ -120,9 +120,10 @@
     const gpts = (granser || []).map(g => g.pts || g);
     if (granser && granser.length) pseudo.forEach(p => {
       if (p.e.status !== 'ny' && p.e.status !== 'tillbyggnad') return;
-      let m = Kr.gransmatt(p.fotavtryck, granser);
-      // en rund byggnad: bara det kortaste avståndet till gränsen (0.17.1), inte ett mått per hörn i polygonen
-      if (p.e.kroppar.length === 1 && rundKropp(per.get(p.e.kroppar[0])) && m.length > 1) m = [m.slice().sort((a, b) => a.d - b.d)[0]];
+      // en rund byggnad (0.17.2, GF): från mitten vinkelrätt mot de två närmaste gränserna (åt olika håll), inte från
+      // polygonens hörn
+      const rund = p.e.kroppar.length === 1 ? rundKropp(per.get(p.e.kroppar[0])) : null;
+      let m = rund ? radiellaGransmatt(rund.c, gpts) : Kr.gransmatt(p.fotavtryck, granser);
       gm.set(p.id, m);
       if (!visa.grans) return;
       m.forEach((x, k) => {
@@ -251,6 +252,24 @@
    * Ett vinkelrätt mått från hörnet c till närmaste gränssträcka (eller till sträckan mot = [gräns, sträcka]).
    * Ger { till, d, mot } eller null.
    */
+  /**
+   * Gränsmåtten för en rund byggnad (0.17.2): från mitten c vinkelrätt mot den närmaste gränssträckan och mot den
+   * närmaste som går i en annan riktning (mer än 30°, inte rakt motsatt). Ger [{ fran, till, d }] som Kropp.gransmatt.
+   */
+  function radiellaGransmatt(c, gpts) {
+    const kand = [];
+    gpts.forEach(g => { for (let si = 0; si + 1 < g.length; si++) {
+      const s0 = g[si], s1 = g[si + 1], e = sub(s1, s0), l2 = dot(e, e), t = l2 ? dot(sub(c, s0), e) / l2 : -1;
+      if (t < 0 || t > 1) continue;
+      const f = add(s0, mul(e, t)), d = len(sub(f, c));
+      if (d > 0.05 && d < 150) kand.push({ fran: c, till: f, d, u: norm(sub(f, c)) });
+    } });
+    kand.sort((a, b) => a.d - b.d);
+    const ut = kand.slice(0, 1);
+    const andra = kand.find(k => ut.length && Math.abs(dot(k.u, ut[0].u)) < Math.cos(30 * RAD));
+    if (andra) ut.push(andra);
+    return ut.map(({ fran, till, d }) => ({ fran, till, d }));
+  }
   function gransVinkelratt(c, gpts, mot) {
     let bast = null;
     const prova = (gi, si) => {
@@ -390,11 +409,12 @@
   /** Etiketterna för en enhet: [{ p, vinkel (rad, läsbar), rader: [{ text, fet, h (mm) }], bredd (m, sidans längd), djup (m) }]. */
   function etiketter(e, volymer) {
     const Kr = K();
+    const lasVinkel = sd => { let a = Math.atan2(sd.u[1], sd.u[0]); while (a > Math.PI / 2 + 1e-9) a -= Math.PI; while (a <= -Math.PI / 2 + 1e-9) a += Math.PI; return a; };
     const plats = (fot, p) => {
-      const sd = Kr.sidor(fot).sort((a, b) => b.l - a.l)[0];
-      let a = sd ? Math.atan2(sd.u[1], sd.u[0]) : 0;
-      while (a > Math.PI / 2 + 1e-9) a -= Math.PI;
-      while (a <= -Math.PI / 2 + 1e-9) a += Math.PI;
+      // den längsta sidan; är flera nästan lika långa (en kvadrat) den som ligger närmast vågrätt (0.17.2, GG)
+      const alla = Kr.sidor(fot).sort((a, b) => b.l - a.l), lmax = alla.length ? alla[0].l : 0;
+      const sd = alla.filter(x => x.l >= lmax * 0.98).sort((x, y) => Math.abs(lasVinkel(x)) - Math.abs(lasVinkel(y)))[0];
+      const a = sd ? lasVinkel(sd) : 0;
       const nn = sd ? perp(sd.u) : [0, 1];
       const djup = Math.max(...fot.map(q => Math.abs(dot(sub(q, fot[0]), nn))));
       return { p, vinkel: a, bredd: sd ? sd.l : 0, djup };
@@ -411,12 +431,15 @@
     const lika = golv.length === e.volymer.length && golv.every(x => Math.abs(x - golv[0]) < 0.005);
     const stor = e.volymer.slice().sort((a, b) => (b.huvudbyggnad - a.huvudbyggnad) || (Math.abs(Kr.area(b.fotavtryck)) - Math.abs(Kr.area(a.fotavtryck))));
     if (e.volymer.length === 1 || lika) {
-      const v = stor[0], f = Kr.moturs(v.fotavtryck);
-      return [Object.assign(plats(f, tyngd(f)), { rader: [{ text: (v.namn || '').toUpperCase(), fet: true, h: NAMN }, { text: Kr.fgText(v, volymer), fet: false, h: LITEN }, areaRad] })];
+      // flera kroppar (0.17.2, GG): texten efter hela byggnadens skal och mitt i det, inte efter den största kroppen
+      const v = stor[0], f = e.volymer.length > 1 && e.yttre ? Kr.moturs(e.yttre) : Kr.moturs(v.fotavtryck), pl = plats(f, tyngd(f));
+      if (e.volymer.length > 1) { const fri = friDel(f, (e.ringar || []).filter(r => Kr.area(r) < 0), pl.vinkel); if (fri) Object.assign(pl, fri); }
+      return [Object.assign(pl, { rader: [{ text: (v.namn || '').toUpperCase(), fet: true, h: NAMN }, { text: Kr.fgText(v, volymer), fet: false, h: LITEN }, areaRad] })];
     }
     // olika golv i samma byggnad: FG per kropp, i den del av kroppen som inte täcks av de andra; namnet och arean i den största
     return stor.map((v, i) => {
-      const f = Kr.moturs(v.fotavtryck), andra = e.volymer.filter(x => x !== v).map(x => Kr.moturs(x.fotavtryck));
+      // den kropp som är hel i planen (nivaHel) får hela sitt fotavtryck för texten, de andra det som blir kvar
+      const f = Kr.moturs(v.fotavtryck), andra = v.nivaHel ? [] : e.volymer.filter(x => x !== v).map(x => Kr.moturs(x.fotavtryck));
       const pl = plats(f, tyngd(f)), fri = friDel(f, andra, pl.vinkel);
       if (fri) Object.assign(pl, fri);
       const fg = { text: Kr.fgText(v, volymer), fet: false, h: LITEN };
@@ -692,6 +715,12 @@
       if (Math.abs(vol[i].golv - vol[j].golv) < 0.005) continue;
       // en kropp som står ovanpå en annan är ingen annan golvnivå i plan
       if (vol[i].golv >= vol[j].golv + vol[j].takfot - 0.05 || vol[j].golv >= vol[i].golv + vol[i].takfot - 0.05) continue;
+      // en kropp som är vald som hel (0.17.2, GG, nivaHel): dess sidor inne i den andra är gränsen
+      const hel = vol[i].nivaHel && !vol[j].nivaHel ? vol[i] : vol[j].nivaHel && !vol[i].nivaHel ? vol[j] : null;
+      if (hel) {
+        const andra = hel === vol[i] ? vol[j] : vol[i], l = inne(Kr.moturs(hel.fotavtryck), Kr.moturs(andra.fotavtryck));
+        if (l.length) { ut.push(...l); continue; }
+      }
       const [A, B] = Math.abs(Kr.area(vol[i].fotavtryck)) <= Math.abs(Kr.area(vol[j].fotavtryck)) ? [vol[i], vol[j]] : [vol[j], vol[i]];
       const f = Kr.moturs(A.fotavtryck), g = Kr.moturs(B.fotavtryck);
       // den större kroppens sidor inne i den mindre (där den mindre skjuter ut), annars den mindres i den större
@@ -720,7 +749,9 @@
    * från det nordvästligaste hörnet. enh = enheter(…) eller volymerna. Ger [{ nr, p, ut (riktning från mitten) }].
    */
   function numreradeHorn(enh, volymer) {
-    if (enh.length && enh[0].fotavtryck) { volymer = volymer || enh; enh = enheter(enh); }
+    // omgivningen (Ersätt) är inga byggnader i projektet och får inga nummer (0.17.2)
+    if (enh.length && enh[0].fotavtryck) { volymer = volymer || enh; enh = enheter(enh.filter(v => !K().omgivning(v))); }
+    else enh = enh.filter(e => !e.volymer.every(v => K().omgivning(v)));
     volymer = volymer || enh.flatMap(e => e.volymer);
     const ut = [], per = new Map(volymer.map(v => [v.id, v]));
     // grupperade per byggnad med en beskrivning (0.16.4, DJ): nya, tillbyggnader och sist befintliga
@@ -728,6 +759,14 @@
       const c = tyngd(e.yttre), namn = e.volymer.map(v => v.namn).filter(Boolean).sort()[0];
       const grupp = K().beskrivning(e.volymer, volymer) + (namn ? ` (${namn})` : '');
       const v = per.get(e.agare);
+      // en rund byggnad (cylinder utan hörn, sfär): bara mitten, inte polygonens hörn (0.17.2, GF)
+      const rund = e.kroppar.length === 1 ? rundKropp(v) : null;
+      if (rund) {
+        const nyckel = 'nr|mitt', a = v && v.matt && v.matt[`${e.id}|${nyckel}`];
+        const d = a && Array.isArray(a.d) && a.d.length === 2 && a.d.every(x => typeof x === 'number' && isFinite(x)) ? a.d : null;
+        ut.push({ nr: ut.length + 1, p: rund.c, ut: [Math.SQRT1_2, -Math.SQRT1_2], grupp: grupp + ', mitten', agare: e.agare, enhet: e.id, nyckel, d, mitt: true });
+        continue;
+      }
       e.ringar.forEach((r, ri) => hornOrdning(r).forEach((q, k) => {
         // numret kan dras till en annan plats (0.16.6, BQ): nr|<ring>.<hörn> = { d: [dx, dy] }
         const nyckel = `nr|${ri}.${k}`, a = v && v.matt && v.matt[`${e.id}|${nyckel}`];

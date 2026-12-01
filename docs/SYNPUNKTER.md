@@ -7,7 +7,7 @@ går att hänvisa till. Nya punkter får nästa lediga nummer och läggs i
 den version där de ska byggas. En punkt som är klar stryks och nämns i
 CHANGELOG.md; numret används inte igen.
 
-Senast använda nummer: **GL**.
+Senast använda nummer: **GT**.
 
 ## Inkorg
 
@@ -20,23 +20,25 @@ Det som kan ge fel underlag eller filer, och det som nästa version bygger vidar
 bekvämlighet och kan vänta tills tjänsten har använts mer; det står under *Bra att testa vid tillfälle*. En punkt
 kan flyttas mellan rubrikerna när det visar sig att den behövs (eller inte).
 
-### 0.17.1
+### 0.17.2
 
-Svaren på testet 30 november av 0.17.0 (FT–FÖ och ägarens övriga synpunkter). Synpunkterna står ordagrant under
+Svaren på testet 1 december av 0.17.1 (GB–GH och ägarens övriga synpunkter). Synpunkterna står ordagrant under
 *Inarbetat ur inkorgen*. WebKit saknas i testmiljön; allt är provat i Chromium.
 
-- **GB** Handtagen (efter FT): välj ett block i Skissa och snurra och panorera vyn. Följer pilarna och hörnen kroppen utan att darra? Sitter pilarna mitt på ytorna och pekar utåt, och försvinner de på sidor som vetter bort? Dra i ett hörn: flyttas kroppen och fäster hörnet mot ett annat hörn (Alt utan)?
-- **GC** Konturerna (efter FU): slå på Konturer och ge ett block valm (nytt tak i paletten), brutet tak och en låg lutning. Syns graterna och brytningen? Har sfären och en rund cylinder bara konturen mot luften, och är linjerna lika tjocka framför och bakom?
-- **GD** Sol på fasaderna (efter FW, FY, FZ): rita ett block med valm, ett med brutet tak och innergård, en sfär och en ersatt byggnad, och skapa med sol på fasaderna och träd. Ser byggnaderna i PDF:en ut som i 3D-vyn, utan renderingsfel? Har gården egna kort (*mot gården*)? Är sfären en sfär också i 3D-vyn efter Uppdatera? Syns träden som modeller, uttonade framför byggnaderna?
-- **GE** Omgivningen på bladet (efter FX): finns den ersatta byggnaden bara som grå omgivning på sidan med omgivningen, inte bland byggnaderna och korten?
-- **GF** Måtten: står yttermåtten med två decimaler (12,00) och FG med tre (+90,200) i planen, på PDF:en och i DXF:en? Rita en cylinder: får den radien (dra för att vrida, klicka för att ändra) och ett mått till tomtgränsen?
-- **GG** Golvnivåerna: rita två kroppar som ligger an i samma byggnad och ge dem olika FG. Får de en streckad gräns i planen, på PDF:en och i DXF:en? En kropp ovanpå en annan ska inte få någon.
-- **GH** Koordinatkryssen (efter FÖ): krockar något i hörnet uppe till vänster? Går strecken vid ramen under hela texten, och är kryssen utan text borta helt?
+- **GM** Konturerna (efter GC): slå på Konturer och rita en sfär och en rund cylinder i Skissa. Har de konturen mot luften runt hela formen, och följer den med när du snurrar vyn?
+- **GN** Sol på fasaderna (efter GD): rita ett högt hus och en lägre kropp an mot det (som valvhuset och flygeln 1 december) och skapa med sol på fasaderna och träd. Är väggen ovanför den lägre kroppen färgad, utan grå kil? Är sida 1 översikterna utan träd, med träd under och slutsatserna i rutan till höger, och börjar korten på sida 2? Får söderfasaderna mer sol nu när växtligheten i laserdatan inte räknas utan träd, och stämmer *Mest skugga av …* med det du ser?
+- **GO** Ersatta hus (efter GE): ersätt ett befintligt hus med Ersätt. Ritas det som ett befintligt hus i planvyn (grått, tunn linje, inga texter eller mått), och går det att markera?
+- **GP** Runda byggnader (efter GF): rita en sfär och en rund cylinder. Har de bara mitten i koordinatlistan, inga hörngrepp i planvyn, och två mått från mitten till tomtgränsen åt olika håll? Gäller det också PDF:en och DXF:en?
+- **GQ** Golvnivåerna och texten (efter GG): rita två kroppar i vinkel med olika golv. Markera den ena och kryssa i *Hel vid gränsen mot den andra golvnivån*: flyttas den streckade gränsen? Står byggnadens text mitt i den och läsbar, och går den att dra också när en kropp är markerad, utan att kropparnas egna texter ligger ovanpå?
 
 ## Bra att testa vid tillfälle
 
 Bekvämlighet, utseende, mobilen och sådant som inte ger fel underlag. Grupperat efter den version där
 testbehovet uppstod.
+
+### 0.17.2
+
+- **GR** Skissa, stäng 3D-vyn och öppna den igen. Öppnas den i Visa utan den blå ramen?
 
 ### 0.17.1
 
@@ -117,6 +119,9 @@ Rättelser efter testet 20 november av AJ–AÅ.
 - **BY** Ramen (efter AT): skapa några utsnitt efter varandra i samma fönster, med Punktmoln ikryssat. Går det fortfarande att dra i ramen? (Lassot ändrades igen i 0.14.4, se CB.)
 - **BZ** Lås och hämta inte igen (AY): välj *Lås området*. Försvinner handtagen och krysset, och flyttas området inte när du drar i kartan? Skapa, skissa en byggnad under 04 Skiss och välj *Uppdatera analyserna*: går det fort, och säger sammanfattningen att allt fanns? Ladda om sidan: är området fortfarande låst (underlaget i minnet är borta efter omladdning, så nästa Skapa hämtar igen)? Lås upp med samma knapp. Räcker det här, eller ska Skapa delas i Hämta underlag och Skapa analys på var sin flik som i AY?
 
+Klart vid testet 1 december av 0.17.1 (strukna, se CHANGELOG.md under 0.17.2): GB och GH godkända. GC, GD, GE, GF och
+GG ledde till ändringar (GM–GR). Sfären i sol på fasaderna blev ett önskemål (GS).
+
 Klart vid testet 30 november av 0.17.0 (strukna, se CHANGELOG.md under 0.17.1): FV godkänd. FT, FU, FW, FX, FY, FZ, FÄ
 och FÖ ledde till ändringar (GB–GH), och ägarens övriga synpunkter till GF, GG och GI–GL. FÅ och GA står kvar under
 *Bra att testa*.
@@ -161,6 +166,23 @@ bara det enklare flödet (markera, skicka till datorn, beställ), inte 3D-vyn.
 ## Inarbetat ur inkorgen
 
 Det som lämnades i inkorgen och byggdes direkt, så som det lämnades. Testas under *Att testa*.
+
+### 1 december 2026 → 0.17.2 (testet av 0.17.1)
+
+- **GB** ok *Struken.*
+- **GC** generellt ok. Men sfär har inga konturer mot luften bara marken, se bifogat *Silhuetten räknas efter kamerans läge (GM).*
+- **GD** Se bifogat. Fortfarande renderingsfel på sammanbyggda volymer. Taken är dock ok nu. Räknas varje facett som en egen fasad så att analysen hänger sig och därför redovisas inte sfärer i fasadsol? Har ringat in några fasader som vetter mot söder. Förstår inte varför inte alla är illoranga som nr 19 om det inte är för träden som syns i den andra bilden? Men jämför man diagrammen så ser träden ut att ha minimal påverkan. I de första översikterna borde inte träd räknas med alls? Döljer jag träden 3D-vyn och gör om analyserna får jag snarlika resultat för sidan utan träd så det kanske är nått annat som gör att de fasaderna blir mindre solutsatta ändå. *Den grå kilen: väggens triangel prövades mot den lägre kroppen vid sin mitt och föll bort helt; nu per bit. Sfären räknas inte för att metoden bara gäller lodräta väggar, inte för att den hänger sig (GS). Utan träd skuggade ändå växtligheten i laserdatan som inte är egna träd i listan; nu bara terrängen och husen, och slutsatserna på sida 1 säger vad som skuggar mest (GN).*
+- **GE** Ersatt byggnad saknas helt i fasadsolanalyserna vilket är bra. Jag tycker också att ersatta byggnader ska redovisas som befintliga byggnader och inte som skissad volym (den röda outlinen) i planvyer. *Så (GO).*
+- **GF** Ok, en cylinder ska dock redovisas utan hörnpunkter (som för sfären). Kanske ska måttsätta avståndet från mitten till två tomtgränser för radiella objekt? *Så (GP).*
+- **GG** Vore bra om man kunde välja vilken av volymerna som blir hel och vilken som blir "reducerad" om man inte kan rita linjen själv. Litteran blir tokig för den med "volym 2"-rubriken (se bifogat) *Hel vid gränsen i panelen; texten efter hela byggnaden (GQ).*
+- **GH** ok *Struken.*
+
+Övrigt:
+
+- Två länkade volymer får ett gemensamt littera som är omöjligt att flytta på och som ofta hamnar med fel vridning som det är. Försöker man markera det dyker de två delvolymernas litteran upp och även om man drar dem båda utanför volymerna så står det gemensamma kvar inne i med fel vridning, se två bifogade *Den gemensamma texten står kvar och går att dra (GQ).*
+- En sfär redovisas nu med radie men även med 64 hörnpunkter. Ta bort hörnpunkter för sfär/cirklar/cylinder. *Så (GP).*
+- Nu grupperas informationen i fasadsolanalysen lite konstigt om det är fler än 16 fasader. Då blir det först översiktssida med de 16 första fasaderna, sedan en översikt med träd på sida två och sen kommer resterande fasaderna på sida 3. Man kanske ska lägga trädöversikterna på första sidan under de vanliga översikterna och sen köra alla fasader på sida 2(+3 om de är många). Alternativt att man hittar nått annat diagram som förklarar analysen på ett bra sätt eller slutsatser eller liknande som man kan lägga istället för fasad-korten på första sidan. *Båda: trädöversikterna och slutsatserna på sida 1, korten från sida 2 (GN).*
+- Öppnar man 3D-vyn igen efter att ha skissat så öppnas den i visningsvyn (vilket är ok) men den har fortfarande den blå ramen runt rutan (inte rutnätet dock) *Rättat (GR).*
 
 ### 30 november 2026 → 0.17.1 (testet av 0.17.0)
 
@@ -339,7 +361,7 @@ Förslag, ägaren kan flytta punkterna. Punkterna står med full text under sin 
 
 Byggd 30 november: DR testas som FF.
 
-### 0.17.2 – träd och sektioner i exporterna, soldiagram på höjd (före 30 november: 0.17.1)
+### 0.17.3 – träd och sektioner i exporterna, soldiagram på höjd (före 1 december: 0.17.2, före 30 november: 0.17.1)
 
 - **DZ** Byta ut träd från ringar till andra symboler i exporterna direkt i Höjdkurvor-appen.
 - **EA** Exportera träd som block i DXF i stället för cirklar, så att man kan byta ut dem mot egna block.
@@ -421,6 +443,12 @@ Det som väntar enligt `overlamning-solanalys.md`.
 - **CW** Utkragning per våning (pagoda): enkel version i Höjdkurvor, detaljerad i cad-apa. Ska planeras mer först.
 - **CX** SMHI STRÅNG (timvärden för global, direkt och diffus strålning, 2,5 km rutnät) för summorna i kWh med verkligt väder. CORS och format är inte kontrollerade.
 - **CY** Reflexer mellan byggnaderna (i dag bara reflex från marken).
+- **GS** Sol på krökta och lutande ytor: sfären, kupolen och valvet (1 december, ur GD). I dag räknas bara lodräta
+  väggar; sfären skuggar men har inga fasader. Kräver punkter med lutande normal, himlens andel och reflexen efter
+  lutningen och den egna kroppens skugga ur meshen.
+- **GT** Egna träd för växtlighet som inte är träd i listan (1 december, följd av GD): buskage och trädgrupper i
+  laserdatan skuggar inte längre i sol på fasaderna. Ska de kunna läggas in som träd, eller räknas som en egen
+  sorts omgivning?
 
 ### 0.10.x – modellera vidare
 

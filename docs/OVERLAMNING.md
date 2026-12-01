@@ -1,9 +1,22 @@
 # Överlämning
 
 Läget när en session slutar, så att nästa kan ta vid. Skrivs om vid varje
-överlämning; historiken finns i git. Senast: 30 november 2026, 0.17.1.
+överlämning; historiken finns i git. Senast: 1 december 2026, 0.17.2.
 
 ## Läget
+
+- **0.17.2** 1 december (grenen `v0.17.2`): **rättelser efter ägarens test natten till 1 december** av 0.17.1 (GB och
+  GH godkända; GC–GG och fyra övriga synpunkter): sfärens silhuett i 3D, väggen ovanför en lägre kropp på
+  fasadsolbladet, sidordningen och slutsatserna, omgivningen utan växtlighet, ersatta hus som befintliga i planvyn,
+  runda byggnader (mitten, mått från mitten), valet *Hel* vid nivågränsen, byggnadens gemensamma text och den blå
+  ramen. Ägaren bad om att köra nästa version och publicera. Den gamla 0.17.2 (träd och sektioner) heter nu 0.17.3.
+  Testpunkter GM–GQ (Måste) och GR (Bra); önskemål GS (sol på krökta ytor) och GT (växtlighet som inte är träd).
+  Se *0.17.2* nedan. Körda: alla 25 enhetstester (utökade `fasadsol`, `situationsplan`, `kroppgeo`), nya
+  `rattelser_0172_test.py`, `skissa3d_test.py`, `planvy_test.py`, `situationsplan_test.py`, `fasadsol_test.py`,
+  `planverktyg_test.py`, `smartmeny_test.py`, `rattelser_0168_test.py`, `projekt_test.py` och `ui_test.py` i temat
+  ritning. Fasadsolbladet är renderat med en scen som ägarens (valvhus med lägre flygel, gård med brutet tak, valm,
+  sfär) och granskat. **Inte provat**: iPhone, ägarens riktiga plats (varför söderfasaderna fick lite sol är inte
+  återskapat; troligast växtligheten i laserdatan, som nu inte räknas), DXF:en med mitten i koordinatlistan i AutoCAD.
 
 - **0.17.1** 30 november (grenen `v0.17.1`): **rättelser efter ägarens test samma dag** av 0.17.0 (FT–FÖ; FV
   godkänd) och ägarens övriga synpunkter: handtagen, konturerna, sol på fasaderna ur meshen, sfären, felet när 3D-vyn
@@ -461,6 +474,39 @@ Läget när en session slutar, så att nästa kan ta vid. Skrivs om vid varje
   generellt bra ut.
 - **0.8.1** godkänd på Windows 27 oktober. iPhone (två fingrar i 3D) är
   fortfarande inte testad.
+
+## 0.17.2
+
+- **Silhuetten (GC)**: `Kroppgeo.silhuett(mesh, oga)` ger kanterna mellan mjuka trianglar där ögat ligger framför den
+  ena ytans plan och bakom den andras; grannarna sparas i meshen (`_mjukaKanter`, inte uppräkningsbar). Testet gäller
+  efter affina avbildningar, så `vy3d.js` (`ritaSilhuett`) ger ögat i skisslagrets egna koordinater
+  (`skiss.worldToLocal`, med överdriften), en punkt långt bakom kameran i toppvyn. Linjerna (`silhuettLinjer`, i
+  `konturer`) räknas om i ritslingan när ögat har flyttat sig och i `ritaSkiss`. `kamerorKlara` skyddar mot att
+  `aktivKam` anropas före kamerorna (TDZ). Testkroken `vy3d.silhuett()`.
+- **Fasadsolbladet (GD)**: `axonometri` prövar varje bit mot de andra kropparna (`inneI` vid bitens mitt; förut
+  hela triangeln vid sin mitt, så en vägg ovanför en lägre kropp kunde försvinna). Bitar med något hörn inne i en
+  annan kropp delas till 0,15 m och ritas 0,3 m tidigare (`vidKropp`). `djup` är längs blicken (plan · cos 30° −
+  höjd · sin 30°). Konturerna är egna enheter (`typ: 'kontur'`) strax framför den närmaste ändpunkten.
+- **Sidorna**: sida 1 är översikterna utan träd (116 mm höga med omgivning, annars 150), med träd och omgivning under
+  och `slutsatser(ruta, { omg, mt })` till höger (eller över hela bredden utan omgivning). Korten börjar på sida 2,
+  24 per sida. Slutsatserna räknas ur `res.grupper`; inga bedömningar.
+- **Omgivningen**: `kor.ytaFasad.dsm` är `Objektval.baraHus(y, utanKroppar, senaste.byggnader)`: marken överallt
+  utom inom husens fotavtryck (+0,5 m). Träden räknas bara som kronor i *med träd*. Info-filen säger det.
+- **Planvyn (GE)**: en enhet där alla kroppar är omgivning ritas som `pv-kropp pv-hus pv-omghus` med `data-k` (går att
+  markera) och inget annat. `Kropp.skal` slår inte ihop omgivning med projektet; `Situationsplan.matt` och
+  `numreradeHorn` hoppar över omgivningen.
+- **Runda (GF)**: `numreradeHorn` ger bara mitten (`mitt: true`, nyckeln `nr|mitt`) för en enhet med en rund kropp;
+  planvyns hörnkoordinater också. Inga `pv-grepp` på en rund kropp. Gränsmåtten är `radiellaGransmatt(c, gpts)`: från
+  mitten vinkelrätt mot den närmaste gränssträckan och den närmaste i en annan riktning (|cos| < cos 30°).
+- **Nivågränsen (GG)**: `v.nivaHel` (boolean, i projektet och bland fälten som behålls i `app.js`). I
+  `nivagranser` är den hela kroppens sidor inne i den andra gränsen; i `etiketter` får den hela kroppen hela sitt
+  fotavtryck för FG-texten. Panelens kryssruta `data-f=nivaHel` syns när kroppen har en nivågräns (`harNivagrans`);
+  bara en kropp per byggnad är hel.
+- **Texten på en sammansatt byggnad**: `etiketter` lägger texten efter skalet (`e.yttre`, `friDel` utan gårdarna) och
+  väljer bland sidor inom 2 % av den längsta den som är närmast vågrät. Planvyn ritar för en öppen enhet
+  (markerad) den stängda enhetens texter en gång per skal (`stangdaEnheter`, `ritadeSkal`), så att nycklarna
+  (`<enhet>|et|k`) är desamma som på ritningen och texten går att dra.
+- **Ramen**: `Vy3D.visa` tar bort klassen `skissar` från ytan när vyn öppnas.
 
 ## 0.17.1
 
@@ -1505,7 +1551,8 @@ november):
 | 0.17.0 | Skissa i 3D med användarskapad omgivning etapp 1 (CL–CV), formpaletten med ikoner, och rättelser efter testet av 0.16.8 (byggd 30 november; testas som FT–GA) |
 | 0.17.x | Resten av Skissa i 3D: mur och polygon, Vrid i tre klick, snäpp mot laserdatan, gavelspetsar, gårdens fasader, planvyn för de nya kropparna (*0.17.x* i `docs/SYNPUNKTER.md`) |
 | 0.17.1 | Rättelser efter testet av 0.17.0 (byggd 30 november; testas som GB–GL) |
-| 0.17.2 | Träd och sektioner i exporterna (DZ, EA, ED steg 1, EC) och soldiagram på höjd (DY); föreslagen 29 november som 0.17.1 |
+| 0.17.2 | Rättelser efter testet av 0.17.1 (byggd 1 december; testas som GM–GR) |
+| 0.17.3 | Träd och sektioner i exporterna (DZ, EA, ED steg 1, EC) och soldiagram på höjd (DY); föreslagen 29 november som 0.17.1 |
 | 0.18.0 | Arbetsgången (CD, CC, BK) och ikonbaserat gränssnitt (BL) |
 | 0.19.0 | Bedömning med regelbok för befintliga analyser |
 | 0.20.0 | Förslag och sparade vyer (projektfilen etapp 3); förslagen jämförs också på bedömningen; IFC-import som förslag (EB) |
@@ -1514,11 +1561,11 @@ november):
 | ej bestämd | Omgivningen etapp 3–4 (CÅ–CÄ, biblioteket; fråga ägaren om det ska komma direkt efter 0.17.0), pagoda, STRÅNG och reflexer i sol på fasaderna (CW–CY) |
 
 1. För in ägarens testresultat. Testpunkterna står under två rubriker i `docs/SYNPUNKTER.md` (ägarens
-   önskan 28 november): *Måste testas före nästa version* (GB–GH för 0.17.1) och *Bra att testa vid tillfälle*
-   (resten, bland annat GI–GL, FÅ, GA och FM–FP). Nya testpunkter sorteras dit när de skrivs: det som kan ge fel
-   underlag eller som nästa version bygger på är *Måste*, bekvämlighet, utseende och mobilen är *Bra*. Rättelser blir
-   0.17.3 eller 0.17.2, efter ägarens besked om ordningen mot 0.17.2 (träd och sektioner) och *0.17.x* (resten av
-   Skissa i 3D). Fråga ägaren om HMK-förslagen (FS, `forslag-hmk-kartografi.md`); entréns text är avgjord (FH).
+   önskan 28 november): *Måste testas före nästa version* (GM–GQ för 0.17.2) och *Bra att testa vid tillfälle*
+   (resten, bland annat GR, GI–GL, FÅ, GA och FM–FP). Nya testpunkter sorteras dit när de skrivs: det som kan ge fel
+   underlag eller som nästa version bygger på är *Måste*, bekvämlighet, utseende och mobilen är *Bra*. Rättelser har
+   hittills fått nästa nummer och flyttat träd och sektioner (nu 0.17.3) ett steg; fråga ägaren om ordningen mot
+   0.17.3 och *0.17.x* (resten av Skissa i 3D). Fråga också om GS (sfären i sol på fasaderna) och GT. Fråga ägaren om HMK-förslagen (FS, `forslag-hmk-kartografi.md`); entréns text är avgjord (FH).
 2. Projektuppgifterna för ritningshuvudet fylls i i planvyn (0.16.0); `anteckning` har fortfarande
    inget fält.
 3. Tillägg till AX att fråga om: är fältet tomt och Fastigheter ikryssat vid

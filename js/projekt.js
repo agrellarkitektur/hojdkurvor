@@ -168,6 +168,8 @@
       if ('last' in v && typeof v.last !== 'boolean') v.last = false;
       // låst form (0.16.6): storleken ligger fast, men byggnaden går att flytta
       if ('lastForm' in v && typeof v.lastForm !== 'boolean') v.lastForm = false;
+      // hel i planen vid gränsen mellan golvnivåer (0.17.2)
+      if ('nivaHel' in v && typeof v.nivaHel !== 'boolean') delete v.nivaHel;
     });
     ut.inmatning.sektioner.forEach(s => { s.namn = text(s.namn, 40); });
     for (const k of ['namn', 'kommun', 'fastighet', 'uppdrag', 'anteckning', 'ritadAv', 'ritningsnummer']) {

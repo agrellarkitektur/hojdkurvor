@@ -419,9 +419,12 @@
      * En byggnad (0.16.0): kroppar med samma status som går in i varandra ritas som ett yttre skal. Är en av
      * dem markerad ritas skalets kroppar var för sig (enh har då en enhet per kropp, oppen = true).
      */
+    let stangdaEnheter = new Map(), ritadeSkal = new Set();
     function ritaEnhet(e, alla, hinder) {
       const st = e.status, sel = e.kroppar.includes(S.vald);
       const d = e.ringar.map(r => 'M' + r.map(P).join(' L') + ' Z').join(' ');
+      // omgivningen (Ersätt) ritas som de befintliga husen, utan texter och tecken (0.17.2, GE), men går att markera
+      if (e.volymer.every(v => Kr.omgivning(v))) return `<path class="pv-kropp pv-hus pv-omghus${sel ? ' pv-vald' : ''}" fill-rule="evenodd" d="${d}" data-k="${esc(e.kroppar[0])}"><title>Ersatt hus i omgivningen</title></path>`;
       let o = `<path class="pv-kropp pv-${st}${sel ? ' pv-vald' : ''}${e.oppen ? ' pv-oppen' : ''}" fill-rule="evenodd" d="${d}" data-k="${esc(e.kroppar[0])}"/>`;
       // gränsen mellan olika golvnivåer i samma byggnad (0.17.1)
       if (st !== 'rivs' && !e.oppen) for (const l of SP().nivagranser(e)) o += linje(l[0], l[1], 'pv-nivagrans');
@@ -457,7 +460,11 @@
       // texterna som på ritningen (0.16.4, DI): namnet i fetstil, FG och arean mindre, i ritningens storlek;
       // får de inte plats står de utanför med en ledare
       const bak = st === 'tillbyggnad' || st === 'ny' || marken.length;
-      const et = SP().etikettText(e, S.volymer, mm, marken, alla, hinder);
+      // en markerad byggnad som visas kropp för kropp har kvar byggnadens gemensamma text (0.17.2, GG), en gång, så
+      // att den går att dra och står där den står på ritningen
+      let eEt = e;
+      if (e.oppen) { eEt = stangdaEnheter.get(e.skal) || null; if (!eEt || ritadeSkal.has(e.skal)) eEt = null; else ritadeSkal.add(e.skal); }
+      const et = eEt ? SP().etikettText(eEt, S.volymer, mm, marken, alla, hinder) : { texter: [], rutor: [], ledare: [], grupper: [] };
       // texterna och ledarens pil går att dra (0.16.6, BN); index i senasteEtiketter
       const g0 = senasteEtiketter.length;
       senasteEtiketter.push(...et.grupper);
@@ -465,9 +472,10 @@
       if (bak) et.rutor.forEach(r => { o += textbakM(r.p, r.b, r.h, r.vinkel); });
       et.texter.forEach(t => { o += text(t.p, t.text, pxmm(t.h), 'pv-etikett' + (t.fet ? ' pv-fet' : '') + (etDrag && etDrag.gi === g0 + t.g ? ' pv-drar' : ''), t.vinkel, t.ha === 'left' ? 'start' : t.ha === 'right' ? 'end' : 'middle', t.g != null ? `data-etikett="${g0 + t.g}"` : ''); });
       if (S.visa.koord && !S.visa.koordlista && st !== 'befintlig') {
-        const c = tyngd(e.yttre);
-        e.ringar.forEach(r => r.forEach(q => {
-          const mm = MM(), dd = norm(sub(q, c)), t = add(q, mul(dd, 7 * mm));
+        const c = tyngd(e.yttre), rund = e.kroppar.length === 1 ? SP().rundKropp(e.volymer[0]) : null;
+        // en rund byggnad: bara mitten (0.17.2, GF)
+        (rund ? [[rund.c]] : e.ringar).forEach(r => r.forEach(q => {
+          const mm = MM(), dd = rund ? [Math.SQRT1_2, -Math.SQRT1_2] : norm(sub(q, c)), t = add(q, mul(dd, 7 * mm));
           o += text(add(t, [0, 1.1 * mm]), 'N ' + fmt(q[1], 2), pxmm(1.7), 'pv-koord') + text(sub(t, [0, 1.1 * mm]), 'E ' + fmt(q[0], 2), pxmm(1.7), 'pv-koord');
         }));
       }
@@ -485,6 +493,7 @@
       if (S.seDolda) doldaHus().forEach(h => { o += poly(h.fotavtryck, 'pv-hus pv-husdolt' + (S.hovHus === h ? ' pv-hov' : ''), ''); });
       const enh = SP().enheter(S.volymer, { oppen: S.vald }).sort((a, b) => ordning[a.status] - ordning[b.status] || (a.kroppar.includes(S.vald) - b.kroppar.includes(S.vald)));
       const hinder = raknaMatt(enh);
+      stangdaEnheter = new Map(SP().enheter(S.volymer).map(x => [x.skal, x])); ritadeSkal = new Set();
       senasteEtiketter = []; entreGrepp = [];
       enh.forEach(e => { o += ritaEnhet(e, enh, hinder); });
       // gränserna ovanpå byggnaderna, så att ingen byggnad skymmer dem (0.16.1)
@@ -516,7 +525,8 @@
       }
       const k = vald();
       // inga grepp på en kropp med låst placering (0.16.6)
-      if (k && S.verktyg === 'valj' && !last(k)) k.fotavtryck.forEach((p, i) => { const s = w2s(p); o += `<rect class="pv-grepp${lastForm(k) ? ' pv-grepp-last' : ''}" data-grepp="${i}" x="${(s[0] - 5).toFixed(1)}" y="${(s[1] - 5).toFixed(1)}" width="10" height="10"/>`; });
+      // inga hörngrepp på en rund kropp (0.17.2): radien ändras med måttet, formen i 3D-vyn
+      if (k && S.verktyg === 'valj' && !last(k) && !SP().rundKropp(k)) k.fotavtryck.forEach((p, i) => { const s = w2s(p); o += `<rect class="pv-grepp${lastForm(k) ? ' pv-grepp-last' : ''}" data-grepp="${i}" x="${(s[0] - 5).toFixed(1)}" y="${(s[1] - 5).toFixed(1)}" width="10" height="10"/>`; });
       if (k && last(k)) { const c = w2s(tyngd(k.fotavtryck)); o += `<text class="pv-lasikon" x="${c[0].toFixed(1)}" y="${(c[1] + 22).toFixed(1)}" text-anchor="middle">låst</text>`; }
       // pågående ritning
       if (S.verktyg === 'rekt' && S.ritar.length === 1) {
@@ -676,6 +686,12 @@
     const tal = s => Kr.tal(s);
     const TAKNAMN = { platt: 'Platt', pulpet: 'Pulpet', sadel: 'Sadel', valm: 'Valm', mansard: 'Brutet', pyramid: 'Pyramid', valv: 'Valv', kon: 'Kon', kupol: 'Kupol' };
     const decimal = (v, d = 2) => (v == null || !(v === v) ? '' : String(Math.round(v * 10 ** d) / 10 ** d).replace('.', ','));
+    /** Om kroppen har en gräns mot en annan golvnivå i samma byggnad (0.17.2, GG). */
+    function harNivagrans(k) {
+      const e = SP().enheter(S.volymer).find(x => x.kroppar.includes(k.id));
+      return !!e && e.kroppar.length > 1 && e.volymer.some(v => v !== k && Math.abs((v.golv || 0) - (k.golv || 0)) >= 0.005) && SP().nivagranser(e).length > 0
+        || !!k.nivaHel;
+    }
     function ritaPanel() {
       const k = vald();
       let o = '';
@@ -692,6 +708,7 @@
           <label class="pv-falt">Redovisas i plan <select data-f="slag"><option value="">Inget tecken</option>${Object.entries(Kr.SLAG).map(([v, t]) => `<option value="${v}"${v === Kr.slag(k) ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
           <label class="pv-falt">Färdigt golv, RH 2000 <input data-f="golv" inputmode="decimal" value="${decimal(k.golv)}" placeholder="marken"></label>
           <label class="pv-falt">Takfot över golvet, m <input data-f="takfot" inputmode="decimal" value="${decimal(k.takfot)}"></label>
+          ${harNivagrans(k) ? `<label class="pv-kryss" title="Kroppen ritas hel, och gränsen mellan golvnivåerna följer dess kant inne i den andra kroppen"><input type="checkbox" data-f="nivaHel"${k.nivaHel ? ' checked' : ''}> Hel vid gränsen mot den andra golvnivån</label>` : ''}
           <div class="pv-falt pv-takval"><span>Tak</span><div class="vy3d-palett pv-takpalett" role="group" aria-label="Tak">${Object.entries(TAKNAMN).map(([t, n]) => `<button type="button" class="vy3d-ikon${t === nu ? ' pa' : ''}" data-tak="${t}" title="${n}"${tillatna.includes(t) ? '' : ' disabled'}>${ikon(t)}<span>${n}</span></button>`).join('')}</div></div>
           ${nyF ? '<p class="pv-not">Taket ritas ur 3D-modellen. Lutning, ändar och gård ändras i 3D-vyn.</p>' : ''}
           ${form !== 'platt' && !nyF ? `<label class="pv-falt">Lutning, ° <input data-f="taklutning" inputmode="decimal" value="${decimal(k.taklutning, 1)}"></label>
@@ -797,6 +814,11 @@
           if (f === 'namn') k.namn = t.value.trim() || k.namn;
           else if (f === 'status') { k.status = t.value; if (dockaTillbyggnad(k)) setTimeout(() => besked('Tillbyggnaden är dockad mot fasaden.'), 0); }
           else if (f === 'huvudbyggnad') k.huvudbyggnad = t.checked;
+          else if (f === 'nivaHel') {
+            // bara en kropp i byggnaden är hel
+            const e = SP().enheter(S.volymer).find(x => x.kroppar.includes(k.id));
+            if (t.checked) { (e ? e.volymer : []).forEach(v => { if (v !== k) delete v.nivaHel; }); k.nivaHel = true; } else delete k.nivaHel;
+          }
           else if (f === 'slag') Kr.satSlag(k, t.value);
           else if (f === 'utdrag0' || f === 'utdrag1') {
             const x = tal(t.value || '0'), d = (k.takutdrag || [0, 0]).slice();

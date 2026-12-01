@@ -3,6 +3,33 @@
 Versionsnumret står i `js/version.js` och visas i felrapporten och i
 platsanalysbladet. En kortare version av listan finns under Ändringar på `om.html`.
 
+## 0.17.2 – 2026-12-01
+
+Rättelser efter ägarens test av 0.17.1 natten till 1 december (GB och GH godkända; GC–GG och fyra övriga synpunkter).
+
+- **Sfärens kontur i 3D (GC)**: sfären, runda cylindrar, valv, koner och kupoler har konturen mot luften, inte bara
+  mot marken. Silhuetten räknas om när kameran flyttar sig (`Kroppgeo.silhuett`).
+- **Sol på fasaderna (GD)**: väggen ovanför en lägre kropp som sitter an mot den föll bort på bladet (hela
+  triangeln prövades mot den andra kroppen vid sin mitt); nu prövas varje bit, och bitarna vid kroppen delas finare.
+  Djupet på bladet räknas längs blicken, och konturerna ritas som egna streck så att de inte blir streckade.
+- **Sidorna i sol på fasaderna**: sida 1 har översikterna utan träd överst och med träd och omgivning under, och en
+  ruta med slutsatser (mest och minst sol, högsta samtidiga topp, vad som skuggar mest och söderfasader i skugga)
+  och vad som ingår. Fasadkorten börjar på sida 2, 24 per sida.
+- **Omgivningen i sol på fasaderna**: utan träd skuggar byggnaderna, terrängen och de befintliga husen ur
+  laserdatan. Övrig växtlighet i ytmodellen (buskar och träd som inte är egna träd i listan) skuggade förut också
+  utan träd; nu räknas den inte alls, och träden bara som kronor i *med träd*.
+- **Ersatta hus i planvyn (GE)**: en kropp i omgivningen (Ersätt) ritas som de befintliga husen, utan skraffering,
+  texter, mått eller hörnnummer, och slås inte ihop med en byggnad i projektet som den rör vid.
+- **Runda byggnader (GF)**: en sfär eller rund cylinder har bara mitten i koordinatlistan och hörnkoordinaterna,
+  inga hörngrepp i planvyn, och två mått till tomtgräns från mitten, vinkelrätt mot de två närmaste gränserna i olika
+  riktningar.
+- **Golvnivåerna (GG)**: *Hel vid gränsen mot den andra golvnivån* i planvyns panel väljer vilken kropp som ritas
+  hel; gränsen följer dess kant inne i den andra (`nivaHel` i projektet).
+- **Texten på en sammansatt byggnad**: står mitt i hela byggnaden, längs dess längsta sida (vågrätt när sidorna är
+  lika långa). När en av kropparna är markerad står samma text kvar och går att dra; kropparnas egna texter visas
+  inte längre ovanpå den.
+- **3D-vyn** öppnades med Skissas blå ram kvar när den stängts i Skissa.
+
 ## 0.17.1 – 2026-11-30
 
 Rättelser efter ägarens test av 0.17.0 samma dag (FT–FÖ; FV godkänd) och ägarens övriga synpunkter.

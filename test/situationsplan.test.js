@@ -399,4 +399,37 @@ prov('0.17.1: radien på en rund byggnad, gränsen mellan golvnivåer och måtte
   assert.strictEqual(S.mattText(12), '12,00');
 });
 
+prov('0.17.2 (GE, GF, GG): mitten i stället för hörnen, gränsmått från mitten, hel kropp vid nivågränsen, gemensam text', () => {
+  globalThis.Kroppgeo = require('../js/kroppgeo.js');
+  const V = require('../js/volym3d.js');
+  const sf = V.nyKropp({ bas: 'sfar' }, 12, 10, 32.8, 's', 'Kupan');
+  sf.primitiv.b = 8; V.uppdatera(sf);
+  const nr = S.numreradeHorn([sf]);
+  assert.strictEqual(nr.length, 1, 'bara mitten'); assert(nr[0].mitt); nara(nr[0].p[0], 12, 1e-9);
+  // två gränsmått från mitten: mot söder (y = 0, 10 m) och mot väster (x = 0, 12 m)
+  const g = S.matt([sf], TOMT, {}).filter(m => m.typ === 'grans').sort((a, b) => a.d - b.d);
+  assert.strictEqual(g.length, 2, 'två gränser');
+  nara(g[0].d, 10, 1e-6); nara(g[1].d, 12, 1e-6); nara(g[0].fran[0], 12, 1e-9, 'från mitten');
+  // omgivningen: inga nummer, inga mått och inte ihop med byggnaden den rör vid
+  const omg = rekt('omg', 18, 8, 6, 6); omg.roll = 'omgivning';
+  const v = L().concat([omg]);
+  assert(!S.numreradeHorn(v).some(h => h.agare === 'omg'));
+  assert(!S.matt(v, TOMT, { enheter: S.enheter(v) }).some(m => m.kroppar.includes('omg')));
+  assert(S.enheter(v).some(e => e.kroppar.length === 1 && e.kroppar[0] === 'omg'), 'egen enhet');
+  // nivaHel: den valda kroppens sidor inne i den andra är gränsen
+  const w = L(); w[1].golv = 33.1;
+  const lang = gr => gr.reduce((t, [a, b]) => t + Math.hypot(b[0] - a[0], b[1] - a[1]), 0);
+  const fore = lang(S.nivagranser(S.enheter(w)[0]));
+  w[1].nivaHel = true;
+  const hel = lang(S.nivagranser(S.enheter(w)[0]));
+  assert(hel > 0 && Math.abs(hel - fore) > 0.5, `en annan gräns: ${fore} mot ${hel}`);
+  // samma golv: texten efter hela byggnaden och i den, och en kvadrat ger vågrät text
+  const et = S.etiketter(S.enheter(L())[0], L());
+  assert.strictEqual(et.length, 1);
+  const Kr = require('../js/kropp.js');
+  assert(Kr.inuti(S.enheter(L())[0].yttre, et[0].p[0], et[0].p[1]), 'texten i byggnaden');
+  const kv = [rekt('k', 6, 6, 10, 10)];
+  nara(S.etiketter(S.enheter(kv)[0], kv)[0].vinkel, 0, 1e-9, 'vågrätt i en kvadrat');
+});
+
 console.log(`${antal} prov gick igenom`);

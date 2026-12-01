@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   /** Versionen den här filen hör till. Ska vara samma som i version.js (test/version.test.js kontrollerar). */
-  const FILVERSION = '0.17.1';
+  const FILVERSION = '0.17.2';
   const VERSION = window.HOJDKURVOR ? window.HOJDKURVOR.version : FILVERSION;
   /**
    * Säger till när webbläsaren eller webbhotellet har gamla filer kvar, så att sidan blandar versioner.
@@ -2151,9 +2151,10 @@
         const volA = Kropp.for3d(senaste.volymer);
         // sol på fasaderna (0.15.0): omgivningen utan kropparna, och utan det som står där de står
         // utan träden i ytmodellen (0.16.8): de räknas för sig, som kronor som släpper igenom en del av solen
+        // bara terrängen och husen (0.17.2): övrig växtlighet i laserdatan skuggade förut också utan träd
         if (val.fasadsol && volA.length) {
-          const utanKroppar = Fasadsol.rensaUnderKroppar(y, volA), laserTrad = (senaste.trad || []).filter(t => !t.ny);
-          kor.ytaFasad = { W: y.W, H: y.H, s: y.s, x0: y.x0, y1: y.y1, dtm: y.dtm, dsm: laserTrad.length ? Objektval.skarBort(y, utanKroppar, { trad: laserTrad }) : utanKroppar };
+          const utanKroppar = Fasadsol.rensaUnderKroppar(y, volA);
+          kor.ytaFasad = { W: y.W, H: y.H, s: y.s, x0: y.x0, y1: y.y1, dtm: y.dtm, dsm: kor.laserYta ? Objektval.baraHus(y, utanKroppar, senaste.byggnader || []) : utanKroppar };
         }
         if (volA.length) y.dsm = Platsanalys.branInVolymer(y, y.dsm, volA);
         if (val.skugga) {
@@ -2856,7 +2857,7 @@
       extraInfo.push('', 'SOL PÅ FASADERNA',
         `  ${fmt(volA.length)} ${volA.length === 1 ? 'byggnad' : 'byggnader'}, ${fmt(fasader.length)} fasader, ${fmt(n)} punkter i ett rutnät på cirka 1 m. ${PN} ${SOL_AR}, ${TN}, svensk tid.`,
         '  Klar himmel varje dag (ESRA, Linkes grumlighetsfaktor 3), diffus strålning efter Hay–Davies, reflex från marken med albedo 0,2.',
-        `  Skuggor från de andra byggnaderna och omgivningen: ${kor.laserYta ? `terräng och hus (laserdata ${kor.laserDatum})` : 'terrängen'} inom ${MARG_SKUGGA} m och terrängen inom 5 km.` + fjarrText,
+        `  Skuggor från de andra byggnaderna och omgivningen: ${kor.laserYta ? `terräng och hus (laserdata ${kor.laserDatum}; annan växtlighet än träden räknas inte)` : 'terrängen'} inom ${MARG_SKUGGA} m och terrängen inom 5 km.` + fjarrText,
         ...(kronor.length ? [`  Med träd: ${fmt(kronor.length)} träd räknas för sig. ${Fasadsol.tradText()}`] : []),
         '  Summa (kWh/m²), lokal topp (högsta timmedel i en punkt, för rummen) och samtidig topp (högsta timmedel för hela fasaden, för kylningen):',
         ...res.grupper.map(g => `    ${g.namn}, ${Fasadsol.STRECK_NAMN[g.streck]}: ${fmt(g.summa)} kWh/m², lokal ${fmt(g.lokal)} W/m², samtidig ${fmt(g.samtidig)} W/m²` +
@@ -3653,7 +3654,7 @@
     state.volymer = sk.volymer.map(v => {
       // en kropp som inte är ändrad i cad-apa behåller sina parametrar (0.16.5)
       const id = v.id || Utbyte.nyttId(), n = Volym3D.behallForm(Object.assign({}, v, { id }), forra.get(id)), f = forra.get(n.id);
-      if (f) ['status', 'huvudbyggnad', 'kalla', 'matt', 'slag', 'takutdrag', 'last', 'lastForm'].forEach(k => { if (n[k] == null && f[k] != null) n[k] = f[k]; });
+      if (f) ['status', 'huvudbyggnad', 'kalla', 'matt', 'slag', 'takutdrag', 'last', 'lastForm', 'nivaHel'].forEach(k => { if (n[k] == null && f[k] != null) n[k] = f[k]; });
       if (f && f.entre && n.entre == null && f.fotavtryck.length === n.fotavtryck.length) n.entre = f.entre;
       return n;
     });

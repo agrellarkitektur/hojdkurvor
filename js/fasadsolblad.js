@@ -137,41 +137,79 @@
       rad.forEach((t, i) => doc.text(t, tx, y + 1 + i * 2.8, { baseline: 'middle' }));
     }
     if (opt.punkter && opt.volymer && opt.punkter.length) {
+      // sida 1 (0.17.2): översikterna utan träd överst, med träd och omgivning under (eller slutsatserna), och alla
+      // fasadkort från sida 2, så att korten inte delas av sidan med träden
       huvud('Sol på fasaderna – översikt');
-      // fler än 8 fasader: lägre vyer och två rader kort på samma sida
-      const tvaRader = res.grupper.length > 8;
-      const Y0 = M + 20, VY = tvaRader ? 100 : 150;   // vyernas höjd
-      const vy1 = { x: M, y: Y0, w: 132, h: VY }, vy2 = { x: M + 136, y: Y0, w: 132, h: VY }, plan = { x: M + 274, y: Y0, w: PW - 2 * M - 274, h: VY };
-      axonometri(vy1, 45, 'Från sydväst');
-      axonometri(vy2, 225, 'Från nordost');
-      nyckelplan(plan);
-      // skalan under vyerna
+      const om = opt.omgivning || null, harOmg = !!(om && ((om.trad && om.trad.length) || (om.hus && om.hus.length)));
+      const mt = !!(res.trad && res.punkt.summaMed);
+      const Y0 = M + 20, VY = harOmg ? 116 : 150, BR = 132;
+      axonometri({ x: M, y: Y0, w: BR, h: VY }, 45, 'Från sydväst, utan träd');
+      axonometri({ x: M + BR + 4, y: Y0, w: BR, h: VY }, 225, 'Från nordost, utan träd');
+      nyckelplan({ x: M + 2 * (BR + 4), y: Y0, w: PW - 2 * M - 2 * (BR + 4), h: VY });
       skalstock(M + 4, Y0 + VY + 3, 110, 3, SK.summa, 'kWh/m² under perioden (fasadens färg)');
-      // korten
-      const per = 8, kw = (PW - 2 * M - (per - 1) * 3) / per, KY = Y0 + VY + 16, rader = tvaRader ? 2 : 1;
-      const KH = (PH - M - 8 - KY - (rader - 1) * 4) / rader;
-      res.grupper.slice(0, per * rader).forEach((g, i) => kort(g, M + (i % per) * (kw + 3), KY + Math.floor(i / per) * (KH + 4), kw, KH));
-      // byggnaderna med träden och omgivningen som ingick i analysen (0.17.0, FJ): fasaderna i summans färg med
-      // träden, och omgivningen genomskinlig
-      const om = opt.omgivning || null;
-      if (om && ((om.trad && om.trad.length) || (om.hus && om.hus.length))) {
-        const mt = !!(res.trad && res.punkt.summaMed);
-        huvud(mt ? 'Sol på fasaderna – med träd och omgivning' : 'Sol på fasaderna – med omgivningen');
-        const H = PH - M - 30 - Y0;
-        const w2 = (PW - 2 * M - 4) / 2;
-        axonometri({ x: M, y: Y0, w: w2, h: H }, 45, 'Från sydväst', { omg: om });
-        axonometri({ x: M + w2 + 4, y: Y0, w: w2, h: H }, 225, 'Från nordost', { omg: om });
-        skalstock(M + 4, Y0 + H + 3, 110, 3, SK.summa[1] ? SK.summa : [0, 1], mt ? 'kWh/m² med träden (fasadens färg)' : 'kWh/m² under perioden (fasadens färg)');
-        doc.setFont(font, 'normal'); doc.setFontSize(6.5); doc.setTextColor(...Fa.gra);
-        const f = (mt ? 'Fasaderna har färgen för summan med träden. Träden är 3D-vyns modeller i sin höjd och kronbredd, uttonade när de står framför en byggnad; i beräkningen är kronorna ellipsoider. ' : '')
-          + 'Grått och genomskinligt: befintliga hus inom 25 m, med höjden ur laserdatan. Terrängen och husen längre bort ingår i analysen men visas inte.';
-        doc.splitTextToSize(f, PW - 2 * M - 190).forEach((t, i) => doc.text(t, M + 190, Y0 + H + 4 + i * 2.8, { baseline: 'middle' }));
-      }
-      for (let s0 = per * rader; s0 < res.grupper.length; s0 += 3 * per) {
+      const Y1 = Y0 + VY + 12, H1 = PH - M - 8 - Y1;
+      if (harOmg) {
+        // byggnaderna med träden och omgivningen som ingick i analysen (0.17.0, FJ): fasaderna i summans färg med
+        // träden, och omgivningen genomskinlig
+        axonometri({ x: M, y: Y1, w: BR, h: H1 }, 45, mt ? 'Från sydväst, med träd' : 'Från sydväst, med omgivningen', { omg: om });
+        axonometri({ x: M + BR + 4, y: Y1, w: BR, h: H1 }, 225, mt ? 'Från nordost, med träd' : 'Från nordost, med omgivningen', { omg: om });
+        slutsatser({ x: M + 2 * (BR + 4), y: Y1, w: PW - 2 * M - 2 * (BR + 4), h: H1 }, { omg: true, mt });
+      } else slutsatser({ x: M, y: Y1, w: PW - 2 * M, h: H1 }, { omg: false, mt });
+      // korten, 3 rader om 8 per sida
+      const per = 8, kw = (PW - 2 * M - (per - 1) * 3) / per;
+      for (let s0 = 0; s0 < res.grupper.length; s0 += 3 * per) {
         huvud('Sol på fasaderna – fasaderna');
         const kh = (PH - M - 8 - (M + 24) - 8) / 3;
         res.grupper.slice(s0, s0 + 3 * per).forEach((g, i) => kort(g, M + (i % per) * (kw + 3), M + 24 + Math.floor(i / per) * (kh + 4), kw, kh));
       }
+    }
+    /**
+     * Slutsatserna på översiktssidan (0.17.2): vilka fasader som får mest och minst sol, den högsta samtidiga toppen,
+     * vad som skuggar mest och vad som ingår i analysen. Räknat ur resultatet, inga bedömningar.
+     */
+    function slutsatser(ru, { omg, mt }) {
+      fyll([250, 249, 246]); doc.rect(ru.x, ru.y, ru.w, ru.h, 'F');
+      text('Slutsatser', ru.x + 3, ru.y + 5, 8, { vikt: 'bold' });
+      const G = res.grupper.filter(g => g.area > 0);
+      if (!G.length) return;
+      const nr = g => `${nummer.get(g)} (${gruppNamn(g)})`;
+      const max = (f, lista = G) => lista.reduce((m, g) => (f(g) > f(m) ? g : m), lista[0]);
+      const rader = [];
+      const mest = max(g => g.summa), minst = max(g => -g.summa);
+      rader.push(['Mest sol', `${nr(mest)}: ${tal(mest.summa)} kWh/m²`]);
+      rader.push(['Minst sol', `${nr(minst)}: ${tal(minst.summa)} kWh/m²`]);
+      const topp = max(g => g.samtidig);
+      rader.push(['Högst samtidig topp', `${nr(topp)}: ${tal(topp.samtidig)} W/m²${topp.nar ? ', ' + narText(topp.nar) : ''}`]);
+      // söderfasaderna (öster till väster om söder) med mycket skugga, så att det syns vad som tar solen
+      const skB = max(g => g.skuggning.volymer), skO = max(g => g.skuggning.omgivning);
+      rader.push(['Mest skugga av andra byggnader', skB.skuggning.volymer >= 0.01 ? `${nr(skB)}: ${tal(skB.skuggning.volymer * 100)} % mindre direkt sol` : 'ingen fasad skuggas märkbart']);
+      rader.push(['Mest skugga av omgivningen', skO.skuggning.omgivning >= 0.01 ? `${nr(skO)}: ${tal(skO.skuggning.omgivning * 100)} % mindre direkt sol (terräng och befintliga hus)` : 'ingen fasad skuggas märkbart']);
+      if (mt) {
+        const tr = max(g => (g.medTrad ? g.medTrad.skuggning : 0));
+        rader.push(['Mest skugga av träden', tr.medTrad && tr.medTrad.skuggning >= 0.01 ? `${nr(tr)}: ${tal(tr.medTrad.skuggning * 100)} % mindre direkt sol, ${tal(tr.medTrad.summa)} i stället för ${tal(tr.summa)} kWh/m²` : 'träden tar ingen märkbar sol från fasaderna']);
+      }
+      const skugga = g => g.skuggning.volymer + (1 - g.skuggning.volymer) * g.skuggning.omgivning;
+      const skuggade = G.filter(g => g.streck === 'S' && skugga(g) >= 0.15);
+      if (skuggade.length) rader.push(['Söderfasader i skugga', skuggade.map(g => `${nummer.get(g)} (${tal(skugga(g) * 100)} %)`).join(', ')]);
+      const lx = ru.x + 3, vx = ru.x + (omg ? 3 : 52), bw = ru.w - (vx - ru.x) - 3;
+      let y = ru.y + 11;
+      for (const [et, v] of rader) {
+        if (omg) { text(et, lx, y, 6, { farg: Fa.gra }); y += 3.4; }
+        else text(et, lx, y, 7, { farg: Fa.gra });
+        doc.setFont(font, 'bold'); doc.setFontSize(omg ? 6.8 : 7.5);
+        const vr = doc.splitTextToSize(v, bw);
+        vr.forEach((t, i) => text(t, vx, y + i * 3.4, omg ? 6.8 : 7.5, { vikt: 'bold' }));
+        y += vr.length * 3.4 + (omg ? 2 : 2.4);
+      }
+      // vad som ingår, så att det går att se vad som tar solen
+      y += 1;
+      doc.setFont(font, 'normal'); doc.setFontSize(6.5); doc.setTextColor(...Fa.gra);
+      const ing = 'Så är det räknat: klar himmel varje dag. Utan träd skuggar byggnaderna i projektet, terrängen (också längre bort) och de befintliga husen ur laserdatan; '
+        + 'annan växtlighet i laserdatan räknas inte. ' + (mt ? 'Med träd skuggar också träden som syns i 3D-vyn, som kronor som släpper igenom en del av solen. ' : '')
+        + 'Skugga = så mycket mindre direkt sol fasaden får; byggnadens egna delar (en gård, en flygel på samma kropp) räknas inte som skugga. '
+        + 'Väggar mot en annan kropp räknas inte. Sfärer har inga lodräta fasader och räknas inte, men skuggar.'
+        + (omg ? ' Grått och genomskinligt: befintliga hus inom 25 m, med höjden ur laserdatan. Fasaderna i de nedre vyerna har färgen för summan med träden.' : '');
+      doc.splitTextToSize(ing, ru.w - 6).forEach((t, i) => { if (y + i * 2.8 < ru.y + ru.h - 2) doc.text(t, lx, y + i * 2.8, { baseline: 'middle' }); });
     }
     /**
      * Byggnaderna i parallellprojektion sedd mot kompassriktningen mot (grader, 45 = mot nordost), 30° ovanifrån.
@@ -191,7 +229,8 @@
       const cx = alla.reduce((s, p) => s + p[0], 0) / alla.length, cy = alla.reduce((s, p) => s + p[1], 0) / alla.length;
       const z0 = Math.min(...vol.map(v => v.golv));
       const pr = (x, y, z) => { const hx = x - cx, hy = y - cy; return [hx * r[0] + hy * r[1], (z - z0) * Math.cos(el) + (hx * d[0] + hy * d[1]) * Math.sin(el)]; };
-      const djup = (x, y, z) => (x - cx) * d[0] + (y - cy) * d[1] - (z - z0) * Math.tan(el) * 0.001;
+      // djupet längs blicken (0.17.2): bortåt i plan och nedåt; förut räknades bara avståndet i plan
+      const djup = (x, y, z) => ((x - cx) * d[0] + (y - cy) * d[1]) * Math.cos(el) - (z - z0) * Math.sin(el);
       const enheter = [];
       // riktningen mot betraktaren, för att hoppa över ytor som vetter bort (0.16.8, FB)
       const motOss = [-d[0] * Math.cos(el), -d[1] * Math.cos(el), Math.sin(el)];
@@ -222,8 +261,9 @@
           n = n.map(c => c / nl);
           if (n[0] * motOss[0] + n[1] * motOss[1] + n[2] * motOss[2] <= 0.005) continue;   // vetter bort
           const c = [0, 1, 2].map(j => (q[0][j] + q[1][j] + q[2][j]) / 3);
-          // en yta som ligger an mot eller inne i en annan kropp syns inte (FB, och förenade kroppar)
-          if (andra.some(w => V3.inutiVolym(w, c[0] + n[0] * 0.05, c[1] + n[1] * 0.05, c[2] + n[2] * 0.05))) continue;
+          // en yta som ligger an mot eller inne i en annan kropp syns inte (FB, och förenade kroppar). Prövas per bit
+          // (0.17.2, GD): en hel vägg vars mitt låg inne i en lägre kropp framför försvann annars också ovanför den
+          const inneI = m => andra.some(w => V3.inutiVolym(w, m[0] + n[0] * 0.05, m[1] + n[1] * 0.05, m[2] + n[2] * 0.05));
           // krökta ytor (sfär, valv, kupol) får takens ton hela vägen, annars blev klotet randigt vid ekvatorn
           const lodrat = Math.abs(n[2]) < 0.1 && !mjuk[t / 3];
           // fasaden som triangeln hör till: samma riktning och på fasadens linje
@@ -237,7 +277,16 @@
           const pk = fas ? perFasad.get(fas.fi) || [] : [];
           const flaggor = [0, 1, 2].map(e => arKontur(q[e], q[(e + 1) % 3]));
           const lj = ljus(n);
+          // bitar som delvis ligger inne i en annan kropp delas en gång till (0.17.2), så att kanten mot den blir jämn
+          const bitar = [];
           for (const b of delaTriangel(q, flaggor, pk.length ? 0.75 : 1.5)) {
+            if (!andra.length) { bitar.push(b); continue; }
+            const m0 = [0, 1, 2].map(j => (b.q[0][j] + b.q[1][j] + b.q[2][j]) / 3);
+            const hornInne = b.q.map(h => inneI(h.map((x, j) => x + (m0[j] - x) * 0.02))), antal = hornInne.filter(Boolean).length;
+            if (antal === 0) bitar.push(b);
+            else if (antal < 3) for (const bb of delaTriangel(b.q, b.f, 0.15)) { const mm = [0, 1, 2].map(j => (bb.q[0][j] + bb.q[1][j] + bb.q[2][j]) / 3); if (!inneI(mm)) bitar.push(Object.assign(bb, { vidKropp: true })); }
+          }
+          for (const b of bitar) {
             const m = [0, 1, 2].map(j => (b.q[0][j] + b.q[1][j] + b.q[2][j]) / 3);
             let rgb = null;
             if (pk.length) {
@@ -252,7 +301,8 @@
               if (bast != null && bd < 2) rgb = Fs.farg(summa[bast] / skS);
             }
             if (!rgb) { const g = lodrat ? Math.round(150 + 64 * lj) : Math.round(118 + 82 * lj); rgb = lodrat ? [g, g - 3, g - 10] : [g, g - 2, g - 6]; }
-            enheter.push({ djup: djup(m[0], m[1], m[2]) - (lodrat ? 0 : 0.02), typ: 'yta', poly: b.q, rgb, kant: b.f, fas: fas ? fas.fi : null });
+            // bitarna vid en annan kropp ritas lite tidigare, så att den andra kroppens kant hamnar över dem
+            enheter.push({ djup: djup(m[0], m[1], m[2]) - (lodrat ? 0 : 0.02) + (b.vidKropp ? 0.3 : 0), typ: 'yta', poly: b.q, rgb, kant: b.f, fas: fas ? fas.fi : null });
           }
         }
       });
@@ -344,6 +394,14 @@
         }
         enheter.push(e);
       }
+      // konturerna som egna streck strax framför bitarna intill (0.17.2): förut ritades de med biten och grannen lade
+      // sig över halva strecket, så att linjerna blev streckade
+      const streck = [];
+      for (const e of enheter) {
+        if (e.typ !== 'yta' || !e.kant) continue;
+        e.poly.forEach((q, i) => { if (e.kant[i]) { const b = e.poly[(i + 1) % e.poly.length]; streck.push({ typ: 'kontur', a: q, b, djup: Math.min(djup(...q), djup(...b)) - 0.01 }); } });
+      }
+      enheter.push(...streck);
       enheter.sort((p, q) => q.djup - p.djup);
       // fasadens nummer efter dess sista bit, så att det står över fasaden men under det som står framför den
       const sistaBit = new Map();
@@ -353,8 +411,6 @@
         if (e.typ === 'yta') {
           // samma färg på kanten, så att bitarna inte syns som linjer
           fyll(e.rgb); doc.setDrawColor(...e.rgb); doc.setLineWidth(0.06); polygon(e.poly, 'FD');
-          doc.setDrawColor(70, 72, 76); doc.setLineWidth(0.22);
-          e.poly.forEach((q, i) => { if (!e.kant || !e.kant[i]) return; const a = S(q), b = S(e.poly[(i + 1) % e.poly.length]); doc.line(a[0], a[1], b[0], b[1]); });
           if (e.fas != null && sistaBit.get(e.fas) === ei && !numrerade.has(e.fas)) {
             numrerade.add(e.fas);
             const f = res.fasader[e.fas], pk = perFasad.get(e.fas) || [];
@@ -365,6 +421,11 @@
               badge(bp[0], bp[1], nummer.get(gruppFor(f)));
             }
           }
+          return;
+        }
+        if (e.typ === 'kontur') {
+          doc.setDrawColor(70, 72, 76); doc.setLineWidth(0.22);
+          const a = S(e.a), b = S(e.b); doc.line(a[0], a[1], b[0], b[1]);
           return;
         }
         if (e.typ === 'omgvagg' || e.typ === 'omgtak') {

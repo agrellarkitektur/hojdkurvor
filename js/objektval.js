@@ -163,5 +163,25 @@
     return ut;
   }
 
-  return { tradNyckel, aterstall, tillampaTrad, valFor, sattTrad, nyttTrad, NY, rensaTrad, tillampaHus, skarBort, ARTER, NARA };
+  /**
+   * Ytmodellen med bara husen kvar (0.17.2): marken (dtm) överallt utom inom fotavtrycken (plus marg), där dsm står
+   * kvar. Sol på fasaderna räknar då terrängen och husen, men inte buskar och träd som inte är egna träd i listan.
+   */
+  function baraHus(y, dsm, hus, marg = 0.5) {
+    const ut = Float32Array.from(y.dtm), { W, H, s, x0, y1 } = y;
+    for (const b of hus || []) {
+      const f = b.fotavtryck;
+      if (!f || f.length < 3) continue;
+      const xs = f.map(p => p[0]), ys = f.map(p => p[1]);
+      const i0 = Math.max(0, Math.floor((Math.min(...xs) - marg - x0) / s)), i1 = Math.min(W - 1, Math.ceil((Math.max(...xs) + marg - x0) / s));
+      const j0 = Math.max(0, Math.floor((y1 - Math.max(...ys) - marg) / s)), j1 = Math.min(H - 1, Math.ceil((y1 - Math.min(...ys) + marg) / s));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const x = x0 + i * s, yy = y1 - j * s;
+        if (inuti(f, x, yy) || avstand(f, x, yy) <= marg) { const c = j * W + i; ut[c] = dsm[c]; }
+      }
+    }
+    return ut;
+  }
+
+  return { tradNyckel, aterstall, tillampaTrad, valFor, sattTrad, nyttTrad, NY, rensaTrad, tillampaHus, skarBort, baraHus, ARTER, NARA };
 }));

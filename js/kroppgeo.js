@@ -531,6 +531,44 @@
     }
     return ut;
   }
+  /**
+   * Silhuetten för de krökta ytorna (0.17.2, GC), sedd från ögat oga ([x, y, z] i zonen, eller långt bort i
+   * blickens motsatta riktning för en parallell vy): kanter mellan två mjuka trianglar där ögat ligger framför den
+   * ena ytans plan och bakom den andras. Testet gäller också efter en affin avbildning (överdriften i höjd), så ögat
+   * kan ges i meshens egna koordinater. Grannarna räknas en gång per mesh och sparas i den.
+   */
+  function silhuett(mesh, oga) {
+    let mk = mesh._mjukaKanter;
+    if (!mk) {
+      const { pos, index } = mesh, mjuk = mesh.mjuk || [], nt = index.length / 3;
+      const nyckel = k => `${Math.round(pos[k * 3] * 1000)},${Math.round(pos[k * 3 + 1] * 1000)},${Math.round(pos[k * 3 + 2] * 1000)}`;
+      const kant = new Map(), N = [];
+      for (let t = 0; t < nt; t++) {
+        if (!mjuk[t]) { N.push(null); continue; }
+        const a = index[t * 3], b = index[t * 3 + 1], c = index[t * 3 + 2];
+        const u = [pos[b * 3] - pos[a * 3], pos[b * 3 + 1] - pos[a * 3 + 1], pos[b * 3 + 2] - pos[a * 3 + 2]];
+        const w = [pos[c * 3] - pos[a * 3], pos[c * 3 + 1] - pos[a * 3 + 1], pos[c * 3 + 2] - pos[a * 3 + 2]];
+        N.push([u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0], a]);
+        for (const [p, q] of [[a, b], [b, c], [c, a]]) {
+          const kp = nyckel(p), kq = nyckel(q);
+          if (kp === kq) continue;
+          const k = kp < kq ? kp + '|' + kq : kq + '|' + kp;
+          let e = kant.get(k);
+          if (!e) kant.set(k, e = { p, q, t: [] });
+          e.t.push(t);
+        }
+      }
+      mk = [];
+      for (const e of kant.values()) if (e.t.length === 2) mk.push([e.p, e.q, N[e.t[0]], N[e.t[1]]]);
+      Object.defineProperty(mesh, '_mjukaKanter', { value: mk, enumerable: false, configurable: true });
+    }
+    const { pos } = mesh, ut = [];
+    const sida = n => n[0] * (oga[0] - pos[n[3] * 3]) + n[1] * (oga[1] - pos[n[3] * 3 + 1]) + n[2] * (oga[2] - pos[n[3] * 3 + 2]);
+    for (const [p, q, n1, n2] of mk) {
+      if ((sida(n1) > 0) !== (sida(n2) > 0)) ut.push([[pos[p * 3], pos[p * 3 + 1], pos[p * 3 + 2]], [pos[q * 3], pos[q * 3 + 1], pos[q * 3 + 2]]]);
+    }
+    return ut;
+  }
   /** Taket (högsta ytan) i (x, y), ur meshen. null utanför kroppen. */
   function hojdVid(h, x, y) {
     const { pos, index } = h.mesh;
@@ -563,5 +601,5 @@
   /** Fotavtryckets area (m²), hål avdragna. */
   const area = h => h.ringar.reduce((s, pol) => s + Math.abs(arean(pol[0])) - pol.slice(1).reduce((t, x) => t + Math.abs(arean(x)), 0), 0);
 
-  return { TYPER, TAK, FORMER, RUND, tillProto, lutning, takhojdFor, harledd, hojdVid, volym, area, triangulera, kanter };
+  return { TYPER, TAK, FORMER, RUND, tillProto, lutning, takhojdFor, harledd, hojdVid, volym, area, triangulera, kanter, silhuett };
 }));

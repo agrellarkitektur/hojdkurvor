@@ -25,6 +25,7 @@
   async function visa(yta, data) {
     const THREE = await (THREEP = THREEP || import(new URL('../vendor/three/three.module.min.js', skriptUrl).href));
     yta.innerHTML = '';
+    yta.classList.remove('skissar');   // 0.17.2: ramen från förra Skissa följde annars med när vyn öppnades igen
     const mobil = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
     const pekskarm = mobil || (navigator.maxTouchPoints || 0) > 0;
     const W = () => yta.clientWidth || 800, H = () => yta.clientHeight || 600;
@@ -406,6 +407,8 @@
       g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = mat !== spokMat; o.userData.volym = v.id; } });
       // konturerna ur meshen (0.17.1, FU): alla veck i taken, också flacka valmar, men inte fasetterna på krökta ytor
       g.userData.kanter = V3.kanter(h.mesh);
+      // krökta ytor (0.17.2, GC): silhuetten mot luften räknas efter kamerans läge, se ritaSilhuett
+      if ((h.mesh.mjuk || []).some(Boolean)) g.userData.mjukMesh = h.mesh;
       return g;
     };
     const byggVolym = (v, mat, takMat2) => {
@@ -496,10 +499,35 @@
      * Ritar om skissen. Med kanter (inte medan man drar) räknas konturerna som en union:
      * kanter inuti en annan volym eller mitt på en plan yta tas bort, skärningarna läggs till.
      */
+    // silhuetten för sfärer, runda cylindrar, valv och kupoler (0.17.2, GC): ritas om när ögat flyttar sig
+    let silhuettLinjer = null, silhuettOga = null, kamerorKlara = false;
+    const ritaSilhuett = (tvinga = false) => {
+      if (!kamerorKlara) return;
+      const meshar = skiss.children.filter(g => g.userData.mjukMesh).map(g => g.userData.mjukMesh);
+      if (!meshar.length) { if (silhuettLinjer) silhuettLinjer.visible = false; return; }
+      const kam = aktivKam(), oga = kam.position.clone();
+      if (kam.isOrthographicCamera) { const d = new THREE.Vector3(); kam.getWorldDirection(d); oga.addScaledVector(d, -1e5); }
+      skiss.updateMatrixWorld(true);
+      skiss.worldToLocal(oga);
+      if (!tvinga && silhuettOga && silhuettOga.distanceTo(oga) < 0.02 * Math.max(1, oga.length() / 50)) return;
+      silhuettOga = oga.clone();
+      const z = [oga.x + cx, -oga.z + cy, oga.y + zmin], p = [];
+      for (const m of meshar) for (const [a, b] of V3.silhuett(m, z)) p.push(a[0] - cx, a[2] - zmin, -(a[1] - cy), b[0] - cx, b[2] - zmin, -(b[1] - cy));
+      if (!silhuettLinjer) {
+        silhuettLinjer = new THREE.LineSegments(new THREE.BufferGeometry(), konturMat);
+        silhuettLinjer.userData.kontur = true; silhuettLinjer.userData.hjalp = true;
+        skiss.add(silhuettLinjer); konturer.push(silhuettLinjer);
+      }
+      silhuettLinjer.geometry.dispose();
+      silhuettLinjer.geometry = new THREE.BufferGeometry();
+      silhuettLinjer.geometry.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+      silhuettLinjer.visible = visaKonturer || redigera;
+    };
     const ritaSkiss = ({ kanter = true } = {}) => {
       const grupp2 = V3 && valdId ? V3.komponent(volymer, valdId) : new Set();
       for (const o of skiss.children.slice()) { skiss.remove(o); kastaBort(o); }
       if (skissKontur) { const i = konturer.indexOf(skissKontur); if (i >= 0) konturer.splice(i, 1); skissKontur = null; }
+      if (silhuettLinjer) { const i = konturer.indexOf(silhuettLinjer); if (i >= 0) konturer.splice(i, 1); silhuettLinjer = null; }
       const alla = [];
       for (const v of volymer) {
         const vald = redigera && v.id === valdId, iGrupp = redigera && grupp2.has(v.id);
@@ -537,6 +565,7 @@
         skissKontur.visible = visaKonturer || redigera;
         skiss.add(skissKontur); konturer.push(skissKontur);
       }
+      ritaSilhuett(true);
       skuggaOm();
     };
     ritaSkiss();
@@ -657,6 +686,7 @@
     orto.up.set(0, 0, -1);
     let toppvy = false;
     const aktivKam = () => (toppvy ? orto : kamera);
+    kamerorKlara = true;
     const START = { azimut: -0.6, lutning: 0.65, avst: storlek * 1.4, mal: [0, (zmax - zmin) / 2, 0] };
     let azimut = START.azimut, lutning = START.lutning, avst = START.avst;
     const mal = new THREE.Vector3(...START.mal);
@@ -1825,6 +1855,7 @@
         const flytt = aktivKam().position.distanceTo(tradPlats), avstand = Math.max(10, toppvy ? avst : kamera.position.distanceTo(mal));
         if (flytt > Math.min(20, Math.max(2, avstand * 0.05))) { placeraTrad(); tradTid = nu; }
       }
+      ritaSilhuett();
       renderer.render(scen, aktivKam());
       requestAnimationFrame(loop);
     };
@@ -2077,6 +2108,8 @@
       // --- modellera volymer (0.10.0)
       /** Modelleringen på eller av; utan argument om den är på. */
       modellera(pa) { return pa == null ? redigera : satRedigera(pa); },
+      /** För testerna (0.17.2): antalet streck i silhuetten för de krökta ytorna, och om de syns. */
+      silhuett() { return silhuettLinjer ? { streck: silhuettLinjer.geometry.attributes.position ? silhuettLinjer.geometry.attributes.position.count / 2 : 0, synlig: silhuettLinjer.visible } : null; },
       /** Toppvyn (ortografisk, norr uppåt) på eller av. */
       toppvy(pa) { return pa == null ? toppvy : satToppvy(pa); },
       /**
@@ -2180,5 +2213,5 @@
     };
   }
   /** version: ska vara samma som i version.js (test/version.test.js kontrollerar). */
-  window.Vy3D = { visa, version: '0.17.1' };
+  window.Vy3D = { visa, version: '0.17.2' };
 }());
