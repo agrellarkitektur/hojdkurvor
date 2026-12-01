@@ -350,6 +350,7 @@
               <p class="hjalp">Sektioner längs linjer som du ritar på kartan, som DXF och PDF: marken, byggnaderna och skissen i snittet och i vy bakom det, och träden. Ritade linjer kommer med när underlaget skapas. Håll in Shift eller slå på 90° på kartan för linjer längs koordinataxlarna. Klicka på en linje för att vända blickriktningen. Siktdjupet är den streckade linjen; dra i den eller skriv in det i listan.</p>
               <div class="underval">
                 <button type="button" class="knapp liten" id="rita-sektion" aria-pressed="false">Rita sektionslinje</button>
+                <button type="button" class="lank-knapp oppna-pdf" data-pdf="sektioner" hidden>Öppna PDF</button>
                 <ul class="sektionslista" id="sektionslista"></ul>
               </div>
             </div>
@@ -371,7 +372,7 @@
             <input type="checkbox" name="tillval" value="platsanalys" id="platsanalys">
             <span><strong>Skapa platsanalysblad</strong><span>Ett A3-häfte i PDF med sammanställning, sol, terräng och vatten, skydd och risker. Kartorna visas också som lager och följer med som DXF.</span></span>
           </label>
-          <p class="oppna-pdfer" id="oppna-pdfer" hidden><span class="etikett">ÖPPNA PDF</span> <button type="button" class="lank-knapp oppna-pdf" data-pdf="platsanalys" hidden>Platsanalysen</button> <button type="button" class="lank-knapp oppna-pdf" data-pdf="lutning" hidden>Lutning</button> <button type="button" class="lank-knapp oppna-pdf" data-pdf="skyfall" hidden>Skyfall</button> <button type="button" class="lank-knapp oppna-pdf" data-pdf="fasadsol" hidden>Sol på fasaderna</button> <button type="button" class="lank-knapp oppna-pdf" data-pdf="soldiagram" hidden>Soldiagram</button> <button type="button" class="lank-knapp oppna-pdf" data-pdf="skuggor" hidden>Skuggstudie</button></p>
+          <p class="oppna-pdfer" id="oppna-pdfer" hidden><span class="etikett">ÖPPNA PDF</span> <button type="button" class="lank-knapp oppna-pdf" data-pdf="platsanalys" hidden>Platsanalysen</button> <button type="button" class="lank-knapp oppna-pdf" data-pdf="lutning" hidden>Lutning</button> <button type="button" class="lank-knapp oppna-pdf" data-pdf="skyfall" hidden>Skyfall</button> <button type="button" class="lank-knapp oppna-pdf" data-pdf="fasadsol" hidden>Sol på fasaderna</button> <button type="button" class="lank-knapp oppna-pdf" data-pdf="soldiagram" hidden>Soldiagram</button> <button type="button" class="lank-knapp oppna-pdf" data-pdf="skuggor" hidden>Skuggstudie</button> <button type="button" class="lank-knapp oppna-pdf" data-pdf="sektioner" hidden>Sektioner</button></p>
 
           <div class="kapitel" id="kapitel">
             <div class="kapitel-rubrik"><span class="etikett">INNEHÅLL</span><span class="sammanf" id="sf-kapitel"></span></div>
@@ -604,6 +605,7 @@
   <script src="js/geodata.js?v=0.17.2"></script>
   <script src="js/trad3d.js?v=0.17.2"></script>
   <script src="js/tradsymbol.js?v=0.17.2"></script>
+  <script src="js/sektionsvy.js?v=0.17.2"></script>
   <script src="js/objektval.js?v=0.17.2"></script>
   <script src="js/kroppgeo.js?v=0.17.2"></script>
   <script src="js/volym3d.js?v=0.17.2"></script>
@@ -619,6 +621,7 @@
   <script src="js/utskrift.js?v=0.17.2"></script>
   <script src="js/platsanalysblad.js?v=0.17.2"></script>
   <script src="js/fasadsolblad.js?v=0.17.2"></script>
+  <script src="js/sektionsblad.js?v=0.17.2"></script>
   <script src="js/app.js?v=0.17.2"></script>
 </body>
 </html>

@@ -1545,8 +1545,33 @@
       linje.addTo(sektionLager);
       L.marker(s.a, { interactive: false, keyboard: false, icon: sektionsAnde(s, 'a') }).addTo(sektionLager);
       L.marker(s.b, { interactive: false, keyboard: false, icon: sektionsAnde(s, 'b') }).addTo(sektionLager);
+      // siktdjupet (0.17.3, EC): streckad linje parallell med snittet, med ett handtag i mitten att dra i
+      const f = franLatLng(state.epsg), tl = tillLatLng(state.epsg), za = f(s.a), zb = f(s.b);
+      const djup = sektionsDjup(s);
+      const sikt = () => { const [p, q] = Sektionsvy.siktlinje(za, zb, sektionsDjup(s), s.vand); return [tl(za), tl(p), tl(q), tl(zb)]; };
+      const djupLinje = L.polyline(sikt(), { color: farg('annot'), weight: 1, dashArray: '3 5', opacity: 0.85, interactive: false }).addTo(sektionLager);
+      const mittD = () => { const l = sikt(); return [(l[1][0] + l[2][0]) / 2, (l[1][1] + l[2][1]) / 2]; };
+      const grepp = L.marker(mittD(), { draggable: !state.skapar, keyboard: false, title: `Siktdjup för ${s.namn}–${s.namn}: dra för att ändra`,
+        icon: L.divIcon({ className: 'sektion-djup', iconSize: [14, 14], iconAnchor: [7, 7] }) }).addTo(sektionLager);
+      grepp.on('drag', e => {
+        const ll = e.target.getLatLng();
+        s.djup = Sektionsvy.rundaDjup(Sektionsvy.djupFor(za, zb, s.vand, f([ll.lat, ll.lng])));
+        djupLinje.setLatLngs(sikt());
+        grepp.setTooltipContent(`Siktdjup ${fmt(s.djup)} m`);
+      });
+      grepp.on('dragend', () => { grepp.setLatLng(mittD()); sparaSektioner(); ritaSektioner(); if (state.senaste && state.senaste.sektioner) nollstallResultat(); });
+      grepp.bindTooltip(`Siktdjup ${fmt(djup)} m`, { direction: 'top', offset: [0, -8] });
       const li = document.createElement('li');
       li.innerHTML = `<span>${esc(s.namn)}–${esc(s.namn)}, ${fmt(karta.distance(s.a, s.b))} m</span>`;
+      const dj = document.createElement('label'); dj.className = 'sektion-djupfalt';
+      dj.innerHTML = `siktdjup <input type="text" inputmode="numeric" spellcheck="false" value="${djup}" aria-label="Siktdjup för sektion ${esc(s.namn)}, meter"> m`;
+      dj.querySelector('input').addEventListener('change', e => {
+        const v = Number(String(e.target.value).replace(',', '.'));
+        if (!(v >= 0)) { e.target.value = sektionsDjup(s); return; }
+        s.djup = Sektionsvy.rundaDjup(v); sparaSektioner(); ritaSektioner();
+        if (state.senaste && state.senaste.sektioner) nollstallResultat();
+      });
+      li.firstChild.append(document.createTextNode(', '), dj);
       const knappar = document.createElement('span'); knappar.className = 'knappar';
       const v = document.createElement('button');
       v.type = 'button'; v.className = 'lank-ta-bort'; v.textContent = 'Vänd';
@@ -1561,6 +1586,8 @@
     ritaLagerlista();
     sammanfatta();
   }
+  /** Sektionens siktdjup i meter (0.17.3): förvalt 30 m för sektioner utan. */
+  const sektionsDjup = s => (typeof s.djup === 'number' && isFinite(s.djup) ? Sektionsvy.rundaDjup(s.djup) : Sektionsvy.DJUP);
   function vandSektion(i) {
     state.sektioner[i].vand = !state.sektioner[i].vand;
     sparaSektioner(); ritaSektioner();
@@ -1643,7 +1670,7 @@
     if (karta.distance(sektionStart, slut) > 2000) { visaStatus('En sektion kan vara högst 2 km lång.', true); return; }
     const anv = new Set(state.sektioner.map(s => s.namn));
     const namn = 'ABCDEFGHJKLMNPRSTUVXYZ'.split('').find(c => !anv.has(c)) || String(state.sektioner.length + 1);
-    state.sektioner.push({ id: Utbyte.nyttId(), namn, a: sektionStart, b: slut, vand: false });
+    state.sektioner.push({ id: Utbyte.nyttId(), namn, a: sektionStart, b: slut, vand: false, djup: Sektionsvy.DJUP });
     sparaSektioner();
     satSektionslage(false);
     ritaSektioner();
@@ -1845,6 +1872,8 @@
     if (val.skugga && (!skuggTider.length || !skuggDatum.length)) { visaStatus('Välj minst ett datum och ett klockslag för skuggstudien.', true); return; }
     const ogon = parseFloat(String($('ogonhojd').value).replace(',', '.')); kor.ogon = ogon;
     if (val.sol && val.horisont && !(ogon >= 0 && ogon < 200)) { visaStatus('Ange höjd över mark för horisonten i meter.', true); $('ogonhojd').focus(); return; }
+    // fler höjder för soldiagrammet (0.17.3, DY)
+    try { kor.solHojder = val.sol ? lasSolHojder($('sol-hojder').value) : []; } catch (e) { visaStatus('Fler höjder för soldiagrammet: ' + e.message, true); $('sol-hojder').focus(); return; }
     const mittV = utsnittsMitt(); kor.mittV = mittV;
     kor.vrid = 0; kor.vridText = '';
     if ($('vrid').value === 'sann') { kor.vrid = mittV.konvergens; kor.vridText = 'sann nord uppåt'; }
@@ -1884,9 +1913,11 @@
     kor.rm = { ...r };
     if (val.skugga || val.fasadsol) kor.rm = { xmin: r.xmin - MARG_SKUGGA, ymin: r.ymin - MARG_SKUGGA, xmax: r.xmax + MARG_SKUGGA, ymax: r.ymax + MARG_SKUGGA };
     else if (val.trad || val.hom) kor.rm = { xmin: r.xmin - 10, ymin: r.ymin - 10, xmax: r.xmax + 10, ymax: r.ymax + 10 };
-    const sektioner = val.sektion ? state.sektioner.map(s => ({ namn: s.namn, a: franLL(s.a), b: franLL(s.b), vand: !!s.vand })) : []; kor.sektioner = sektioner;
+    const sektioner = val.sektion ? state.sektioner.map(s => ({ namn: s.namn, a: franLL(s.a), b: franLL(s.b), vand: !!s.vand, djup: sektionsDjup(s) })) : []; kor.sektioner = sektioner;
     sektioner.forEach(s => {
-      kor.rm = forena(kor.rm, { xmin: Math.min(s.a[0], s.b[0]) - 5, xmax: Math.max(s.a[0], s.b[0]) + 5, ymin: Math.min(s.a[1], s.b[1]) - 5, ymax: Math.max(s.a[1], s.b[1]) + 5 });
+      // med siktdjupet (0.17.3): terrängen bakom snittet behövs också
+      const [p, q] = Sektionsvy.siktlinje(s.a, s.b, s.djup, s.vand), xs = [s.a[0], s.b[0], p[0], q[0]], ys = [s.a[1], s.b[1], p[1], q[1]];
+      kor.rm = forena(kor.rm, { xmin: Math.min(...xs) - 5, xmax: Math.max(...xs) + 5, ymin: Math.min(...ys) - 5, ymax: Math.max(...ys) + 5 });
     });
     const MARG_SKYFALL = 60; kor.MARG_SKYFALL = MARG_SKYFALL;
     if (val.skyfall) kor.rm = forena(kor.rm, { xmin: r.xmin - MARG_SKYFALL, ymin: r.ymin - MARG_SKYFALL, xmax: r.xmax + MARG_SKYFALL, ymax: r.ymax + MARG_SKYFALL });
@@ -2396,25 +2427,70 @@
     }
   }
 
-  /** Terrängsektioner. */
-  function skapaSektioner(kor) {
-    const { X0, Y0, Z0, extraInfo, filer, namn, r, sammanExtra, sektioner, senaste, varningar } = kor;
+  /**
+   * Husen och kropparna som mesh för sektionerna (0.17.3, EC): skissens kroppar (utom de som rivs; omgivningen räknas
+   * som befintlig) och Lantmäteriets hus med höjd, med taket ur laserdatan (Byggnad.takmodell) när det finns.
+   */
+  function sektionsKroppar(senaste) {
+    const ut = [];
+    for (const v of Kropp.forAnalys(senaste.volymer || [])) {
+      try {
+        const h = Volym3D.harledd(v);
+        if (h && h.mesh && h.mesh.index.length) ut.push({ mesh: h.mesh, slag: Kropp.omgivning(v) || Kropp.status(v) === 'befintlig' ? 'befintlig' : 'skiss' });
+      } catch (e) { console.error(e); }
+    }
+    const tv = takval();
+    for (const b of senaste.byggnader || []) {
+      if (b.mark == null || b.hojd == null || !b.fotavtryck || b.fotavtryck.length < 3) continue;
+      let t = null;
+      try { t = Byggnad.takmodell(b, tv[husNyckel(b)]); } catch (e) { t = null; }
+      const v = Byggnad.somVolymer([b])[0];
+      if (t) v.takfot = Math.max(0.5, t.takfot - b.mark);
+      try { ut.push({ mesh: Volym3D.harledd(v).mesh, slag: 'befintlig' }); } catch (e) { console.error(e); }
+      if (t && t.index && t.index.length) ut.push({ mesh: { pos: t.pos, index: t.index }, slag: 'befintlig' });
+    }
+    return ut;
+  }
+
+  /** Sektioner: marken, och husen, skissen och träden i snitt och i vy ut till siktdjupet (0.17.3), som DXF och PDF. */
+  async function skapaSektioner(kor) {
+    const { X0, Y0, Z0, extraInfo, filer, namn, projekt, r, sammanExtra, sektioner, senaste, varningar } = kor;
     // --- Sektioner
     if (sektioner.length) {
       try {
         // profilen ritas från vänster till höger sett i blickriktningen: A→B normalt, B→A om linjen är vänd
-        const sek = sektioner.map(s => Object.assign({ namn: s.namn, a: s.a, b: s.b, vand: s.vand }, s.vand ? Analys.sektion(s.b, s.a, kor.dtmZ, kor.laserSek) : Analys.sektion(s.a, s.b, kor.dtmZ, kor.laserSek)));
+        const sek = sektioner.map(s => Object.assign({ namn: s.namn, a: s.a, b: s.b, vand: s.vand, djup: s.djup }, s.vand ? Analys.sektion(s.b, s.a, kor.dtmZ, kor.laserSek) : Analys.sektion(s.a, s.b, kor.dtmZ, kor.laserSek)));
+        // husen, skissen och träden (0.17.3, EC)
+        const kroppar = sektionsKroppar(senaste), trad = senaste.trad || [], sym = tradsymbol();
+        const mark = kor.dtmZ ? ((x, y) => Analys.nod(kor.dtmZ, kor.dtmZ.z, x, y)) : null;
+        for (const s of sek) {
+          try {
+            s.vy = Sektionsvy.rita({ a: s.vand ? s.b : s.a, b: s.vand ? s.a : s.b, djup: s.djup, mark, kroppar, trad, tradsymbol: sym, markSnitt: s.mark });
+          } catch (e) { console.error(e); varningar.push(`Sektion ${s.namn}: husen och träden kunde inte ritas (${e.message}).`); }
+        }
         senaste.sektioner = sek;
         filer[`sektioner/${namn}_sektioner.dxf`] = Analys.dxfSektioner(sek, Z0);
         filer[`sektioner/${namn}_sektionslinjer_lokal.dxf`] = Analys.dxfSektionslinjer(sek, r, X0, Y0);
         filer[`sektioner/${namn}_sektionslinjer_sweref.dxf`] = Analys.dxfSektionslinjer(sek, r, 0, 0);
+        try {
+          await laddaPdf();
+          filer[`sektioner/${namn}_sektioner.pdf`] = Sektionsblad.pdf({ sektioner: sek, fonter,
+            titel: { projekt: projekt || namn, kommun: kommunText(), datum: idag(),
+              kallor: `Ur Markhöjdmodell${kor.laserSek ? ', Laserdata skog' : ''}${senaste.byggnader ? ' och Byggnad' : ''} © Lantmäteriet (CC BY 4.0). Skapat med Höjdkurvor ${window.HOJDKURVOR ? window.HOJDKURVOR.version : ''}. Underlag för tidiga skeden.` } });
+        } catch (e) { console.error(e); varningar.push('Sektionerna som PDF: ' + e.message); }
+        const antal = s => s.vy ? `${s.vy.antal.snitt} i snitt, ${s.vy.antal.kroppar} hus och kroppar och ${s.vy.antal.trad} träd inom ${fmt(s.djup)} m` : 'bara marken';
         extraInfo.push('', 'SEKTIONER',
-          `  ${sek.map(s => `${s.namn}–${s.namn} ${fmt(s.langd, 1)} m`).join(', ')}.`,
-          '  Blickriktningen visas med pilar i _sektionslinjer-filerna. Profilen ritas så som den syns i blickriktningen.',
+          `  ${sek.map(s => `${s.namn}–${s.namn} ${fmt(s.langd, 1)} m (${antal(s)})`).join(', ')}.`,
+          '  Blickriktningen visas med pilar i _sektionslinjer-filerna, och siktdjupet med SEKTION_SIKTDJUP. Profilen ritas så som den syns i blickriktningen.',
           '  _sektioner.dxf: x = avstånd längs linjen (m), y = höjd i RH 2000' + (Z0 ? ` minus Z0 (${fmt(Z0, 3)})` : '') + '. Sektionerna ligger under varandra.',
-          '  Lager: SEKTION_MARK (marken), SEKTION_YTA (övre kontur av träd och byggnader), SEKTION_PUNKTER (laserpunkter inom 2 m),',
-          '         SEKTION_REF (referenslinje med avstånd var 10:e meter), SEKTION_TEXT.',
-          ...(kor.laserSek ? [] : ['  Laserdata saknas, så sektionerna visar bara marken.']));
+          '  Lager: SEKTION_MARK (marken), SEKTION_YTA (övre kontur av träd och byggnader ur laserpunkterna), SEKTION_PUNKTER (laserpunkter inom 2 m),',
+          '         SEKTION_REF (referenslinje med avstånd var 10:e meter), SEKTION_TEXT,',
+          '         SEKTION_SNITT_BYGGNAD och SEKTION_SNITT_SKISS (det som skärs av snittet), SEKTION_VY_BYGGNAD och SEKTION_VY_SKISS (synligt bakom snittet),',
+          '         SEKTION_TRAD (träden som symboler skalade efter höjd och krona) och SEKTION_MARK_VY (terrängen bakom, där den syns över marken i snittet).',
+          '  Husen har taket ur laserdatan (förenklat, som i 3D-vyn) eller platt tak. Gårdar i Lantmäteriets hus är inte med. Bara hus och träd',
+          '  som finns i underlaget kommer med, alltså inom utsnittet. Det som skyms av hus, skiss eller terräng närmare snittet ritas inte.',
+          '  _sektioner.pdf: en sektion per A3-blad i en vanlig skala, med samma innehåll.',
+          ...(kor.laserSek ? [] : ['  Laserdata saknas, så sektionerna visar bara marken och skissen.']));
         sammanExtra.push(['Sektioner', sek.map(s => s.namn).join(', ')]);
       } catch (e) { console.error(e); varningar.push('Sektioner: ' + e.message); }
     }
@@ -2756,7 +2832,7 @@
       try {
         delFramsteg('sol', 0, val.horisont ? 'Räknar horisont' : 'Ritar soldiagram');
         let extra = {};
-        let horFel = null;
+        let horFel = null, horCtx = null;
         if (val.horisont) {
           // Misslyckas horisonten skapas soldiagrammet ändå, utan horisont (0.12.1).
           try {
@@ -2778,6 +2854,7 @@
             const varText = state.horPunkt ? 'i vald punkt' : 'i utsnittets mitt';
             const hor = Analys.horisont(mittTM[0], mittTM[1], z0, nara, fjarr, konvH);
             const horMark = kor.laserTM ? Analys.horisont(mittTM[0], mittTM[1], z0, bara, fjarr, konvH) : null;
+            horCtx = { nara, bara, fjarr, konvH, varText, zMark: z0 - ogon };
             const ogonTxt = String(ogon).replace('.', ',');
             const rensatTxt = rensat ? ` Ett träd eller en byggnad (${fmt(rensat)} m²) står på punkten och räknas inte.` : '';
             extra = {
@@ -2811,7 +2888,29 @@
         extraInfo.push('', 'SOLDIAGRAM',
           `  Dagjämningar och solstånd ${SOL_AR} för utsnittets mitt, ${fmt(mitt.lat, 4)}° N ${fmt(mitt.lon, 4)}° Ö.`,
           '  Beräknat med NOAA:s solalgoritm och Meeus, kontrollerat mot NREL SPA.');
-        sammanExtra.push(['Soldiagram', `${SOL_AR}${extra.horisont ? ', med horisont' : (horFel ? ', utan horisont (fel)' : '')}`]);
+        // fler höjder i samma punkt (0.17.3, DY): horisonten räknas om från varje höjd, bara bladen i mappen
+        const fler = kor.solHojder || [];
+        if (fler.length && !horCtx) varningar.push(`Soldiagram: de ${fler.length === 1 ? 'extra höjden' : fler.length + ' extra höjderna'} kräver horisonten, så ${fler.length === 1 ? 'den' : 'de'} gjordes inte.`);
+        const gjorda = [];
+        if (fler.length && horCtx) {
+          const c = horCtx, ogonTxt0 = String(ogon).replace('.', ',');
+          for (const h of fler) {
+            const z = h.plus != null ? h.plus : c.zMark + h.hojd;
+            const txt = h.plus != null ? `+${fmt(h.plus, 2)} (RH 2000)` : `${fmt(h.hojd, h.hojd % 1 ? 1 : 0)} m över mark`;
+            if (!(z > c.zMark)) { varningar.push(`Soldiagram: ${txt} ligger under marken i punkten (+${fmt(c.zMark, 2)}) och gjordes inte.`); continue; }
+            const hor = Analys.horisont(mittTM[0], mittTM[1], z, c.nara, c.fjarr, c.konvH);
+            const horMark = kor.laserTM ? Analys.horisont(mittTM[0], mittTM[1], z, c.bara, c.fjarr, c.konvH) : null;
+            const sdx = await skapaSoldiagram(Object.assign({}, extra, { horisont: hor, horisontMark: horMark,
+              horisontPunkt: `${txt} ${c.varText}`, horisontText: `Horisont: terräng, sedd ${txt} ${c.varText}.` }));
+            const etikett = h.plus != null ? `plus_${fmt(h.plus, 2).replace(/\s/g, '')}` : `${fmt(h.hojd, h.hojd % 1 ? 1 : 0)}m`;
+            filer[`soldiagram/soldiagram_${SOL_AR}_${etikett}_svart.pdf`] = sdx.svart;
+            filer[`soldiagram/soldiagram_${SOL_AR}_${etikett}_vit.pdf`] = sdx.vit;
+            gjorda.push(`${txt} (+${fmt(z, 2)}): soldiagram_${SOL_AR}_${etikett}_*.pdf`);
+          }
+          if (gjorda.length) extraInfo.push(`  Fler höjder i samma punkt, med horisonten räknad från varje höjd (det första bladet är sett ${ogonTxt0} m över mark):`,
+            ...gjorda.map(g => '    ' + g), '  Bara det första bladet är med i platsanalysen.');
+        }
+        sammanExtra.push(['Soldiagram', `${SOL_AR}${extra.horisont ? ', med horisont' : (horFel ? ', utan horisont (fel)' : '')}${gjorda.length ? `, ${gjorda.length + 1} höjder` : ''}`]);
       } catch (e) { console.error(e); varningar.push('Soldiagram: ' + e.message); }
     }
   }
@@ -3036,7 +3135,8 @@
       platsanalys: f => /^[^/]+_platsanalys\.pdf$/.test(f),
       lutning: f => /^platsanalys\/.+_lutning\.pdf$/.test(f),
       skyfall: f => /^platsanalys\/.+_skyfall\.pdf$/.test(f),
-      soldiagram: f => /^soldiagram\/.+_svart\.pdf$/.test(f),
+      soldiagram: f => /^soldiagram\/soldiagram_\d+_svart\.pdf$/.test(f),
+      sektioner: f => /^sektioner\/.+_sektioner\.pdf$/.test(f),
       skuggor: f => /^skuggor\/.+_skuggstudie\.pdf$/.test(f),
       fasadsol: f => /^fasadsol\/.+\.pdf$/.test(f),
     };

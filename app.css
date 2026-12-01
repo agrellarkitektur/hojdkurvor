@@ -466,6 +466,11 @@ h3.grupp { margin: 22px 0 6px; padding-top: 14px; border-top: 1px solid var(--ru
 .nollpunkt circle, .nollpunkt path { stroke: var(--annot); stroke-width: 1.8; fill: none; }
 .nollpunkt .text { position: absolute; left: 22px; top: 22px; font-family: var(--mono); font-size: 11.5px; line-height: 1.35; color: var(--annot); white-space: nowrap; text-shadow: 0 0 2px var(--halo), 0 0 2px var(--halo), 0 0 3px var(--halo); }
 .sektion-ande svg { overflow: visible; pointer-events: none; }
+/* siktdjupets handtag (0.17.3): en liten ruta mitt på den streckade linjen */
+.sektion-djup { background: var(--halo); border: 1.5px solid var(--annot); border-radius: 2px; box-sizing: border-box; cursor: grab; }
+.sektion-djup:active { cursor: grabbing; }
+.sektion-djupfalt { white-space: nowrap; }
+.sektion-djupfalt input { width: 3.2em; padding: 1px 4px; font: inherit; text-align: right; }
 .sektion-ande path { stroke: var(--annot); stroke-width: 1.3; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .sektion-ande text { fill: var(--annot); font-family: var(--mono); font-size: 13px; font-weight: 600; paint-order: stroke; stroke: var(--halo); stroke-width: 3px; }
 .horpunkt svg circle { stroke: var(--annot); fill: none; stroke-width: 1.6; }

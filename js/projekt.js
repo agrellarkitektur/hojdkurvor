@@ -171,7 +171,11 @@
       // hel i planen vid gränsen mellan golvnivåer (0.17.2)
       if ('nivaHel' in v && typeof v.nivaHel !== 'boolean') delete v.nivaHel;
     });
-    ut.inmatning.sektioner.forEach(s => { s.namn = text(s.namn, 40); });
+    ut.inmatning.sektioner.forEach(s => {
+      s.namn = text(s.namn, 40);
+      // siktdjupet i meter (0.17.3); saknas det gäller förvalet
+      if ('djup' in s) { if (typeof s.djup === 'number' && isFinite(s.djup)) s.djup = Math.min(300, Math.max(0, s.djup)); else delete s.djup; }
+    });
     for (const k of ['namn', 'kommun', 'fastighet', 'uppdrag', 'anteckning', 'ritadAv', 'ritningsnummer']) {
       if (k in ut.projekt && typeof ut.projekt[k] !== 'string') ut.projekt[k] = text(ut.projekt[k], 200);
     }

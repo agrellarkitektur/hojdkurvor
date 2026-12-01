@@ -8,11 +8,12 @@ globalThis.Tradsymbol = require('../js/tradsymbol.js');
 const S = require('../js/sektionsvy.js');
 
 /** En låda som mesh: fotavtrycket [x0, y0, x1, y1], från z0 till z1. */
-function lada(x0, y0, x1, y1, z0, z1) {
+function lada(x0, y0, x1, y1, z0, z1, utanTak = false) {
   const h = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], pos = [], index = [];
   const p = (x, y, z) => { pos.push(x, y, z); return pos.length / 3 - 1; };
   const b = h.map(q => p(q[0], q[1], z0)), t = h.map(q => p(q[0], q[1], z1));
-  index.push(b[0], b[2], b[1], b[0], b[3], b[2], t[0], t[1], t[2], t[0], t[2], t[3]);
+  index.push(b[0], b[2], b[1], b[0], b[3], b[2]);
+  if (!utanTak) index.push(t[0], t[1], t[2], t[0], t[2], t[3]);
   for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; index.push(b[i], b[j], t[j], b[i], t[j], t[i]); }
   return { pos, index };
 }
@@ -74,3 +75,47 @@ assert.deepStrictEqual(S.siktlinje([0, 0], [10, 0], 5, true), [[0, -5], [10, -5]
 assert.strictEqual(S.djupFor([0, 0], [10, 0], false, [3, 7]), 7);
 assert.strictEqual(S.rundaDjup(1000), S.MAX_DJUP);
 console.log('sektionsvy.test.js: alla prov godkända');
+
+// PDF:en och DXF:en med husen och träden (0.17.3)
+{
+  globalThis.window = globalThis;
+  globalThis.jspdf = require('../vendor/jspdf.umd.min.js');
+  globalThis.Utskrift = require('../js/utskrift.js');
+  globalThis.Dxf = require('../js/dxf.js');
+  globalThis.proj4 = require('../vendor/proj4.js');
+  globalThis.Terrang = require('../js/karna.js');
+  const Analys = require('../js/analys.js');
+  const SB = require('../js/sektionsblad.js');
+  // väggarna och taket i två mesh, som husen med tak ur laserdatan (takets fot lite innanför väggen)
+  let grupp = 0;
+  const sadel = (x0, y0, x1, y1, z0, tf, nock, slag) => {
+    const g = 'hus' + grupp++, ym = (y0 + y1) / 2, e = 0.12, pos = [];
+    pos.push(x0 + e, y0 + e, tf, x1 - e, y0 + e, tf, x1 - e, y1 - e, tf, x0 + e, y1 - e, tf, x0 + e, ym, nock, x1 - e, ym, nock);
+    return [{ mesh: lada(x0, y0, x1, y1, z0, tf, true), slag, grupp: g },
+      { mesh: { pos, index: [0, 1, 5, 0, 5, 4, 2, 3, 4, 2, 4, 5, 0, 4, 3, 1, 2, 5] }, slag, grupp: g }];
+  };
+  const kulle2 = (x, y) => 100 + 0.04 * x + Math.max(0, 6 - Math.abs(y - 45) * 0.5);
+  const kroppar = [...sadel(10, -6, 24, 6, 100.4, 106, 110, 'befintlig'), { mesh: lada(34, 8, 52, 18, 101.4, 110.5), slag: 'skiss' },
+    ...sadel(60, 20, 72, 30, 102.4, 107.5, 111, 'befintlig')];
+  const tr = [{ x: 28, y: 1, zMark: 101.1, hojd: 11, krona: 7, art: 'lov' }, { x: 80, y: 12, zMark: 103.2, hojd: 22, krona: 5 },
+    { x: 56, y: 35, zMark: 102.2, hojd: 16, krona: 4.5, art: 'tall' }, { x: 90, y: 6, zMark: 103.6, hojd: 9, krona: 6, art: 'bjork' }];
+  const ms = []; for (let d = 0; d <= 100; d += 0.5) ms.push([d, kulle2(d, 0)]);
+  const sek = [{ namn: 'A', a: [0, 0], b: [100, 0], vand: false, djup: 50, langd: 100, mark: ms, yta: ms, punkter: [] }];
+  sek[0].vy = S.rita({ a: [0, 0], b: [100, 0], djup: 50, mark: kulle2, kroppar, trad: tr, tradsymbol: 'art', markSnitt: ms });
+  assert.strictEqual(sek[0].vy.antal.snitt, 1);
+  assert.strictEqual(sek[0].vy.snitt.length, 1, 'väggarna och taket fogas till en sluten linje');
+  assert.ok(sek[0].vy.snitt[0].sluten && Math.max(...sek[0].vy.snitt[0].pts.map(p => p[1])) > 109.9, 'upp till nocken');
+  assert.strictEqual(sek[0].vy.antal.kroppar, 3, 'huset i snitt, skissen och huset bakom');
+  const pdf = SB.pdf({ sektioner: sek, titel: { projekt: 'Prov', kommun: 'Vimmerby kommun', datum: '2026-12-01' } });
+  assert.ok(pdf.byteLength > 3000);
+  assert.strictEqual(SB.skala(100, 20, 380, 220), 400, '100 m på 380 mm: 1:400 (1:250 ger 400 mm)');
+  const dxf = Analys.dxfSektioner(sek, 0);
+  for (const l of ['SEKTION_SNITT_BYGGNAD', 'SEKTION_VY_SKISS', 'SEKTION_TRAD', 'SEKTION_MARK_VY']) assert.ok(dxf.includes(l), l);
+  const linjer = Analys.dxfSektionslinjer(sek, { xmin: 0, ymin: -10, xmax: 100, ymax: 60 }, 0, 0);
+  assert.ok(linjer.includes('SEKTION_SIKTDJUP'));
+  if (process.env.SEKTION_UT) {
+    require('fs').writeFileSync(require('path').join(process.env.SEKTION_UT, 'sektioner.pdf'), Buffer.from(pdf));
+    require('fs').writeFileSync(require('path').join(process.env.SEKTION_UT, 'sektioner.dxf'), dxf);
+  }
+  console.log('sektionsvy.test.js: PDF och DXF godkända');
+}

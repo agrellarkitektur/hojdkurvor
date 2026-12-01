@@ -92,17 +92,15 @@
    */
   function vy(form) {
     if (form === 'gran') {
-      const bas = 0.1, pts = [[-0.5, bas]], tander = 6;
-      // taggiga sidor: varje tand går ut och in en bit
-      for (let i = 1; i <= tander; i++) {
-        const f = i / tander, y = bas + (1 - bas) * f, x = -0.5 * (1 - f);
-        pts.push([x + 0.09 * (1 - f) + 0.02, y - 0.04], [x, y]);
+      // fem våningar av grenar som smalnar av uppåt, varje våning lite utskjuten under den ovanför
+      const bas = 0.08, n = 5, v = [], h = [];
+      for (let i = 0; i < n; i++) {
+        const y0 = bas + (1 - bas) * i / n, y1 = bas + (1 - bas) * (i + 1) / n, w = 0.5 * (1 - i / (n + 0.6));
+        v.push([-w, y0], [-w * 0.42, y1 - (i < n - 1 ? 0 : (1 - bas) / n)]);
+        h.unshift([w * 0.42, y1 - (i < n - 1 ? 0 : (1 - bas) / n)], [w, y0]);
       }
-      pts.pop(); pts.push([0, 1]);
-      for (let i = tander - 1; i >= 0; i--) {
-        const f = i / tander, y = bas + (1 - bas) * f, x = 0.5 * (1 - f);
-        pts.push([x - 0.09 * (1 - f) - 0.02, y + 0.04 * (i ? 1 : 0)], [x, y]);
-      }
+      v.pop(); h.shift();
+      const pts = v.concat([[0, 1]], h);
       return [{ del: 'stam', pts: [[0, 0], [0, bas]] }, { del: 'krona', pts, sluten: true }];
     }
     if (form === 'tall') return [{ del: 'stam', pts: [[0, 0], [0, 0.62]] }, { del: 'krona', pts: ellipsMoln(0, 0.81, 0.5, 0.19, 7), sluten: true }];

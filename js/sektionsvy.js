@@ -72,11 +72,26 @@
     return ut;
   }
 
-  /** Slår ihop sträckor [[d, z], [d, z]] till linjer där ändarna möts (mm). Slutna får sluten: true. */
-  function kedja(strackor) {
+  /**
+   * Slår ihop sträckor [[d, z], [d, z]] till linjer där ändarna möts (mm). Slutna får sluten: true. Med tol > 0 fogas
+   * också ändar som ligger närmare än tol (m), som väggarnas överkant och takets fot i ett hus med tak ur laserdatan.
+   */
+  function kedja(strackor, tol = 0) {
     const nyck = p => `${Math.round(p[0] * 1000)},${Math.round(p[1] * 1000)}`;
     const vid = new Map(), anv = new Uint8Array(strackor.length);
     strackor.forEach((s, i) => { for (const p of s) { const k = nyck(p); if (!vid.has(k)) vid.set(k, []); vid.get(k).push(i); } });
+    /** Närmaste oanvända sträcka med en ände inom tol från p: [index, den andra änden]. */
+    function nara(p) {
+      const k = (vid.get(nyck(p)) || []).find(j => !anv[j]);
+      if (k != null) { const s = strackor[k]; return [k, nyck(s[0]) === nyck(p) ? s[1] : s[0]]; }
+      if (!(tol > 0)) return null;
+      let bast = null, bd = tol;
+      for (let j = 0; j < strackor.length; j++) {
+        if (anv[j]) continue;
+        for (let e = 0; e < 2; e++) { const q = strackor[j][e], d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d <= bd) { bd = d; bast = [j, strackor[j][1 - e]]; } }
+      }
+      return bast;
+    }
     const ut = [];
     for (let i = 0; i < strackor.length; i++) {
       if (anv[i]) continue;
@@ -85,14 +100,14 @@
       for (const slut of [1, 0]) {
         for (;;) {
           const p = slut ? pts[pts.length - 1] : pts[0];
-          const j = (vid.get(nyck(p)) || []).find(k => !anv[k]);
-          if (j == null) break;
-          anv[j] = 1;
-          const s = strackor[j], nasta = nyck(s[0]) === nyck(p) ? s[1] : s[0];
-          if (slut) pts.push(nasta); else pts.unshift(nasta);
+          if (pts.length > 2 && Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) <= Math.max(tol, 1e-3)) break;
+          const n = nara(p);
+          if (!n) break;
+          anv[n[0]] = 1;
+          if (slut) pts.push(n[1]); else pts.unshift(n[1]);
         }
       }
-      const sluten = pts.length > 3 && nyck(pts[0]) === nyck(pts[pts.length - 1]);
+      const sluten = pts.length > 3 && Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) <= Math.max(tol, 1e-3);
       if (sluten) pts.pop();
       ut.push({ pts, sluten });
     }
@@ -101,9 +116,10 @@
 
   /**
    * Sektionen med byggnader och träd.
-   * opt: { a, b (zonen), djup (m), mark(x, y) → z (RH 2000, NaN utanför), kroppar: [{ mesh: { pos, index, mjuk }, slag }],
+   * opt: { a, b (zonen), djup (m), mark(x, y) → z (RH 2000, NaN utanför), kroppar: [{ mesh: { pos, index, mjuk }, slag, grupp }],
    *   trad: [{ x, y, zMark, hojd, krona, art }], tradsymbol, markSnitt: [[d, z]] (marken i snittet) }.
-   * slag är 'skiss' (projektets kroppar) eller 'befintlig' (husen och omgivningen).
+   * slag är 'skiss' (projektets kroppar) eller 'befintlig' (husen och omgivningen). Kroppar med samma grupp skärs som en
+   * (ändarna fogas inom 0,35 m), till exempel ett hus med väggarna och taket ur laserdatan i olika mesh.
    * Ger { langd, djup, snitt: [{ slag, pts, sluten }], vy: [{ slag, pts }], markVy: [[[d, z], …]], trad: [{ pts, sluten, snitt }],
    *   antal: { kroppar, snitt, trad }, upplosning }.
    */
@@ -185,32 +201,36 @@
       return t <= m + 0.05 + 0.002 * Math.abs(t);
     }
 
-    // snittet: där planet t = 0 skär trianglarna
-    for (const K of kroppar) {
-      const { P, index, t0, t1 } = K;
-      if (!(t0 < 0 && t1 > 0)) continue;
+    // snittet: där planet t = 0 skär trianglarna, per grupp (ett hus med väggar och tak i olika mesh är en grupp)
+    const grupper = new Map();
+    kroppar.forEach((K, i) => { const g = K.k.grupp != null ? K.k.grupp : 'k' + i; if (!grupper.has(g)) grupper.set(g, []); grupper.get(g).push(K); });
+    for (const lista of grupper.values()) {
       const strackor = [];
-      for (let n = 0; n < index.length; n += 3) {
-        const q = [0, 1, 2].map(j => [P[index[n + j] * 3], P[index[n + j] * 3 + 1], P[index[n + j] * 3 + 2]]);
-        const pkt = [];
-        for (let j = 0; j < 3; j++) {
-          const p = q[j], r = q[(j + 1) % 3];
-          if ((p[1] < 0) !== (r[1] < 0)) { const f = -p[1] / (r[1] - p[1]); pkt.push([p[0] + (r[0] - p[0]) * f, p[2] + (r[2] - p[2]) * f]); }
+      for (const K of lista) {
+        const { P, index, t0, t1 } = K;
+        if (!(t0 < 0 && t1 > 0)) continue;
+        for (let n = 0; n < index.length; n += 3) {
+          const q = [0, 1, 2].map(j => [P[index[n + j] * 3], P[index[n + j] * 3 + 1], P[index[n + j] * 3 + 2]]);
+          const pkt = [];
+          for (let j = 0; j < 3; j++) {
+            const p = q[j], r = q[(j + 1) % 3];
+            if ((p[1] < 0) !== (r[1] < 0)) { const f = -p[1] / (r[1] - p[1]); pkt.push([p[0] + (r[0] - p[0]) * f, p[2] + (r[2] - p[2]) * f]); }
+          }
+          if (pkt.length !== 2) continue;
+          // bara inom linjens längd
+          let [p, r] = pkt;
+          if ((p[0] < 0 && r[0] < 0) || (p[0] > L && r[0] > L)) continue;
+          const kl = (u, v, d) => [d, u[1] + (v[1] - u[1]) * (d - u[0]) / (v[0] - u[0])];
+          if (p[0] < 0) p = kl(p, r, 0); else if (r[0] < 0) r = kl(r, p, 0);
+          if (p[0] > L) p = kl(p, r, L); else if (r[0] > L) r = kl(r, p, L);
+          if (Math.hypot(p[0] - r[0], p[1] - r[1]) > 1e-6) strackor.push([p, r]);
         }
-        if (pkt.length !== 2) continue;
-        // bara inom linjens längd
-        let [p, r] = pkt;
-        if ((p[0] < 0 && r[0] < 0) || (p[0] > L && r[0] > L)) continue;
-        const kl = (u, v, d) => [d, u[1] + (v[1] - u[1]) * (d - u[0]) / (v[0] - u[0])];
-        if (p[0] < 0) p = kl(p, r, 0); else if (r[0] < 0) r = kl(r, p, 0);
-        if (p[0] > L) p = kl(p, r, L); else if (r[0] > L) r = kl(r, p, L);
-        if (Math.hypot(p[0] - r[0], p[1] - r[1]) > 1e-6) strackor.push([p, r]);
       }
-      const linjer = kedja(strackor);
-      if (!linjer.length) continue;
-      K.snitt = linjer;
+      if (!strackor.length) continue;
+      const linjer = kedja(strackor, lista.length > 1 ? 0.35 : 0);
+      lista[0].snitt = linjer;
       ut.antal.snitt++;
-      for (const l of linjer) ut.snitt.push({ slag: K.k.slag, pts: l.pts, sluten: l.sluten });
+      for (const l of linjer) ut.snitt.push({ slag: lista[0].k.slag, pts: l.pts, sluten: l.sluten });
     }
 
     // bufferten: kropparnas ytor bakom snittet, terrängen och snittytorna
@@ -293,8 +313,9 @@
     }
 
     // kropparnas och husens synliga kanter bakom snittet
-    const mot = [-nx, -ny, 0];
-    for (const K of kroppar) {
+    const mot = [-nx, -ny, 0], sedda = new Set();
+    kroppar.forEach((K, i) => { if (K.snitt) sedda.add(K.k.grupp != null ? K.k.grupp : 'k' + i); });
+    for (const [i, K] of kroppar.entries()) {
       if (K.t1 < 0) continue;
       let med = false;
       for (const [p0, q0] of kanter(K.k.mesh, { mot })) {
@@ -302,8 +323,9 @@
         if (!s) continue;
         for (const bit of synligaBitar(s[0], s[1])) { ut.vy.push({ slag: K.k.slag, pts: bit }); med = true; }
       }
-      if (med || K.snitt) ut.antal.kroppar++;
+      if (med) sedda.add(K.k.grupp != null ? K.k.grupp : 'k' + i);
     }
+    ut.antal.kroppar = sedda.size;
     // kedja vy-linjerna per slag
     const perSlag = {};
     for (const v of ut.vy) (perSlag[v.slag] = perSlag[v.slag] || []).push(v.pts);

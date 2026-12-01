@@ -492,17 +492,28 @@
   /**
    * Sektioner i en DXF, staplade under varandra. x = avstånd längs linjen, y = höjd (RH 2000 − dz).
    * Lager: SEKTION_MARK, SEKTION_YTA (övre kontur av träd och byggnader), SEKTION_PUNKTER, SEKTION_TEXT, SEKTION_REF.
+   * Med s.vy (Sektionsvy.rita, 0.17.3, EC): SEKTION_SNITT_BYGGNAD och SEKTION_SNITT_SKISS (det som skärs),
+   * SEKTION_VY_BYGGNAD och SEKTION_VY_SKISS (synligt bakom snittet), SEKTION_TRAD och SEKTION_MARK_VY.
    */
   function dxfSektioner(sektioner, dz) {
     const objekt = [];
     let yOff = 0;
     for (const s of sektioner) {
       const zs = s.mark.map(p => p[1]).concat(s.yta.map(p => p[1]));
+      const v = s.vy;
+      if (v) for (const l of [].concat(v.snitt, v.vy, v.trad)) for (const p of l.pts) zs.push(p[1]);
       const zmin = Math.min(...zs), zmax = Math.max(...zs);
       const ref = Math.floor((zmin - 2) / 5) * 5;            // referenslinje på jämn höjd under marken
       const ty = v => v - dz + yOff;
       objekt.push({ typ: 'pl', lager: 'SEKTION_MARK', pts: s.mark.map(p => [p[0], ty(p[1])]) });
       objekt.push({ typ: 'pl', lager: 'SEKTION_YTA', pts: s.yta.map(p => [p[0], ty(p[1])]) });
+      if (v) {
+        const SL = { skiss: 'SKISS', befintlig: 'BYGGNAD' };
+        for (const l of v.snitt) objekt.push({ typ: 'pl', lager: 'SEKTION_SNITT_' + (SL[l.slag] || 'BYGGNAD'), pts: l.pts.map(p => [p[0], ty(p[1])]), sluten: l.sluten });
+        for (const l of v.vy) objekt.push({ typ: 'pl', lager: 'SEKTION_VY_' + (SL[l.slag] || 'BYGGNAD'), pts: l.pts.map(p => [p[0], ty(p[1])]) });
+        for (const l of v.trad) objekt.push({ typ: 'pl', lager: 'SEKTION_TRAD', pts: l.pts.map(p => [p[0], ty(p[1])]) });
+        for (const l of v.markVy) objekt.push({ typ: 'pl', lager: 'SEKTION_MARK_VY', pts: l.map(p => [p[0], ty(p[1])]) });
+      }
       for (const [d, z, k] of s.punkter) if (k !== 2 && k !== 9) objekt.push({ typ: 'punkt', lager: 'SEKTION_PUNKTER', x: d, y: ty(z) });
       objekt.push({ typ: 'pl', lager: 'SEKTION_REF', pts: [[0, ty(ref)], [s.langd, ty(ref)]] });
       objekt.push({ typ: 'text', lager: 'SEKTION_TEXT', x: 0, y: ty(ref) - 3, h: 2, text: `${s.namn}–${s.namn}   längd ${kom(s.langd, 1)} m` });
@@ -517,7 +528,8 @@
       }
       yOff -= (zmax - ref) + 25;
     }
-    return Dxf.skriv({ SEKTION_MARK: 30, SEKTION_YTA: 3, SEKTION_PUNKTER: 8, SEKTION_TEXT: 7, SEKTION_REF: 9 }, objekt, {});
+    return Dxf.skriv({ SEKTION_MARK: 30, SEKTION_YTA: 3, SEKTION_PUNKTER: 8, SEKTION_TEXT: 7, SEKTION_REF: 9,
+      ...(sektioner.some(s => s.vy) ? { SEKTION_SNITT_BYGGNAD: 7, SEKTION_SNITT_SKISS: 1, SEKTION_VY_BYGGNAD: 8, SEKTION_VY_SKISS: 1, SEKTION_TRAD: 3, SEKTION_MARK_VY: 32 } : {}) }, objekt, {});
   }
 
   /** Sektionslinjerna i plan. */
@@ -529,6 +541,12 @@
       const dxr = (s.b[0] - s.a[0]) / l, dyr = (s.b[1] - s.a[1]) / l;
       const nx = s.vand ? dyr : -dyr, ny = s.vand ? -dxr : dxr, P = Math.min(4, l / 6), h = P * 0.35;
       objekt.push({ typ: 'pl', lager: 'SEKTIONSLINJE', pts: [s.a, s.b] });
+      // siktdjupet (0.17.3, EC): linjen parallell med snittet, och strecken ut till den från ändarna
+      if (s.djup > 0) {
+        const d = [[s.a[0] + nx * s.djup, s.a[1] + ny * s.djup], [s.b[0] + nx * s.djup, s.b[1] + ny * s.djup]];
+        objekt.push({ typ: 'pl', lager: 'SEKTION_SIKTDJUP', pts: d });
+        objekt.push({ typ: 'pl', lager: 'SEKTION_SIKTDJUP', pts: [s.a, d[0]] }, { typ: 'pl', lager: 'SEKTION_SIKTDJUP', pts: [s.b, d[1]] });
+      }
       for (const [ex, ey, ut] of [[s.a[0], s.a[1], -1], [s.b[0], s.b[1], 1]]) {
         const tx = ex + nx * P, ty = ey + ny * P;
         objekt.push({ typ: 'pl', lager: 'SEKTIONSLINJE', pts: [[ex, ey], [tx, ty]] });
@@ -537,7 +555,7 @@
       }
     }
     objekt.push(ram(r));
-    return Dxf.skriv({ SEKTIONSLINJE: 6, SEKTIONSLINJE_TEXT: 6, UTSNITT: 3 }, objekt, { dx, dy, ext: r });
+    return Dxf.skriv({ SEKTIONSLINJE: 6, SEKTIONSLINJE_TEXT: 6, ...(sektioner.some(s => s.djup > 0) ? { SEKTION_SIKTDJUP: 9 } : {}), UTSNITT: 3 }, objekt, { dx, dy, ext: r });
   }
 
   /** Världsfil för en bild (x0, y1 = mitten av övre vänstra pixeln). dx, dy ≠ 0 ger lokala koordinater med eventuell vridning. */

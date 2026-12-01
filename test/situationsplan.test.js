@@ -132,7 +132,7 @@ prov('0.16.1: underlag, gränser ovanpå, mått av, koordinatlista, ledare, skra
   let R = S.ritning({ volymer: v, granser: TOMT, underlag, ledare, visa: { kurvor: true, trad: true, vagar: true, skydd: true, koordlista: true } });
   assert.strictEqual(R.linjer.filter(l => l.lager === 'KURVA').length, 2);
   assert.deepStrictEqual(R.texter.filter(t => t.lager === 'KURVTEXT').map(t => t.text), ['33'], 'siffror bara på hela meter');
-  assert.strictEqual(R.cirklar.filter(c => c.lager === 'TRAD').length, 1, 'dolda träd ritas inte');
+  assert.strictEqual(R.trad.length, 1, 'dolda träd ritas inte (0.17.3: som symbol)');
   assert.strictEqual(R.linjer.filter(l => l.lager === 'VAG').length, 1);
   assert.strictEqual(R.linjer.filter(l => l.lager === 'STRAND').length, 1);
   assert.strictEqual(R.cirklar.filter(c => c.lager === 'LAMNING').length, 1);
@@ -171,6 +171,13 @@ prov('0.16.1: underlag, gränser ovanpå, mått av, koordinatlista, ledare, skra
   const dxf = S.dxf({ volymer: v, granser: TOMT, underlag, ledare, visa: { kurvor: true, trad: true, koordlista: true } });
   for (const l of ['SITPLAN_HOJDKURVA', 'SITPLAN_TRAD', 'SITPLAN_LEDARE', 'SITPLAN_KOORDINATLISTA']) assert(dxf.includes(l), l);
   assert(dxf.includes('CIRCLE'));
+  // träden som block (0.17.3, EA) med den valda symbolen
+  globalThis.Trad3D = require('../js/trad3d.js'); globalThis.Tradsymbol = require('../js/tradsymbol.js');
+  const dxf2 = S.dxf({ volymer: v, granser: TOMT, underlag: Object.assign({}, underlag, { tradsymbol: 'barr' }), visa: { trad: true } });
+  assert(/\r\nINSERT\r\n8\r\nSITPLAN_TRAD\r\n2\r\nTRAD_BARR\r\n/.test(dxf2), 'insättningar av barrblocket');
+  assert(dxf2.includes('BLOCKS'));
+  assert(S.pdf({ volymer: v, granser: TOMT, underlag: Object.assign({}, underlag, { tradsymbol: 'lov' }), visa: { trad: true }, zonNamn: 'SWEREF 99 15 00' }).byteLength > 5000);
+  delete globalThis.Tradsymbol; delete globalThis.Trad3D;
 });
 
 prov('0.16.4: texter utanför små byggnader, gränsmått mot en annan gräns, befintliga utan mått, grupperad koordinatlista, rutorna, stor DXF', () => {
