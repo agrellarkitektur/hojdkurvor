@@ -1564,8 +1564,9 @@ november):
    önskan 28 november): *Måste testas före nästa version* (GM–GQ för 0.17.2) och *Bra att testa vid tillfälle*
    (resten, bland annat GR, GI–GL, FÅ, GA och FM–FP). Nya testpunkter sorteras dit när de skrivs: det som kan ge fel
    underlag eller som nästa version bygger på är *Måste*, bekvämlighet, utseende och mobilen är *Bra*. Rättelser har
-   hittills fått nästa nummer och flyttat träd och sektioner (nu 0.17.3) ett steg; fråga ägaren om ordningen mot
-   0.17.3 och *0.17.x* (resten av Skissa i 3D). Fråga också om GS (sfären i sol på fasaderna) och GT. Fråga ägaren om HMK-förslagen (FS, `forslag-hmk-kartografi.md`); entréns text är avgjord (FH).
+   hittills fått nästa nummer och flyttat träd och sektioner (nu 0.17.3) ett steg; ordningen är godkänd av ägaren
+   1 december. Ägaren samma natt: GS (sol på krökta ytor) vore fint att ha, men har ingen version; buskar och annan
+   växtlighet behöver inte räknas i sol på fasaderna (GT avgjord, struken). Fråga ägaren om HMK-förslagen (FS, `forslag-hmk-kartografi.md`); entréns text är avgjord (FH).
 2. Projektuppgifterna för ritningshuvudet fylls i i planvyn (0.16.0); `anteckning` har fortfarande
    inget fält.
 3. Tillägg till AX att fråga om: är fältet tomt och Fastigheter ikryssat vid

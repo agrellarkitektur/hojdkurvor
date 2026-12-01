@@ -120,7 +120,7 @@ Rättelser efter testet 20 november av AJ–AÅ.
 - **BZ** Lås och hämta inte igen (AY): välj *Lås området*. Försvinner handtagen och krysset, och flyttas området inte när du drar i kartan? Skapa, skissa en byggnad under 04 Skiss och välj *Uppdatera analyserna*: går det fort, och säger sammanfattningen att allt fanns? Ladda om sidan: är området fortfarande låst (underlaget i minnet är borta efter omladdning, så nästa Skapa hämtar igen)? Lås upp med samma knapp. Räcker det här, eller ska Skapa delas i Hämta underlag och Skapa analys på var sin flik som i AY?
 
 Klart vid testet 1 december av 0.17.1 (strukna, se CHANGELOG.md under 0.17.2): GB och GH godkända. GC, GD, GE, GF och
-GG ledde till ändringar (GM–GR). Sfären i sol på fasaderna blev ett önskemål (GS).
+GG ledde till ändringar (GM–GR). Sfären i sol på fasaderna blev ett önskemål (GS). GT avgjord samma natt: buskar och annan växtlighet som inte är träd i listan behöver inte räknas i sol på fasaderna (som 0.17.2 gör).
 
 Klart vid testet 30 november av 0.17.0 (strukna, se CHANGELOG.md under 0.17.1): FV godkänd. FT, FU, FW, FX, FY, FZ, FÄ
 och FÖ ledde till ändringar (GB–GH), och ägarens övriga synpunkter till GF, GG och GI–GL. FÅ och GA står kvar under
@@ -445,10 +445,7 @@ Det som väntar enligt `overlamning-solanalys.md`.
 - **CY** Reflexer mellan byggnaderna (i dag bara reflex från marken).
 - **GS** Sol på krökta och lutande ytor: sfären, kupolen och valvet (1 december, ur GD). I dag räknas bara lodräta
   väggar; sfären skuggar men har inga fasader. Kräver punkter med lutande normal, himlens andel och reflexen efter
-  lutningen och den egna kroppens skugga ur meshen.
-- **GT** Egna träd för växtlighet som inte är träd i listan (1 december, följd av GD): buskage och trädgrupper i
-  laserdatan skuggar inte längre i sol på fasaderna. Ska de kunna läggas in som träd, eller räknas som en egen
-  sorts omgivning?
+  lutningen och den egna kroppens skugga ur meshen. *Ägaren 1 december: vore fint att ha. Ingen version än.*
 
 ### 0.10.x – modellera vidare
 
