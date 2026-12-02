@@ -1,9 +1,25 @@
 # Överlämning
 
 Läget när en session slutar, så att nästa kan ta vid. Skrivs om vid varje
-överlämning; historiken finns i git. Senast: 1 december 2026, 0.17.5.
+överlämning; historiken finns i git. Senast: 2 december 2026, 0.17.5.1.
 
 ## Läget
+
+- **0.17.5.1** 2 december (grenen `v0.17.5.1`): **det som inte hanns med i 0.17.5 och svaren på ägarens test av 0.17.5**
+  samma natt (HP och HQ godkända; HH, HI, HJ, HK, HL, HO och fem övriga synpunkter). Ägaren bad om att köra det som
+  0.17.5.1 (fyra siffror, ägarens val) och publicera. Byggt: punkterna att fästa mot och det ursprungliga läget (HH),
+  den valda kroppens kontur genom allt och Vrid mot linje i 3D (HK), pelaren rund eller rektangulär med mitten som fäste
+  och pelarraden med dolda pelare (HI), sluten mur på tre sätt (HJ), spikfiltret i ytmodellen (HL), konturerna och
+  numren i sol på fasaderna (HO), vinklarna i hörnen, gården i skalet och BYA, Ersätt av hus med rektangulär gård,
+  gavelspetsarna, snäpp mot laserdatan (L), punkterna i mur, skiva och polygon som handtag i planvyn. Murar har ingen
+  text eller mått längre. **Kvar** av Skissa i 3D: handtagen för nockände, var lutningen börjar och gering (finns i
+  panelen), Ersätt som växer ut ur ytmodellen, CT–CV med biblioteket. **Inte byggt** (önskemål till 0.18.0, ägaren
+  avgör): gränssnittets omtag HÖ (piller för 2D/3D och skissläget), IA (panelerna på samma ställe) och IB (temana Glas
+  och Ritning, ljust och mörkt). Testpunkter HR–HX (Måste) och HY–HÄ (Bra). Se *0.17.5.1* nedan. Körda: alla 26
+  enhetstester (utökade `kropp`, `kroppgeo`, `laser`), nya `skissa_01751_test.py` och gränssnittstesterna i listan under
+  *0.17.5.1*, i temat ritning. Fasadsolbladet är renderat med en L-formad låg flygel mot ett högt hus och granskat.
+  **Inte provat**: iPhone, riktig mus med mitthjulet, spikfiltret på riktig laserdata (orsaken till HL är inte
+  återskapad), pelarna och den slutna muren i AutoCAD och Archicad.
 
 - **0.17.5** 1 december (grenen `v0.17.5`): **resten av Skissa i 3D, första delen**. Ägaren bad om att köra 0.17.5 och
   publicera, med sina testsvar på 0.17.4. Svaren kom i ett andra meddelande medan versionen byggdes (GÅ, GÖ, HA, HB
@@ -518,6 +534,46 @@ Läget när en session slutar, så att nästa kan ta vid. Skrivs om vid varje
   generellt bra ut.
 - **0.8.1** godkänd på Windows 27 oktober. iPhone (två fingrar i 3D) är
   fortfarande inte testad.
+
+## 0.17.5.1
+
+- **Punkterna att fästa mot** (`vy3d.js`, efter `pixel`): `fastPunkterFor(v)` ger hörn (golv och takfot), mitten av
+  sidorna och kroppens mitt; runda kroppar mitten och fyra punkter, mur/skiva/polygon sina punkter. `hornNara(e, utom)`
+  söker dem på alla kroppar utom `utom` och på `spokPunkter` (det ursprungliga läget) inom 12 px och ger `{ p, namn, typ,
+  text }`. `visaUrsprung(start)` ritar ögonblicksbilden streckad (`spokGrupp`, `spokLinjeMat`) och fyller `spokPunkter`;
+  `visaFastPunkter(e, utom, aktiv)` ritar punkterna på kroppen under pekaren i `punktLager` (`.vy3d-fastpunkt`).
+  `flyttaGrupp` lägger startlägets fotavtryck som mål för `V3.snapp` (mot 'ursprungligt läge').
+- **Konturen** (`ritaSkiss`): den valda gruppens kanter som `LineSegments` med `valdKonturMat` (`depthTest: false`,
+  `renderOrder` 20). Dolda pelare ritas som spöken med `userData.dold` = 'i,j'; `skissKlick` visar en med `andraVald({ visa })`.
+- **Vrid mot linje** (`startaVridLinje(id, sida)`, `vridOp.linje`, `kantNara`, `vinkelMotLinje`): A eller smartmenyn.
+- **Pelarraden** (`Volym3D.pelarrad(volymer, id, { nx, ny, ax, ay, dolda }, nyttId)` → `{ volymer, id }`, `doldaPelare`,
+  `likaPelare`, `arPelare`): pelarna byts ut, länkas i en kedja och behåller id på samma plats. Origo räknas ur den
+  valda pelaren (`radAxlar`). `andraVald` i 3D-vyn tar `form`, `rad`, `dolj` och `visa`; planvyn har `pelarRad(k, ny)`,
+  en egen panel (`data-pf`, `data-pr`, `data-pm`) och meny. Ta bort tar hela raden; Kopiera tar bort `rad`.
+- **Pelaren på planen**: `Situationsplan.ritning` lägger pelarna som ytor med `fyll: 'pelare'` (lager `PELARE`); `matt`,
+  `numreradeHorn` och `etiketter` hoppar över pelare (och mått och text för murar). Planvyn ritar dem i `ritaEnhet`.
+  Gårdar: `friDel` lägger texten mitt i den bredaste längan när mitten hamnar i ett hål, och `utanforHal` klipper
+  tecknen (krysset) mot gårdarna.
+- **Sluten mur**: `primitiv.sluten` → `Kroppgeo` (`b.sluten`, `murKant` runt om, inga ändar, `fotLokalt` en ring med hål).
+  `Kropp.ringarFor`/`halFor`/`halIGrupp`: gårdar och murens insida som hål i `skal` och avdrag i `bya`.
+- **Spikfiltret** (`Analys.spikar(ra, W, H)`): i `ytsamlare.klar` och `ytsamlareTM.klar` före stängningen.
+- **Sol på fasaderna** (`fasadsolblad.js` `axonometri`): `streck` utan djup; `skyms(p)` med förfiltrering på trianglarnas
+  rutor i projektionen; `linjer` ritas efter alla enheter, numren (`nummerAtt`) sist.
+- **Vinklarna**: `Volym3D.hornVinklar(v)` → `[{ p, vinkel, bisektris, fran }]`; planvyn ritar båge och text
+  (`.pv-vinkelbage`, `.pv-vinkeltext`), 3D-vyn lappar (`.vy3d-vinkel`, handtag med typ `vinkel`).
+- **Gavelspetsarna**: handtag med typ `spets` (`.vy3d-gavelspets`) på block med gård och tak; klick växlar
+  `primitiv.gard.gavlar["su,sv"].x|z`.
+- **Laserdatan** (`data.yta` = ytmodellen med husen, `{ W, H, s, x0, y1, dsm }`, byggd i `app.js` ur `senaste.yta`
+  dtm + ndsm eftersom `dsm` där har ersatta hus bortskurna): `laserHojder(v)` och `laserKant(v, fast, ax, nara)` i
+  `draHandtag`; `snappLaser`, L, `api.laserSnapp()`.
+- **Innergård till block** (`Kropp.gardForm(b)`): ytterkontur och gård som rektanglar längs husets längsta sida, längorna
+  inom 1 m eller 25 % av medlet. `Kropp.franHus` och `ersattHus` i `app.js` använder den.
+- **Planvyn**: `Kropp.punkter`/`satPunkt` och drag `typ: 'ppt'` (en ände till den andra sluter muren); `Kropp.satHorn`
+  ändrar ett block i den nya modellen som rektangel.
+- Gränssnittstester körda för 0.17.5.1: `skissa_01751_test.py`, `skissa_0175_test.py`, `skissa3d_test.py`,
+  `smartmeny_test.py`, `planverktyg_test.py`, `planvy_test.py`, `situationsplan_test.py`, `rattelser_0172_test.py`,
+  `export_0173_test.py`, `fasadsol_test.py`, `projekt_test.py`, `mobil_test.py`, `rattelser_0168_test.py`, `ui_test.py`
+  (temat ritning).
 
 ## 0.17.5
 
@@ -1707,26 +1763,28 @@ november). Besluten 1 december står under *Besked 1 december 2026* i `docs/SYNP
 | 0.17.3 | Träd och sektioner i exporterna (DZ, EA, ED steg 1, EC) och soldiagram på höjd (DY) (byggd 1 december; testas som GU–GZ) |
 | 0.17.4 | Rättelser efter ägarens test av 0.17.2–0.17.3 (byggd 1 december; testas som GÅ–HE) |
 | 0.17.5 | Resten av Skissa i 3D, första delen: smartmenyn och palett gemensamma i 2D och 3D (HF, HG), mur, polygon, skiva, pelare, Vrid i tre klick, hus utan laserhöjd, texten om enkelheten (byggd 1 december; testas som HH–HN) |
-| ej bestämd (före 0.17.6?) | Resten av Skissa i 3D: snäpp mot laserdatan och Ersätt ur ytmodellen, gavelspetsar och handtagen för nockände, halvvalm och gering, gården i situationsplanens skal, de nya kropparna i planvyn, fylld pelare; och rättelser efter testet av 0.17.4–0.17.5 |
+| 0.17.5.1 | Resten av Skissa i 3D och svaren på testet av 0.17.5: punkterna att fästa mot, konturen, Vrid mot linje, pelarraden, sluten mur, spikfiltret, vinklarna, gården i skalet, gavelspetsarna, snäpp mot laserdatan (byggd 2 december; testas som HR–HÄ) |
+| 0.17.5.x | Rättelser efter testet av 0.17.5.1 vid behov; handtagen för nockände, halvvalm och gering och Ersätt ur ytmodellen om ägaren vill |
 | 0.17.6 | Redovisning enligt HMK – Kartografi 2025 (FS), fältet anteckning, ortofoto i platsanalysbladet, IfcMapConversion |
 | 0.17.7 | Omgivningen etapp 3, biblioteket (CÅ, CT–CV); beror på svaret från Lantmäteriet (BÅ, CF) |
-| 0.18.0 | Arbetsgången (CD, CC, BK; Skapa delas i Hämta underlag och Skapa analys) och ikonbaserat gränssnitt (BL) |
+| 0.18.0 | Arbetsgången (CD, CC, BK; Skapa delas i Hämta underlag och Skapa analys) och ikonbaserat gränssnitt (BL); förslag 2 december: omtaget av gränssnittet (HÖ, IA, IB) i samma version |
 | 0.19.0 | Bedömning med regelbok för befintliga analyser |
 | 0.20.0 | Förslag och sparade vyer (projektfilen etapp 3); förslagen jämförs också på bedömningen; IFC-import som förslag (EB) |
 | 0.21.0 | Nya analyser, omgång 1: dagsljus på fasaderna, lutning/tillgänglighet, klimat, utsikt |
 | 0.22.0 → | Geologi (etapp 0–4), bilagor (AM, AN, DS) och resten; nya analyser omgång 2 |
 | ej bestämd | Omgivningen etapp 4 (CÄ, efter juristgranskning); sol på fasaderna: pagoda, STRÅNG, reflexer, krökta ytor, parametrar per träd, åtgärder (CW–CY, GS, FQ, FR; inte prioriterat) |
 
-1. För in ägarens svar på 0.17.5 (HH–HL och HO–HQ under *Måste testas före nästa version* i `docs/SYNPUNKTER.md`;
-   HM–HN och HC–HE under *Bra*).
-   Rättelserna blir nästa version. Nya testpunkter sorteras när de skrivs: det som kan ge fel underlag eller som nästa
-   version bygger på är *Måste*, bekvämlighet, utseende och mobilen är *Bra*.
-2. Fråga ägaren om resten av Skissa i 3D (snäpp mot laserdatan, gavelspetsar och handtagen, gården i skalet, de nya
-   kropparna i planvyn, fylld pelare) blir en egen version före HMK (0.17.6) eller tas senare. Planvyn låter de nya
-   kropparna vara (`Kropp.satHorn` m.fl. gör inget med `nyForm`); muren ritas som sitt fotavtryck.
-3. 0.17.6 (HMK m.m.) och 0.17.7 (biblioteket) enligt *0.17.6* och *0.17.7* under *Önskemål*. Fråga ägaren om
+1. För in ägarens svar på 0.17.5.1 (HR–HX under *Måste testas före nästa version* i `docs/SYNPUNKTER.md`; HY–HÄ,
+   HM–HN och HC–HE under *Bra*). Rättelserna blir nästa version. Nya testpunkter sorteras när de skrivs: det som kan ge
+   fel underlag eller som nästa version bygger på är *Måste*, bekvämlighet, utseende och mobilen är *Bra*.
+2. Fråga ägaren om omtaget av gränssnittet (HÖ piller för 2D/3D och skissläget, IA panelerna på samma ställe, IB temana
+   Glas och Ritning i ljust och mörkt) ska tas med 0.18.0 (ikonerna och arbetsgången) som föreslaget, eller tidigare.
+   Artefakten med liquid glass-temat finns i ägarens claude.ai (inte i repot); be om den. Bygg inget av det förrän
+   ägaren har bestämt.
+3. Fråga om handtagen för nockände, halvvalm och gering och Ersätt ur ytmodellen ska byggas före HMK (0.17.6).
+4. 0.17.6 (HMK m.m.) och 0.17.7 (biblioteket) enligt *0.17.6* och *0.17.7* under *Önskemål*. Fråga ägaren om
    Lantmäteriet har svarat innan 0.17.7 börjar.
-4. AX-tillägget (föreslå fastigheten när fältet är tomt) är avböjt: fältet får vara tomt.
+5. AX-tillägget (föreslå fastigheten när fältet är tomt) är avböjt: fältet får vara tomt.
 
 ### Fastighetsnamn ur kartan (AX, byggt i 0.13.1)
 

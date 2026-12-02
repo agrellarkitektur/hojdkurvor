@@ -94,6 +94,33 @@
   }
 
   /**
+   * Tar bort enstaka spikar i höjden över mark (0.17.5.1, HL): en cell som ligger mycket högre än den näst högsta av
+   * sina åtta grannar (mer än 4 m och mer än 60 % av den) är brus, en fågel eller en ledning som korsar, och får
+   * grannens höjd. Ett litet hus har bara några celler, och dess höjd (90:e percentilen) blev annars spikens; ett
+   * träd fick spiken som topp. Två spikar bredvid varandra fångas också, eftersom den näst högsta grannen räknas.
+   * Trädtoppar och takfötter ligger inom några meter från grannarna och påverkas inte. Ändrar ra; ger antalet.
+   */
+  function spikar(ra, W, H) {
+    const ut = [];
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const c = j * W + i, v = ra[c];
+      if (!(v > 4)) continue;
+      let m1 = 0, m2 = 0;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+        if (!di && !dj) continue;
+        const ii = i + di, jj = j + dj;
+        if (ii < 0 || jj < 0 || ii >= W || jj >= H) continue;
+        const q = ra[jj * W + ii];
+        if (q > m1) { m2 = m1; m1 = q; } else if (q > m2) m2 = q;
+      }
+      const grans = m2 + Math.max(4, 0.6 * m2);
+      if (v > grans) ut.push([c, m1 <= grans ? m1 : m2]);
+    }
+    for (const [c, ny] of ut) ra[c] = ny;
+    return ut.length;
+  }
+
+  /**
    * Ytmodell som byggs del för del (0.13.4): lagg(p) räknar in laserpunkter i zonen
    * {antal, x, y, z, k} och kan anropas hur många gånger som helst, klar() ger modellen.
    * dtm: nodrutnät i zonen (Terrang.rutnat). utesluts(x, y) → true för punkter som inte ska
@@ -121,6 +148,8 @@
       },
       /** Höjd över mark stängs (5×5) så att glesa trädkronor blir sammanhängande. */
       klar({ stangning = 2 } = {}) {
+        // enstaka höga punkter (fåglar, brus som inte är klassat) tas bort först (0.17.5.1, HL)
+        spikar(ra, W, H);
         const ndsm = stangning ? filter(filter(ra, W, H, stangning, true), W, H, stangning, false) : ra;
         const dsm = new Float32Array(W * H);
         for (let c = 0; c < W * H; c++) dsm[c] = dtm.z[c] + ndsm[c];
@@ -354,6 +383,7 @@
         }
       },
       klar({ stangning = 2 } = {}) {
+        spikar(ra, w, h);
         const st = stangning ? filter(filter(ra, w, h, stangning, true), w, h, stangning, false) : ra;
         const data = new Float32Array(w * h);
         for (let c = 0; c < w * h; c++) data[c] = m.data[c] + st[c];
@@ -581,6 +611,6 @@
     return [s * c, -s * sn, -s * sn, -s * c, C, F].map(q => q.toFixed(6)).join('\r\n') + '\r\n';
   }
 
-  return { nod, ytmodell, ytsamlare, traffrutnat, hittaTrad, skuggor, maskKonturer, sektion, vidSektion, ytmodellTM, ytsamlareTM, rensaVidPunkt, horisont, horisontVid,
+  return { spikar, nod, ytmodell, ytsamlare, traffrutnat, hittaTrad, skuggor, maskKonturer, sektion, vidSektion, ytmodellTM, ytsamlareTM, rensaVidPunkt, horisont, horisontVid,
     dxfTrad, csvTrad, artText, tradBlock, dxfSkuggor, dxfSektioner, dxfSektionslinjer, varldsfil };
 }));

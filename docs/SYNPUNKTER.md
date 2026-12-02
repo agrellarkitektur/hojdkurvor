@@ -7,7 +7,7 @@ går att hänvisa till. Nya punkter får nästa lediga nummer och läggs i
 den version där de ska byggas. En punkt som är klar stryks och nämns i
 CHANGELOG.md; numret används inte igen.
 
-Senast använda nummer: **HQ**.
+Senast använda nummer: **IB**.
 
 ## Inkorg
 
@@ -20,46 +20,51 @@ Det som kan ge fel underlag eller filer, och det som nästa version bygger vidar
 bekvämlighet och kan vänta tills tjänsten har använts mer; det står under *Bra att testa vid tillfälle*. En punkt
 kan flyttas mellan rubrikerna när det visar sig att den behövs (eller inte).
 
-### 0.17.5
+### 0.17.5.1
 
-Resten av Skissa i 3D, första delen (byggd 1 december utan ägarens svar på GÅ–HE, som inte kom med i beställningen).
-WebKit och en riktig mus med mitthjulet saknas i testmiljön.
+Svaren på testet av 0.17.5 och resten av Skissa i 3D (byggd 2 december). WebKit och en riktig mus med mitthjulet saknas
+i testmiljön.
 
-- **HH** Smartmenyn i 3D-vyn (HF): klicka utan att dra på ett hörn, en pil och en kropp i Skissa. Kommer samma meny
-  som i planvyn? Skriv `@2;0`, `5<90` och en koordinat `E;N` under *Flytta* och en vinkel under *Vrid*. Prova *Flytta
-  härifrån* (kroppen följer pekaren tills du klickar; hörnen fäster).
-- **HI** Paletten i planvyn (HG): är *Ny kropp* i Rita i plan samma som i 3D-vyn? Placera en sfär, en cylinder och en
-  pelare med ett klick, och ändra diametern i smartmenyn. Syns de rätt i 3D-vyn och på situationsplanen?
-- **HJ** Mur, polygon och skiva: rita en mur med några klick, en inskriven längd och Enter, i både 3D-vyn och planvyn.
-  Fäster punkterna parallellt och vinkelrätt mot husen? Följer muren marken, och går det att ändra tjocklek och
-  överkant och dra i punkterna? Kommer mur och skiva rätt i DXF, IFC och skuggorna?
-- **HK** Vrid i tre klick: välj en kropp, tryck R (eller *Vrid*) och klicka vridpunkt, referens och mål. Fäster
-  vinkeln i 45° (Shift 15°)? Står vridpunkten still?
-- **HL** Hus utan laserhöjd: klicka på ett fotavtryck utan höjd i 3D-vyn (Skissa) och välj *Ersätt*. Blir det en kropp
-  med 3 m vägghöjd på rätt ställe?
-
-### 0.17.5, efter testet av 0.17.4
-
-Ägarens svar 1 december på 0.17.4 (GÅ, GÖ, HA och HB godkända) kom medan 0.17.5 byggdes och är inarbetade i samma
-version.
-
-- **HO** Sol på fasaderna (efter GÄ): samma scen som i GÄ. Är det lilla strecket vid hörnet borta, och finns linjen
-  där det lägre taket möter den högre väggen kvar där den syns?
-- **HP** Terrängen som IFC: läs in `topo/*_terrang_lokal.ifc` (och den samlade IFC:n) i Archicad. Kommer marken som en
-  yta på rätt höjd och plats, under husen och träden? Går filen att hantera? Stora utsnitt glesas ut (punktavståndet
-  står i info-filen).
-- **HQ** Ersatta hus: ersätt ett hus och skapa. Ligger kroppen i `byggnader/*_byggnader_lokal.ifc` och inte längre i
-  `skiss/`? Mappen `terrang` heter nu `topo`.
+- **HR** Punkterna att fästa mot (efter HH): välj *Flytta härifrån* på ett hörn och för pekaren över en annan kropp.
+  Syns dess hörn (fyrkanter) och mitten av sidorna och kroppen (ringar), och det ursprungliga läget streckat? Fäster
+  hörnet mot en mittpunkt, och mot ett hörn i det ursprungliga läget? Prova samma sak när du drar en kropp, med *Vrid*
+  (R) och med *Mät* (M).
+- **HS** Pelaren (efter HI): välj *Pelare*, gör den rektangulär i panelen och ändra måtten. Är mitten fästpunkten (dras
+  i mitten, smartmenyns *Flytta* utgår från mitten)? Skriv 4 kolumner och 3 rader med c/c 6 och 5 m. Dölj en pelare,
+  och klicka på den streckade för att visa den igen. Har pelarna ingen text, FG, area, tak eller mått till tomtgräns i
+  planvyn och på situationsplanen, och är de fyllda där?
+- **HT** Sluta muren (efter HJ): rita en mur och klicka på startpunkten, i både 3D-vyn och planvyn. Dra en ände av en
+  öppen mur till den andra. Välj *Slut muren* och *Öppna muren* i smartmenyn. Går muren runt utan ändar, och har den
+  ingen text eller area på situationsplanen?
+- **HU** Kontur och Vrid mot linje (efter HK): syns den valda kroppens blå kontur genom marken och andra kroppar? Välj
+  en kropp, tryck A (eller *Vrid mot linje* i smartmenyn), klicka en sida på kroppen och sedan en sida på en annan
+  kropp, ett hus eller en gräns. Blir sidorna parallella?
+- **HV** För höga hus och träd (efter HL): skapa underlag med laserdata där du såg hus och träd som blev 4–5 gånger för
+  höga. Är de rimliga nu? Enstaka höga punkter (fåglar, brus) tas bort ur ytmodellen före husens höjd och träden.
+- **HW** Sol på fasaderna (efter HO): samma scen som i HO. Står numren ovanpå linjerna och färgerna, och är strecket
+  vid hörnet helt?
+- **HX** Ersätt ett hus med innergård: ett hus med en rektangulär gård blir ett block med gård (husdjupet ur huset).
+  Är gården ett hål på situationsplanen, och räknas den inte i byggnadsarean? Prova också *Befintlig* i Rita i plan.
 
 ## Bra att testa vid tillfälle
 
 Bekvämlighet, utseende, mobilen och sådant som inte ger fel underlag. Grupperat efter den version där
 testbehovet uppstod.
 
+### 0.17.5.1
+
+- **HY** Punkterna i mur, skiva och polygon i Rita i plan: dra en punkt. Följer kroppen med, också i 3D-vyn?
+- **HZ** Vinklarna: välj en polygon eller en mur med sneda hörn, i planvyn och i 3D-vyn. Står vinkeln i varje hörn,
+  och är den lätt att läsa?
+- **HÅ** Gavelspetsarna: ett block med innergård och sadeltak har två trianglar i varje hörn. Klicka på dem: går längan
+  igenom med en gavelspets, och blir det korsade tak med båda?
+- **HÄ** Laserdatan som snäppkälla: ersätt ett hus och dra i vägghöjden och en sida. Fäster de mot takets höjder och
+  kant i laserdatan? L slår av och på.
+
 ### 0.17.5
 
 - **HM** Pelaren: räknas den inte i BYA, och står den kvar som egen kropp under ett skärmtak (inte ihopslagen med
-  taket på situationsplanen)? Önskas en fylld symbol på situationsplanen?
+  taket på situationsplanen)? Den är fylld på situationsplanen sedan 0.17.5.1.
 - **HN** Texten om att skissandet hålls enkelt (panelen i Skissa och instruktionerna): är den rätt formulerad?
 
 ### 0.17.4
@@ -138,6 +143,9 @@ Svar på testet 27 november (DD–DJ, DT, BÄ, BÖ, CA, CB). Synpunkterna står 
 
 - **CH** Kontroll mot Hudiksvall: rita ungefär de två kontorsblocken från underlaget på rätt plats, med omgivningen, och skapa med 21/3–21/9 och kl. 8–17. Hamnar det stora blockets samtidiga toppar nära underlagets 806 (öster), 831 (söder) och 850 (väster) W/m²? Summorna blir högre än i underlaget, eftersom himlen är klar varje dag. Stämmer skuggningen mellan blocken ungefär (det mindre blockets södersida)?
 
+Klart vid testet 2 december av 0.17.5 (strukna, se CHANGELOG.md under 0.17.5.1): HP och HQ godkända. HH, HI, HJ, HK,
+HL och HO ledde till ändringar (HR–HX), och ägarens övriga synpunkter till HR, HZ och önskemålen HÖ, IA och IB.
+
 Strukna 1 december 2026 som inaktuella (ägarens beslut): DK–DQ (0.16.1), DA (0.16.0), CI–CJ (0.15.0) och BW–BZ
 (0.14.3). Funktionerna har ändrats sedan dess och prövas i de senare testpunkterna. Frågorna i DQ (jämförelse mellan
 förslag, timtoppen i 3D) och BZ (dela Skapa) står under *Önskemål*.
@@ -189,6 +197,50 @@ bara det enklare flödet (markera, skicka till datorn, beställ), inte 3D-vyn.
 ## Inarbetat ur inkorgen
 
 Det som lämnades i inkorgen och byggdes direkt, så som det lämnades. Testas under *Att testa*.
+
+### 2 december 2026 → 0.17.5.1 (testet av 0.17.5)
+
+HP och HQ godkända och strukna. Ägaren bad om att köra det som inte hanns med i 0.17.5 som 0.17.5.1.
+
+- **HH** Flytta och vrid behöver kunna snappa till hörn- och mittpunkter osv på egen och annans volym. Ofta brukar det
+  befintliga läget fortfarande synas i program när man flyttar saker, så kan man snappa på olika punkter på det
+  befintliga läget. *Hörn, mitten av sidorna och kroppens mitt på alla kroppar, och det ursprungliga läget streckat med
+  sina punkter, vid Flytta härifrån, dra, Vrid och Mät (HR).*
+- **HI** Pelare är för lik cylinder i funktion/inställningar. Den ska kunna vara rund och rektangulär. Man ska ställa in
+  måtten i inställningspanelen och den ska ha centrum som ankarpunkt. En pelare behöver inte ha littera med "Byggnad
+  X", FG eller kvm och ingen takform och inga mått till tomtgränser. Man ska kunna skapa en array med pelare genom att
+  ange antal rader och kolumner och avstånd mellan dem. Man ska kunna visa/dölja enskilda pelare utan att ta sönder
+  arrayn. *Så, med pelarraden i panelen och smartmenyn (HS).*
+- **HJ** ok. Borde finnas alternativ att sluta murens form antingen genom menyval, genom att dra ändpunkterna mot
+  varandra eller att klicka på startpunkten i slutet när man ritar muren i 2d eller 3d. *Alla tre (HT).*
+- **HK** Ok, men lite svårt att se snappunkter osv. Markerade volymer bör få konturer i kontrastfärg (blå?) som syns
+  genom mark, andra byggnader osv. Saknar vrid mot linje i 3D. *Blå kontur genom allt, punkterna att fästa mot (HR) och
+  Vrid mot linje (A) i 3D-vyn (HU).*
+- **HL** Har inte lyckats hitta någon sådan. De skevheter som syns ibland är att vissa hus och träd blir alldeles för
+  höga (4-5 gånger typ) men inte att det finns ett fotavtryck men *(meningen slutar där)*. *Enstaka höga punkter i
+  laserdatan tas bort ur ytmodellen (HV). Orsaken är inte återskapad med riktig data: troligast en fågel eller brus
+  över ett litet hus, vars höjd blev spikens.*
+- **HO** Fortfarande lite skevt men på ett annat sätt. Nu saknas det ett litet streck och siffran lägger sig delvis
+  bakom linjer/färgmarkering, se bifogat. *Konturerna ritas efter ytorna och prövas bit för bit mot kropparna; numren
+  ritas sist, på en synlig punkt (HW).*
+- **HP** ok *Struken.*
+- **HQ** ok *Struken.*
+
+Övrigt:
+
+- UIt är för spretigt i 2D/3D och visa/skiss. Det känns också som att 3D får en lite för nedtonad roll när den kallas
+  för "förhandsvisning" och är halv osynlig nere på varje flik. Funderar på om vi ska göra de olika visningslägena till
+  ett "piller"/toggle nere i mitten av vyn. Att man växlar mellan två jämbördiga 2D och 3D lägen respektive aktiverar
+  eller avaktiverar skissläget för dem. Då räcker det med att skissläget är en på/av-knapp med typ en pennsymbol.
+  *Önskemål HÖ.*
+- Paneler ska ligga på samma ställe i båda vyerna. Nu ligger exempelvis ny kropp/inställningar i högerkolumn i 2D och
+  som en fristående ruta nere till vänster i 3D. Jag tycker att varianten i 3D känns lite bättre. *Önskemål IA.*
+- Vi har tidigare skapat en artefakt med ett liquid glass-tema. Jag börjar känna att det är dags att damma av det och ta
+  ett fullständigt omtag om UIt. Då blir det två tema. "Glas" respektive "Ritning" och då i ljust och mörkt läge (som
+  kan följa användarens system. *Önskemål IB.*
+- För oregelbundna former behöver vi ha en vinkelvisare i hörnen. *Vinkeln i varje hörn på polygon, skiva, mur och
+  sneda former i planvyn och 3D-vyn (HZ).*
+- Man borde se vilka punkter man kan snappa mot för en volym när man är inne i ett verktyg. *Så (HR).*
 
 ### 1 december 2026 → 0.17.5 (testet av 0.17.4)
 
@@ -471,9 +523,13 @@ analyserna ur meshen. Kvar, i förslagens ordning:
 - CT–CV: valet per projekt och per byggnad mellan standardhus och användarskapade, när biblioteket finns (0.17.7).
 
 Byggt i 0.17.5 (testas som HH–HN): HF, HG, mur, polygon och skiva att rita i 3D och plan, pelare/stolpe som egen
-objektstyp, Vrid i tre klick, höjd för hus utan laserhöjd med Ersätt och texten om att skissandet hålls enkelt. Kvar:
-snäpp mot laserdatan och Ersätt ur ytmodellen, gavelspetsarna och de andra handtagen, gården i situationsplanens skal,
-de nya kropparna att ändra med hörnen i planvyn, och CT–CV (med biblioteket).
+objektstyp, Vrid i tre klick, höjd för hus utan laserhöjd med Ersätt och texten om att skissandet hålls enkelt.
+
+Byggt i 0.17.5.1 (testas som HR–HÄ): snäpp mot laserdatan (takets höjder och kant för handtagen, L), Ersätt som känner
+igen en rektangulär innergård, gavelspetsarna i gårdens hörn, gården i situationsplanens skal och i BYA, punkterna i
+mur, skiva och polygon som handtag i planvyn, block med gård som rektangel i planvyn, fylld pelare. Kvar: handtagen för
+nockände, var lutningen börjar och gering (de står i panelen under *Ändarna*), Ersätt som växer ut ur ytmodellen i
+stället för att utgå från fotavtrycket, och CT–CV (med biblioteket).
 
 - **HF** (testet 1 december) Flytta numeriskt också i 3D, med samma smartmeny som i planvyn när man klickar på ett hörn
   eller en sida. Generellt ska funktionerna och utseendet vara gemensamma i 2D och 3D.
@@ -542,6 +598,18 @@ standardhusen), hur användarskapade modeller anges i utskrifter (förslag: en k
 bidragsgivare och licens).
 
 ### 0.18.0 – arbetsgången och ikoner
+
+Förslag 2 december: ägarens tankar om ett omtag av gränssnittet (HÖ, IA, IB) hör ihop med ikonerna (BL) och den nya
+arbetsgången, och tas helst i samma version, eftersom alla ändrar panelerna och knapparna. Ägaren avgör.
+
+- **HÖ** (testet 2 december) Visningslägena som ett piller/en växel nere i mitten av vyn: två jämbördiga lägen, 2D och
+  3D, och skissläget som en på/av-knapp (pennsymbol) för båda. 3D ska inte heta *förhandsvisning* eller ligga halvt
+  undanskymd på varje flik.
+- **IA** (testet 2 december) Panelerna på samma ställe i båda vyerna. I dag ligger Ny kropp och inställningarna i en
+  högerspalt i 2D och som en fristående ruta nere till vänster i 3D; varianten i 3D är bättre.
+- **IB** (testet 2 december) Ett fullständigt omtag av gränssnittet med två teman, *Glas* (artefakten med liquid
+  glass-tema som gjordes tidigare) och *Ritning*, båda i ljust och mörkt läge som kan följa systemet. Ersätter dagens
+  tre teman (Blueprint, Ljust, Mörkt).
 
 - **CD** Mer linjär arbetsgång med flikarna. 01 Plats: bara låsa platsen, inget Skapa där. 02 Underlag: välj underlag; skapar man bara underlaget får man höjdkurvorna och terrängsektionerna. 03 Analys: fyll i analyserna, de skapas, och först då kommer en samlad zip med allt. 04 Skiss: skissa vidare där, eller ta det till cad-apa. *Hänger ihop med AY och BZ (Lås området och hämtminnet finns; Skapa är fortfarande en knapp för allt).* Ägaren 1 december:
   en linjär uppdelning är pedagogisk, så Skapa delas i *Hämta underlag* och *Skapa analys*.

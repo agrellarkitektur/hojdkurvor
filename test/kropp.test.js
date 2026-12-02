@@ -249,9 +249,15 @@ prov('kroppen ur ett befintligt hus och rensade hörn', () => {
   assert(K.area(v.fotavtryck) > 0);
   nara(v.golv, 101.23, 1e-9); nara(v.takfot, 5.6, 1e-9);
   assert(K.arRektangel(v.fotavtryck));
-  // ett hus med innergård blir ingen kropp, gården skulle annars fyllas (0.16.3, P6)
+  // ett hus med innergård blev ingen kropp (0.16.3, P6); en rektangulär gård blir ett block med gård (0.17.5.1, CQ)
   const gard = { id: 'g', fotavtryck: [[0, 0], [30, 0], [30, 30], [0, 30]], hal: [[[8, 8], [22, 8], [22, 22], [8, 22]]], mark: 10, hojd: 12 };
-  assert.strictEqual(K.franHus(gard, { id: 'k2', namn: 'Kvarter', golv: NaN }), null);
+  const kv = K.franHus(gard, { id: 'k2', namn: 'Kvarter', golv: NaN });
+  assert.strictEqual(kv.primitiv.typ, 'block'); nara(kv.primitiv.gard.husdjup, 8, 1e-9); nara(kv.takfot, 12, 1e-9);
+  nara(K.bya([Object.assign({}, kv, { status: 'ny' })]).totalt, 900 - 14 * 14, 1e-6, 'gården räknas inte');
+  assert.strictEqual(K.skal([kv])[0].ringar.length, 2, 'gården är ett hål i skalet');
+  // en gård som inte går att beskriva som ett block med gård blir fortfarande ingen kropp
+  const sned = Object.assign({}, gard, { hal: [[[2, 2], [28, 2], [28, 6], [2, 6]]] });
+  assert.strictEqual(K.franHus(sned, { id: 'k4', namn: 'Kvarter', golv: NaN }), null);
   assert(K.franHus(Object.assign({}, gard, { hal: [] }), { id: 'k3', namn: 'Kvarter', golv: NaN }));
 });
 
@@ -425,6 +431,47 @@ prov('0.17.5: mur, skiva, polygon och pelare ur paletten; mur, skiva och pelare 
   const tak = V.nyKropp({ bas: 'block', b: 10, d: 10, hojd: 3 }, 50, 50, 0, 't', 'Tak');
   const sk = K.skal([K.normalisera(tak), pel]);
   assert.strictEqual(sk.length, 2, 'pelaren är en egen enhet');
+});
+
+prov('0.17.5.1: sluten mur, pelarraden, vinklarna i hörnen, punkterna och pelarna på situationsplanen', () => {
+  // en sluten mur: ingen ände, och skalet är en ring med hål
+  const mur = V.nyKropp({ bas: 'mur', pts: [[0, 0], [10, 0], [10, 8], [0, 8]] }, 0, 0, 100, 'm', 'Mur');
+  mur.primitiv.sluten = true; V.uppdatera(mur);
+  const h = V.harledd(mur);
+  assert.strictEqual(h.ringar[0].length, 2, 'ytter och inner');
+  nara(Math.abs(K.area(h.ringar[0][0])) - Math.abs(K.area(h.ringar[0][1])), 10.2 * 8.2 - 9.8 * 7.8, 1e-6, 'murens area');
+  assert.strictEqual(K.skal([mur])[0].ringar.length, 2);
+  assert.strictEqual(K.bya([mur]).totalt, 0, 'en mur är ingen byggnad');
+  // pelarraden: 3 × 2 med c/c 4 och 5 m, en dold och visad igen, mått till alla
+  let n = 0; const nid = () => 'n' + (n++);
+  const p = V.nyKropp({ bas: 'pelare' }, 100, 200, 0, 'p1', 'Pelare 1');
+  let L = V.pelarrad([p], 'p1', { nx: 3, ny: 2, ax: 4, ay: 5 }, nid).volymer;
+  assert.strictEqual(L.length, 6); assert.strictEqual(V.komponent(L, 'p1').size, 6, 'länkade');
+  assert.deepStrictEqual(L.map(v => [v.primitiv.x - 100, v.primitiv.y - 200]).sort((a, b) => a[0] - b[0] || a[1] - b[1]), [[0, 0], [0, 5], [4, 0], [4, 5], [8, 0], [8, 5]]);
+  L = V.pelarrad(L, L[4].id, { dolda: ['1,1'] }, nid).volymer;
+  assert.strictEqual(L.length, 5); assert.deepStrictEqual(V.doldaPelare(L[0]).map(d => [d.x, d.y]), [[104, 205]]);
+  L[0].primitiv.b = 0.5; V.uppdatera(L[0]); V.likaPelare(L, L[0]);
+  assert(L.every(v => v.primitiv.b === 0.5), 'samma mått i hela raden');
+  L = V.pelarrad(L, L[0].id, { dolda: [] }, nid).volymer;
+  assert.strictEqual(L.length, 6);
+  assert.strictEqual(K.bya(L).totalt, 0, 'pelare räknas inte');
+  // situationsplanen: pelarna fyllda, utan text och mått
+  const SP = require('../js/situationsplan.js');
+  const hus = rekt('h', 90, 190, 20, 10, { status: 'ny' });
+  const R = SP.ritning({ volymer: [hus].concat(L.map(v => Object.assign(v, { status: 'ny' }))), granser: [{ pts: [[80, 180], [140, 180], [140, 230], [80, 230], [80, 180]] }] });
+  assert.strictEqual(R.ytor.filter(y => y.fyll === 'pelare').length, 6);
+  const mattP = SP.matt(L.concat([hus]), [{ pts: [[80, 180], [140, 180], [140, 230], [80, 230], [80, 180]] }]);
+  assert(mattP.every(m => !L.some(v => m.kroppar.includes(v.id))), 'inga mått på pelarna');
+  assert(!R.texter.some(t => /PELARE/.test(t.text)), 'ingen text');
+  // vinklarna i hörnen
+  const pol = V.nyKropp({ bas: 'polygon', pts: [[0, 0], [10, 0], [10, 5], [5, 10], [0, 5]] }, 0, 0, 0, 'q', 'q');
+  assert.deepStrictEqual(V.hornVinklar(pol).map(x => x.vinkel).sort((a, b) => a - b), [90, 90, 90, 135, 135]);
+  assert.deepStrictEqual(V.hornVinklar(rekt('r', 0, 0, 10, 5)), [], 'inga på en rektangel');
+  // punkterna i en skiva
+  const sk = V.nyKropp({ bas: 'yta', pts: [[0, 0], [6, 0], [6, 4], [0, 4]] }, 0, 0, 0, 's', 's');
+  assert(K.satPunkt(sk, 2, [8, 6]));
+  assert.deepStrictEqual(K.punkter(sk)[2].map(c => Math.round(c * 1000) / 1000), [8, 6]);
+  assert.strictEqual(K.satPunkt(sk, 2, [3, -2]), false, 'en punkt över en annan sida ändrar inget');
 });
 
 console.log(`${antal} prov gick igenom`);

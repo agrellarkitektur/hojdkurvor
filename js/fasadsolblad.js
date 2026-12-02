@@ -395,18 +395,11 @@
         }
         enheter.push(e);
       }
-      // konturerna som egna streck strax framför bitarna intill (0.17.2): förut ritades de med biten och grannen lade
-      // sig över halva strecket, så att linjerna blev streckade
+      // konturerna som egna streck (0.17.2), ritade efter ytorna (0.17.5.1)
       const streck = [];
-      // det närmaste djupet bland bitarna i varje hörn: en kontur ritas efter alla bitar som når den
-      const hornDjup = new Map();
-      for (const e of enheter) if (e.typ === 'yta') for (const q of e.poly) { const k = nyck(q), v = hornDjup.get(k); if (v == null || e.djup < v) hornDjup.set(k, e.djup); }
-      const hd = q => { const v = hornDjup.get(nyck(q)); return v == null ? Infinity : v; };
       for (const e of enheter) {
         if (e.typ !== 'yta' || !e.kant) continue;
-        // strax framför både kanten och biten själv (0.17.4, GN): bortre kanter (takets bakkant mot luften) ligger
-        // bakom biten intill, som annars täckte halva strecket så att konturen blev tunn
-        e.poly.forEach((q, i) => { if (e.kant[i]) { const b = e.poly[(i + 1) % e.poly.length]; streck.push({ typ: 'kontur', a: q, b, djup: Math.min(djup(...q), djup(...b), e.djup, hd(q), hd(b)) - 0.01 }); } });
+        e.poly.forEach((q, i) => { if (e.kant[i]) streck.push({ typ: 'kontur', a: q, b: e.poly[(i + 1) % e.poly.length] }); });
       }
       // kanter mitt på en yta där två kroppar möts plant (lika höga tak, väggar i liv) är inga konturer (0.17.4, GO)
       const vu = V3.utdragen ? vol.map(v => V3.utdragen(v)) : vol;
@@ -417,69 +410,79 @@
       }
       // linjerna där två kroppar möts (0.17.4, GN): en lägre kropps tak mot den högres vägg och väggar som korsar
       // varandra är inga kanter i någon av meshen. Samma linjer som 3D-vyn (Volym3D.skarningar), bara de som syns
-      // när kropparna slås ihop, i bitar om högst en meter så att de sorteras rätt mot ytorna
+      // när kropparna slås ihop
       if (vol.length > 1 && V3.skarningar && V3.synligaKanter) {
         let sk = [];
         try { sk = V3.synligaKanter(V3.skarningar(vu), vu); } catch (e) { sk = []; }
-        // en bit som skyms av en kropp (bakom den höga kroppen) ritas inte (0.17.5, GÄ): förut syntes en bit strax
-        // bakom hörnet, eftersom den lades 0,8 framför ytorna intill. En stråle mot betraktaren från bitens mitt.
-        const tri = [];
-        for (const v of vu) {
-          let m = null;
-          try { m = V3.harledd(v).mesh; } catch (e) { m = null; }
-          if (!m) continue;
-          for (let i = 0; i + 2 < m.index.length; i += 3) tri.push([m.index[i], m.index[i + 1], m.index[i + 2]].map(k => [m.pos[k * 3], m.pos[k * 3 + 1], m.pos[k * 3 + 2]]));
-        }
-        const skyms = p => {
-          const o = p.map((c, i) => c + motOss[i] * 0.05);
-          for (const [A, B, C] of tri) {
-            const e1 = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], e2 = [C[0] - A[0], C[1] - A[1], C[2] - A[2]];
-            const h = [motOss[1] * e2[2] - motOss[2] * e2[1], motOss[2] * e2[0] - motOss[0] * e2[2], motOss[0] * e2[1] - motOss[1] * e2[0]];
-            const det = e1[0] * h[0] + e1[1] * h[1] + e1[2] * h[2];
-            if (Math.abs(det) < 1e-12) continue;
-            const f = 1 / det, sv = [o[0] - A[0], o[1] - A[1], o[2] - A[2]], u = f * (sv[0] * h[0] + sv[1] * h[1] + sv[2] * h[2]);
-            if (u < -1e-9 || u > 1 + 1e-9) continue;
-            const q = [sv[1] * e1[2] - sv[2] * e1[1], sv[2] * e1[0] - sv[0] * e1[2], sv[0] * e1[1] - sv[1] * e1[0]];
-            const w = f * (motOss[0] * q[0] + motOss[1] * q[1] + motOss[2] * q[2]);
-            if (w < -1e-9 || u + w > 1 + 1e-9) continue;
-            if (f * (e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) > 1e-6) return true;
-          }
-          return false;
-        };
-        for (const [a, b] of sk) {
-          const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 0.25));
-          for (let j = 0; j < n; j++) {
-            const p0 = a.map((c, i) => c + (b[i] - c) * j / n), p1 = a.map((c, i) => c + (b[i] - c) * (j + 1) / n);
-            if (skyms(p0.map((c, i) => (c + p1[i]) / 2))) continue;
-            streck.push({ typ: 'kontur', a: p0, b: p1, djup: Math.min(djup(...p0), djup(...p1)) - 0.8 });
-          }
+        for (const [a, b] of sk) streck.push({ typ: 'kontur', a, b });
+      }
+      /*
+       * Konturerna ritas efter ytorna, i bitar om 0,25 m som var och en prövas med en stråle mot betraktaren mot alla
+       * kroppars trianglar (0.17.5.1, HO). Förut sorterades de in bland ytorna efter djupet, och en stor yta bakom
+       * kunde lägga sig över en del av en kant (det saknade strecket vid fasad 5) eller en bit bakom ett hörn synas.
+       */
+      const tri = [];
+      for (const v of vu) {
+        let m = null;
+        try { m = V3.harledd(v).mesh; } catch (e) { m = null; }
+        if (!m) continue;
+        for (let i = 0; i + 2 < m.index.length; i += 3) {
+          const T = [m.index[i], m.index[i + 1], m.index[i + 2]].map(k2 => [m.pos[k2 * 3], m.pos[k2 * 3 + 1], m.pos[k2 * 3 + 2]]);
+          const P2 = T.map(q => pr(...q));
+          tri.push({ T, x0: Math.min(P2[0][0], P2[1][0], P2[2][0]), x1: Math.max(P2[0][0], P2[1][0], P2[2][0]), y0: Math.min(P2[0][1], P2[1][1], P2[2][1]), y1: Math.max(P2[0][1], P2[1][1], P2[2][1]) });
         }
       }
-      enheter.push(...streck);
+      const skyms = p => {
+        const o = p.map((c, i) => c + motOss[i] * 0.06), p2 = pr(...p);
+        for (const t of tri) {
+          if (p2[0] < t.x0 - 0.01 || p2[0] > t.x1 + 0.01 || p2[1] < t.y0 - 0.01 || p2[1] > t.y1 + 0.01) continue;
+          const [A, B, C] = t.T;
+          const e1 = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], e2 = [C[0] - A[0], C[1] - A[1], C[2] - A[2]];
+          const h = [motOss[1] * e2[2] - motOss[2] * e2[1], motOss[2] * e2[0] - motOss[0] * e2[2], motOss[0] * e2[1] - motOss[1] * e2[0]];
+          const det = e1[0] * h[0] + e1[1] * h[1] + e1[2] * h[2];
+          if (Math.abs(det) < 1e-12) continue;
+          const f = 1 / det, sv = [o[0] - A[0], o[1] - A[1], o[2] - A[2]], u = f * (sv[0] * h[0] + sv[1] * h[1] + sv[2] * h[2]);
+          if (u < -1e-9 || u > 1 + 1e-9) continue;
+          const q = [sv[1] * e1[2] - sv[2] * e1[1], sv[2] * e1[0] - sv[0] * e1[2], sv[0] * e1[1] - sv[1] * e1[0]];
+          const w = f * (motOss[0] * q[0] + motOss[1] * q[1] + motOss[2] * q[2]);
+          if (w < -1e-9 || u + w > 1 + 1e-9) continue;
+          if (f * (e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) > 1e-4) return true;
+        }
+        return false;
+      };
+      // de synliga delarna av varje kontur, sammanhängande bitar som en linje
+      const linjer = [];
+      for (const st of streck) {
+        const a = st.a, b = st.b, n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 0.25));
+        let start = null;
+        for (let j = 0; j <= n; j++) {
+          const syns = j < n && !skyms(a.map((c, i) => c + (b[i] - c) * (j + 0.5) / n));
+          if (syns && start == null) start = j;
+          if (!syns && start != null) { linjer.push([a.map((c, i) => c + (b[i] - c) * start / n), a.map((c, i) => c + (b[i] - c) * j / n)]); start = null; }
+        }
+      }
       enheter.sort((p, q) => q.djup - p.djup);
-      // fasadens nummer efter dess sista bit, så att det står över fasaden men under det som står framför den
-      const sistaBit = new Map();
-      enheter.forEach((e, i) => { if (e.fas != null) sistaBit.set(e.fas, i); });
+      // fasadernas nummer efter allt annat (0.17.5.1, HO), på en synlig punkt längs fasaden
+      const nummerAtt = [];
       const numrerade = new Set();
-      enheter.forEach((e, ei) => {
+      for (const e of enheter) {
+        if (e.typ !== 'yta' || e.fas == null || numrerade.has(e.fas)) continue;
+        numrerade.add(e.fas);
+        const f = res.fasader[e.fas], pk = perFasad.get(e.fas) || [];
+        if (!pk.length || f.nx * d[0] + f.ny * d[1] >= -0.02) continue;
+        const dl = (f.delar && f.delar.length ? f.delar : [[0, 1]]).reduce((m2, q) => (q[1] - q[0] > m2[1] - m2[0] ? q : m2));
+        const zs = pk.map(i => opt.punkter[i].z), zm = (Math.min(...zs) + Math.max(...zs)) / 2;
+        const punkt = t => [f.a[0] + (f.b[0] - f.a[0]) * t + f.nx * 0.2, f.a[1] + (f.b[1] - f.a[1]) * t + f.ny * 0.2, zm];
+        const tm = (dl[0] + dl[1]) / 2;
+        const prov = [0.5, 0.35, 0.65, 0.2, 0.8, 0.1, 0.9].map(s2 => dl[0] + (dl[1] - dl[0]) * s2);
+        const t = prov.find(t2 => !skyms(punkt(t2)));
+        if (t != null) nummerAtt.push({ p: S(punkt(t)), nr: nummer.get(gruppFor(f)) });
+        else if (!skyms(punkt(tm))) nummerAtt.push({ p: S(punkt(tm)), nr: nummer.get(gruppFor(f)) });
+      }
+      enheter.forEach(e => {
         if (e.typ === 'yta') {
           // samma färg på kanten, så att bitarna inte syns som linjer
           fyll(e.rgb); doc.setDrawColor(...e.rgb); doc.setLineWidth(0.06); polygon(e.poly, 'FD');
-          if (e.fas != null && sistaBit.get(e.fas) === ei && !numrerade.has(e.fas)) {
-            numrerade.add(e.fas);
-            const f = res.fasader[e.fas], pk = perFasad.get(e.fas) || [];
-            if (pk.length && f.nx * d[0] + f.ny * d[1] < -0.02) {
-              const dl = (f.delar && f.delar.length ? f.delar : [[0, 1]]).reduce((m2, q) => (q[1] - q[0] > m2[1] - m2[0] ? q : m2)), tm = (dl[0] + dl[1]) / 2;
-              const zs = pk.map(i => opt.punkter[i].z), zm = (Math.min(...zs) + Math.max(...zs)) / 2;
-              const bp = S([f.a[0] + (f.b[0] - f.a[0]) * tm + f.nx * 0.2, f.a[1] + (f.b[1] - f.a[1]) * tm + f.ny * 0.2, zm]);
-              badge(bp[0], bp[1], nummer.get(gruppFor(f)));
-            }
-          }
-          return;
-        }
-        if (e.typ === 'kontur') {
-          doc.setDrawColor(70, 72, 76); doc.setLineWidth(0.22);
-          const a = S(e.a), b = S(e.b); doc.line(a[0], a[1], b[0], b[1]);
           return;
         }
         if (e.typ === 'omgvagg' || e.typ === 'omgtak') {
@@ -510,6 +513,11 @@
           doc.setDrawColor(60, 110, 60); doc.setLineWidth(0.15); doc.ellipse(c[0], c[1], rx, ry, 'S');
         }
       });
+      doc.setDrawColor(70, 72, 76); doc.setLineWidth(0.22);
+      if (doc.setLineCap) doc.setLineCap('round');
+      for (const [a3, b3] of linjer) { const a = S(a3), b = S(b3); doc.line(a[0], a[1], b[0], b[1]); }
+      if (doc.setLineCap) doc.setLineCap('butt');
+      for (const n of nummerAtt) badge(n.p[0], n.p[1], n.nr);
       doc.restoreGraphicsState();
       // norrpil i hörnet: rutnätets nord i projektionen
       const n0 = [ruta.x + ruta.w - 10, ruta.y + ruta.h - 10], nv = [-d[1] * 0 + r[1], Math.sin(el) * d[1]];

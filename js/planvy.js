@@ -430,6 +430,16 @@
       const d = e.ringar.map(r => 'M' + r.map(P).join(' L') + ' Z').join(' ');
       // omgivningen (Ersätt) ritas som de befintliga husen, utan texter och tecken (0.17.2, GE), men går att markera
       if (e.volymer.every(v => Kr.omgivning(v))) return `<path class="pv-kropp pv-hus pv-omghus${sel ? ' pv-vald' : ''}" fill-rule="evenodd" d="${d}" data-k="${esc(e.kroppar[0])}"><title>Ersatt hus i omgivningen</title></path>`;
+      // pelaren (0.17.5.1, HI): fylld, utan text, FG, area, tecken och mått; dolda pelare i raden streckade
+      if (e.volymer.every(v => Kr.pelare(v))) {
+        let o2 = `<path class="pv-kropp pv-pelare${sel ? ' pv-vald' : ''}" fill-rule="evenodd" d="${d}" data-k="${esc(e.kroppar[0])}"><title>${esc(e.volymer[0].namn || 'Pelare')}</title></path>`;
+        const v0 = e.volymer[0];
+        if (sel && v0.rad) for (const q of V.doldaPelare(v0)) {
+          const k2 = JSON.parse(JSON.stringify(v0)); k2.primitiv.x = q.x; k2.primitiv.y = q.y; V.uppdatera(k2);
+          o2 += `<path class="pv-pelare-dold" d="M${k2.fotavtryck.map(P).join(' L')} Z" data-dold="${esc(q.nyckel)}"><title>Dold pelare: klicka för att visa den</title></path>`;
+        }
+        return o2;
+      }
       let o = `<path class="pv-kropp pv-${st}${sel ? ' pv-vald' : ''}${e.oppen ? ' pv-oppen' : ''}" fill-rule="evenodd" d="${d}" data-k="${esc(e.kroppar[0])}"/>`;
       // gränsen mellan olika golvnivåer i samma byggnad (0.17.1)
       if (st !== 'rivs' && !e.oppen) for (const l of SP().nivagranser(e)) o += linje(l[0], l[1], 'pv-nivagrans');
@@ -531,7 +541,18 @@
       const k = vald();
       // inga grepp på en kropp med låst placering (0.16.6)
       // inga hörngrepp på en rund kropp (0.17.2): radien ändras med måttet, formen i 3D-vyn
-      if (k && S.verktyg === 'valj' && !last(k) && !SP().rundKropp(k)) k.fotavtryck.forEach((p, i) => { const s = w2s(p); o += `<rect class="pv-grepp${lastForm(k) ? ' pv-grepp-last' : ''}" data-grepp="${i}" x="${(s[0] - 5).toFixed(1)}" y="${(s[1] - 5).toFixed(1)}" width="10" height="10"/>`; });
+      // mur, skiva och polygon (0.17.5.1): punkterna är handtagen, som i 3D-vyn
+      const kp = k && S.verktyg === 'valj' && !last(k) && !k.lastForm ? Kr.punkter(k) : null;
+      if (kp) kp.forEach((p, i) => { const s = w2s(p); o += `<rect class="pv-grepp" data-ppt="${i}" x="${(s[0] - 5).toFixed(1)}" y="${(s[1] - 5).toFixed(1)}" width="10" height="10"/>`; });
+      else if (k && S.verktyg === 'valj' && !last(k) && !SP().rundKropp(k) && !Kr.pelare(k)) k.fotavtryck.forEach((p, i) => { const s = w2s(p); o += `<rect class="pv-grepp${lastForm(k) ? ' pv-grepp-last' : ''}" data-grepp="${i}" x="${(s[0] - 5).toFixed(1)}" y="${(s[1] - 5).toFixed(1)}" width="10" height="10"/>`; });
+      // vinklarna i hörnen på en oregelbunden form (0.17.5.1): en båge och vinkeln i grader
+      if (k && S.verktyg === 'valj' && !drag) for (const h of V.hornVinklar(k)) {
+        const r = 15 / S.vy.z, n = Math.max(4, Math.ceil(h.vinkel / 12)), pts = [];
+        for (let j = 0; j <= n; j++) { const a = h.fran + h.vinkel * RAD * j / n; pts.push(w2s([h.p[0] + Math.cos(a) * r, h.p[1] + Math.sin(a) * r])); }
+        o += `<polyline class="pv-vinkelbage" fill="none" points="${pts.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ')}"/>`;
+        const tp = [h.p[0] + h.bisektris[0] * 32 / S.vy.z, h.p[1] + h.bisektris[1] * 32 / S.vy.z], vt = `${fmt(h.vinkel, Math.abs(h.vinkel - Math.round(h.vinkel)) < 0.005 ? 0 : 2)}°`;
+        o += textbak(tp, vt.length * 7.4 + 6, 16, 0) + text(tp, vt, 12.5, 'pv-vinkeltext');
+      }
       if (k && last(k)) { const c = w2s(tyngd(k.fotavtryck)); o += `<text class="pv-lasikon" x="${c[0].toFixed(1)}" y="${(c[1] + 22).toFixed(1)}" text-anchor="middle">låst</text>`; }
       // pågående ritning
       if (S.verktyg === 'rekt' && S.ritar.length === 1) {
@@ -711,7 +732,38 @@
       const k = vald();
       let o = `<section class="pv-palett"><div class="vy3d-palett" role="group" aria-label="Ny kropp"><span class="vy3d-palett-rubrik">Ny kropp</span>${PL().knappar(PL().BAS, 'bas', { pa: id => id === aktivBas(),
         tips: x => (x.id === 'block' ? 'Rätblock: klicka två hörn eller skriv bredd x djup (R)' : x.id === 'polygon' ? 'Fritt fotavtryck: klicka hörnen (P)' : x.ritas === 'klick' ? `${x.tips}: klicka där den ska stå` : x.tips) })}</div></section>`;
-      if (k) {
+      if (k && Kr.pelare(k)) {
+        // pelaren (0.17.5.1, HI): form, mått, höjd och raden; mitten är fästpunkten; inget tak, ingen area
+        const pr = k.primitiv || {}, r = k.rad, fyrk = pr.typ === 'block', av = last(k) ? ' disabled' : '';
+        o += `<section><h3>Pelare</h3>
+          <label class="pv-falt">Namn <input data-f="namn" maxlength="60" value="${esc(k.namn)}"></label>
+          <label class="pv-falt">Status <select data-f="status">${Object.entries(Kr.STATUS).map(([s2, t]) => `<option value="${s2}"${s2 === Kr.status(k) ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+          <label class="pv-falt">Form <select data-pf="form"${av}><option value="rund"${fyrk ? '' : ' selected'}>Rund</option><option value="fyrkant"${fyrk ? ' selected' : ''}>Rektangulär</option></select></label>
+          ${fyrk ? `<label class="pv-falt">Bredd, m <input data-pf="b" inputmode="decimal" value="${decimal(pr.b)}"${av}></label><label class="pv-falt">Djup, m <input data-pf="d" inputmode="decimal" value="${decimal(pr.d)}"${av}></label>`
+            : `<label class="pv-falt">Diameter, m <input data-pf="b" inputmode="decimal" value="${decimal(pr.b)}"${av}></label>`}
+          <label class="pv-falt">Höjd, m <input data-pf="h" inputmode="decimal" value="${decimal(k.takfot)}"${av}></label>
+          <label class="pv-falt">Golv, RH 2000 <input data-f="golv" inputmode="decimal" value="${decimal(k.golv)}" placeholder="marken"></label>
+          <label class="pv-falt">Mitten E <input data-pm="0" inputmode="decimal" value="${fmt(pr.x, 3)}"${av}></label>
+          <label class="pv-falt">Mitten N <input data-pm="1" inputmode="decimal" value="${fmt(pr.y, 3)}"${av}></label>
+          <fieldset class="pv-anslut"><legend>Pelarrad</legend>
+            <label class="pv-falt" title="Antal pelare längs bredden">Kolumner <input data-pr="nx" inputmode="numeric" value="${r ? r.nx : 1}"${av}></label>
+            <label class="pv-falt">c/c, m <input data-pr="ax" inputmode="decimal" value="${decimal(r ? r.ax : 3)}"${av}></label>
+            <label class="pv-falt" title="Antal pelare längs djupet">Rader <input data-pr="ny" inputmode="numeric" value="${r ? r.ny : 1}"${av}></label>
+            <label class="pv-falt">c/c, m <input data-pr="ay" inputmode="decimal" value="${decimal(r ? r.ay : 3)}"${av}></label>
+            ${r && (r.dolda || []).length ? `<p class="pv-not">${r.dolda.length === 1 ? 'En pelare är dold' : r.dolda.length + ' pelare är dolda'}; de syns streckade. Klicka på en för att visa den.</p>` : ''}
+            <div class="pv-knappar">${r ? `<button type="button" class="knapp liten" data-a="doljpelare"${last(k) || r.nx * r.ny - (r.dolda || []).length < 2 ? ' disabled' : ''}>Dölj pelaren</button>` : ''}${r && (r.dolda || []).length ? '<button type="button" class="knapp liten" data-a="visapelare">Visa alla</button>' : ''}</div>
+          </fieldset>
+          <div class="pv-knappar">
+            <button type="button" class="knapp liten" data-a="flytta" title="Baspunkt och målpunkt (M)"${av}>Flytta</button>
+            <button type="button" class="knapp liten" data-a="rotera" title="Rotationspunkt, referens och mål (O)"${av}>Rotera</button>
+            <button type="button" class="knapp liten" data-a="kopiera">Kopiera</button>
+            <button type="button" class="knapp liten" data-a="tabort">Ta bort</button>
+            <button type="button" class="knapp liten" data-a="avmarkera">Klar</button>
+          </div>
+          <div class="pv-knappar pv-las"><button type="button" class="knapp liten" data-a="lasplats" aria-pressed="${!!k.last}" title="Pelaren går inte att flytta, vrida, ändra eller ta bort">Lås placering</button></div>
+          <p class="pv-not">Mitten är pelarens fästpunkt. Pelaren har ingen text, inget tak och inga mått till tomtgräns, och räknas inte i byggnadsarean.</p>
+        </section>`;
+      } else if (k) {
         const st = Kr.status(k), nv = Kr.nockVal(k);
         // taken som i 3D-vyn (0.17.1): samma former och samma ikoner; ett tak som bara finns i den nya modellen ritas
         // ur meshen och ändras vidare i 3D-vyn
@@ -721,12 +773,12 @@
         o += `<section><h3>Byggnadskropp</h3>
           <label class="pv-falt">Namn <input data-f="namn" maxlength="60" value="${esc(k.namn)}"></label>
           <label class="pv-falt">Status <select data-f="status">${Object.entries(Kr.STATUS).map(([s, t]) => `<option value="${s}"${s === st ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-          <label class="pv-falt">Redovisas i plan <select data-f="slag"><option value="">Inget tecken</option>${Object.entries(Kr.SLAG).map(([v, t]) => `<option value="${v}"${v === Kr.slag(k) ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+          ${Kr.ejByggnad(k) ? '' : `<label class="pv-falt">Redovisas i plan <select data-f="slag"><option value="">Inget tecken</option>${Object.entries(Kr.SLAG).map(([v, t]) => `<option value="${v}"${v === Kr.slag(k) ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`}
           <label class="pv-falt">Färdigt golv, RH 2000 <input data-f="golv" inputmode="decimal" value="${decimal(k.golv)}" placeholder="marken"></label>
           <label class="pv-falt">Takfot över golvet, m <input data-f="takfot" inputmode="decimal" value="${decimal(k.takfot)}"></label>
           ${harNivagrans(k) ? `<label class="pv-kryss" title="Kroppen ritas hel, och gränsen mellan golvnivåerna följer dess kant inne i den andra kroppen"><input type="checkbox" data-f="nivaHel"${k.nivaHel ? ' checked' : ''}> Hel vid gränsen mot den andra golvnivån</label>` : ''}
-          <div class="pv-falt pv-takval"><span>Tak</span><div class="vy3d-palett pv-takpalett" role="group" aria-label="Tak">${Object.entries(TAKNAMN).map(([t, n]) => `<button type="button" class="vy3d-ikon${t === nu ? ' pa' : ''}" data-tak="${t}" title="${n}"${tillatna.includes(t) ? '' : ' disabled'}>${ikon(t)}<span>${n}</span></button>`).join('')}</div></div>
-          ${nyF ? '<p class="pv-not">Taket ritas ur 3D-modellen. Lutning, ändar och gård ändras i 3D-vyn.</p>' : ''}
+          ${k.primitiv && k.primitiv.typ === 'mur' ? '' : `<div class="pv-falt pv-takval"><span>Tak</span><div class="vy3d-palett pv-takpalett" role="group" aria-label="Tak">${Object.entries(TAKNAMN).map(([t, n]) => `<button type="button" class="vy3d-ikon${t === nu ? ' pa' : ''}" data-tak="${t}" title="${n}"${tillatna.includes(t) ? '' : ' disabled'}>${ikon(t)}<span>${n}</span></button>`).join('')}</div></div>`}
+          ${nyF && !(k.primitiv && k.primitiv.typ === 'mur') ? '<p class="pv-not">Taket ritas ur 3D-modellen. Lutning, ändar och gård ändras i 3D-vyn.</p>' : ''}
           ${form !== 'platt' && !nyF ? `<label class="pv-falt">Lutning, ° <input data-f="taklutning" inputmode="decimal" value="${decimal(k.taklutning, 1)}"></label>
           <label class="pv-falt">${form === 'pulpet' ? 'Högsida' : 'Nock'} <select data-f="nock">${nv.map(n => `<option value="${n.vinkel}"${n.vald ? ' selected' : ''}>${esc(n.text)}</option>`).join('')}</select></label>` : ''}
           ${form !== 'platt' && !nyF && !V.konvex(Kr.moturs(k.fotavtryck)) ? '<p class="pv-not">Taket ritas förenklat på ett inbuktat fotavtryck. Dela gärna upp kroppen i två.</p>' : ''}
@@ -792,7 +844,7 @@
       if (!k || !d) return;
       const f = k.fotavtryck, n = f.length, golv = k.golv === k.golv && k.golv != null;
       const s = Kr.sidor(f);
-      d.innerHTML = `BYA ${fmt(Math.abs(Kr.area(f)), 1)} m²` + (golv ? `<br>Takfot +${Kr.hojdText(k.golv + k.takfot)}<br>Nock +${Kr.hojdText(V.topp(k))}` : '<br>Golvet följer marken')
+      d.innerHTML = (Kr.ejByggnad(k) ? 'Räknas inte i byggnadsarean' : `BYA ${fmt(Kr.bya([Object.assign({}, k, { status: 'ny' })]).totalt, 1)} m²`) + (golv ? `<br>Takfot +${Kr.hojdText(k.golv + k.takfot)}<br>Nock +${Kr.hojdText(V.topp(k))}` : '<br>Golvet följer marken')
         + (Kr.arRektangel(f) && s.length === 4 ? `<br>Yttermått ${fmt(s[0].l, 2)} × ${fmt(s[1].l, 2)} m` : '');
       if (!hb || hb.contains(document.activeElement)) return;
       let o = '<tr><th></th><th>E</th><th>N</th></tr>';
@@ -824,6 +876,18 @@
       }
       if (t.dataset.u) { if (opt.satUppgifter) opt.satUppgifter({ [t.dataset.u]: t.value.trim() }); return; }
       if (!k) return;
+      // pelaren (0.17.5.1): formen, måtten, mitten och raden
+      if (Kr.pelare(k) && (t.dataset.pf || t.dataset.pr || t.dataset.pm != null)) {
+        if (last(k)) return;
+        const pr = k.primitiv;
+        if (t.dataset.pf === 'form') { andra(() => { if (t.value === 'fyrkant' && pr.typ === 'cylinder') { pr.typ = 'block'; pr.d = pr.b; delete pr.n; } else if (t.value === 'rund' && pr.typ === 'block') { pr.typ = 'cylinder'; pr.b = Math.max(pr.b, pr.d || pr.b); delete pr.d; pr.n = 0; } V.uppdatera(k); V.likaPelare(S.volymer, k); }); return; }
+        const x = tal(t.value);
+        if (!isFinite(x)) return;
+        if (t.dataset.pm != null) { const d = [0, 0]; d[+t.dataset.pm] = x - (t.dataset.pm === '0' ? pr.x : pr.y); andra(() => [...V.komponent(S.volymer, k.id)].forEach(id => V.flytta(S.volymer.find(v => v.id === id), d[0], d[1]))); return; }
+        if (!(x > 0)) return;
+        if (t.dataset.pf) { andra(() => { if (t.dataset.pf === 'h') k.takfot = x; else pr[t.dataset.pf] = x; V.uppdatera(k); V.likaPelare(S.volymer, k); }); return; }
+        if (t.dataset.pr) { pelarRad(k, { [t.dataset.pr]: x }); return; }
+      }
       const f = t.dataset.f;
       if (f) {
         andra(() => {
@@ -903,6 +967,8 @@
       }
       else if (a === 'vridmot') { satVerktyg('vridmot'); }
       else if (a === 'kopiera') kopieraKropp(k);
+      else if (a === 'doljpelare' && k.rad) pelarRad(k, { dolda: (k.rad.dolda || []).concat(`${k.rad.i},${k.rad.j}`) });
+      else if (a === 'visapelare' && k.rad) pelarRad(k, { dolda: [] });
       else if (a === 'lasform') andra(() => { if (k.lastForm) delete k.lastForm; else k.lastForm = true; });
       else if (a === 'lasplats') andra(() => { if (k.last) delete k.last; else k.last = true; });
       else if (a === 'flytta' || a === 'rotera') startaOp(a, k.id);
@@ -947,7 +1013,7 @@
       andra(() => {
         const c = kopia(k), [ax] = axlar(), sd = Kr.sidor(k.fotavtryck), bredd = Math.max(...sd.map(s => Math.abs(dot(s.u, ax)) * s.l)) || 5;
         c.id = opt.nyttId(); c.namn = (k.namn || 'Byggnad') + ' (kopia)'; c.kalla = null;
-        delete c.last; delete c.lastForm; delete c.matt;
+        delete c.last; delete c.lastForm; delete c.matt; delete c.rad;
         if (c.status === 'befintlig' || c.status === 'rivs') c.status = 'ny';
         if (c.golv == null) c.golv = NaN;
         if (c.primitiv) c.primitiv.lankar = [];
@@ -959,11 +1025,14 @@
       const k = vald();
       if (!k) return;
       if (last(k)) { besked('Byggnaden har låst placering och tas inte bort. Lås upp den först.'); return; }
+      // en pelare i en rad tar bort hela raden (0.17.5.1); en enstaka pelare döljs i raden i stället
+      const bort = new Set(k.rad ? S.volymer.filter(v => v.rad && v.rad.id === k.rad.id).map(v => v.id) : [k.id]);
       andra(() => {
-        S.volymer = S.volymer.filter(v => v.id !== k.id);
-        S.volymer.forEach(v => { if (v.primitiv && v.primitiv.lankar) v.primitiv.lankar = v.primitiv.lankar.filter(x => x !== k.id); });
+        S.volymer = S.volymer.filter(v => !bort.has(v.id));
+        S.volymer.forEach(v => { if (v.primitiv && v.primitiv.lankar) v.primitiv.lankar = v.primitiv.lankar.filter(x => !bort.has(x)); });
         S.vald = null;
       });
+      if (bort.size > 1) besked('Hela pelarraden är borttagen. Dölj pelaren tar bort en pelare ur raden.');
     }
 
     // ------------------------------------------------------------------
@@ -994,7 +1063,7 @@
     function klarForm(p) {
       const m = PL().mall(S.bas);
       andra(() => {
-        const v = V.nyKropp(m, Math.round(p[0] * 1000) / 1000, Math.round(p[1] * 1000) / 1000, golvVid(p), opt.nyttId(), nyttNamn());
+        const v = V.nyKropp(m, Math.round(p[0] * 1000) / 1000, Math.round(p[1] * 1000) / 1000, golvVid(p), opt.nyttId(), m.slag === 'pelare' || S.bas === 'pelare' ? `Pelare ${S.volymer.filter(x => Kr.pelare(x)).length + 1}` : nyttNamn());
         v.status = 'ny'; Kr.normalisera(v);
         S.volymer.push(v); S.vald = v.id;
       });
@@ -1002,20 +1071,24 @@
       besked('Kroppen står där. Ändra måtten i smartmenyn (klicka på den), i panelen eller i 3D-vyn.');
     }
     /** Mur eller skiva ur punkterna som ritats (0.17.5, HG). */
-    function klarLinje() {
+    function klarLinje(sluten = false) {
       const min = S.bas === 'mur' ? 2 : 3;
       if (S.ritar.length < min) { besked(S.bas === 'mur' ? 'Minst två punkter.' : 'Minst tre hörn.'); return; }
       const pts = S.ritar.slice();
       andra(() => {
         const v = V.nyKropp({ bas: S.bas, pts }, 0, 0, golvVid(tyngd(pts)), opt.nyttId(), S.bas === 'mur' ? 'Mur' : 'Skiva');
+        // en mur som ritas tillbaka till startpunkten går runt (0.17.5.1, HJ)
+        if (sluten && S.bas === 'mur' && pts.length >= 3) { v.primitiv.sluten = true; V.uppdatera(v); }
         v.status = 'ny'; Kr.normalisera(v);
         S.volymer.push(v); S.vald = v.id;
       });
       S.ritar = []; satVerktyg('valj');
+      if (sluten && S.bas === 'mur') besked('Muren är sluten.');
     }
     function franHus(h, roll) {
-      if ((h.hal || []).some(r => r && r.length >= 3)) {
-        besked('Huset har en innergård. Hus med gård går inte att göra om till kropp än, eftersom gården då skulle räknas som byggd.');
+      // ett hus med en rektangulär innergård blir ett block med gård (0.17.5.1, CQ); andra hus med gård blir ingen kropp
+      if ((h.hal || []).some(r => r && r.length >= 3) && !Kr.gardForm(h)) {
+        besked('Huset har en innergård som inte går att beskriva som ett block med gård. Rita det som ett block med Innergård i 3D-vyn i stället.');
         return;
       }
       andra(() => {
@@ -1073,6 +1146,7 @@
     const SM = (typeof Smartmeny !== 'undefined' ? Smartmeny : globalThis.Smartmeny).skapa(yta), smart = SM.el;
     const stangMeny = () => SM.stang();
     function oppnaMeny(kx, sx, sy) {
+      S.sistaMeny = [sx, sy];
       const m = kx && menyFor(kx);
       if (!m || !m.lista.length) { stangMeny(); return; }
       SM.oppna(m, sx, sy);
@@ -1081,6 +1155,17 @@
     const skalFor = id => SP().enheter(S.volymer).find(e => e.kroppar.includes(id)) || null;
     const nara = (a, b, tol = 0.002) => len(sub(a, b)) < tol;
     /** Smartmenyns innehåll: { titel, lista: [{ text, fn, av, tryckt, tips }], falt, andrat, not }. */
+    /** Gör om pelarraden som pelaren k hör till (0.17.5.1, HI), se Volym3D.pelarrad. */
+    function pelarRad(k, ny) {
+      if (!k || last(k)) return;
+      andra(() => {
+        const r = V.pelarrad(S.volymer, k.id, ny, opt.nyttId);
+        S.volymer.length = 0; S.volymer.push(...r.volymer);
+        S.volymer.forEach(v => { if (v.rad && !v.status) { v.status = k.status || 'ny'; Kr.normalisera(v); } });
+        S.vald = r.id;
+      });
+      stangMeny();
+    }
     function menyFor(kx) {
       const k = kx.k ? S.volymer.find(v => v.id === kx.k) : null, ut = { titel: '', lista: [] }, L = ut.lista;
       const lastP = k && gruppLast(k.id), st = k && Kr.status(k);
@@ -1088,7 +1173,7 @@
         ut.titel = `Hörn ${kx.i + 1} · ${k.namn || 'Byggnad'}`;
         L.push({ text: 'Flytta härifrån', av: lastP, tips: 'Hörnet är baspunkten; klicka sedan målpunkten', fn: () => { startaOp('flytta', k.id, { steg: 'mal', bas: kx.p }); S.markor = kx.p; } });
         L.push({ text: 'Rotera kring hörnet', av: lastP, tips: 'Hörnet är rotationspunkten; klicka sedan referens och mål', fn: () => startaOp('rotera', k.id, { steg: 'ref', c: kx.p }) });
-        const e = skalFor(k.id);
+        const e = Kr.pelare(k) ? null : skalFor(k.id);
         if (e && granser.length && (e.status === 'ny' || e.status === 'tillbyggnad')) {
           const hi = e.yttre.findIndex(q => nara(q, kx.p));
           // två mått till gräns från samma hörn (0.17.4): det andra går till närmaste gräns åt ett annat håll
@@ -1135,6 +1220,33 @@
         L.push({ text: 'Ritriktning efter sidan', fn: () => satRiktning(kx.a, kx.b, 'fasaden') });
         return ut;
       }
+      // pelaren (0.17.5.1, HI): formen, måtten och raden i menyn, som panelen i 3D-vyn
+      if (k && Kr.pelare(k) && (kx.typ === 'kropp' || kx.typ === 'sida' || kx.typ === 'horn')) {
+        const pr = k.primitiv || {}, r = k.rad, fyrk = pr.typ === 'block', av = last(k) || !!k.lastForm;
+        ut.titel = `${k.namn || 'Pelare'} · pelare${r ? ` i en rad (${r.ny} × ${r.nx})` : ''}`;
+        ut.falt = `<div class="pv-sm-falt"><label>Form <select data-pf="form"${av ? ' disabled' : ''}><option value="rund"${fyrk ? '' : ' selected'}>Rund</option><option value="fyrkant"${fyrk ? ' selected' : ''}>Rektangulär</option></select></label>`
+          + (fyrk ? `<label>Bredd, m <input data-pf="b" inputmode="decimal" value="${decimal(pr.b)}"></label><label>Djup, m <input data-pf="d" inputmode="decimal" value="${decimal(pr.d)}"></label>` : `<label>Diameter, m <input data-pf="b" inputmode="decimal" value="${decimal(pr.b)}"></label>`)
+          + `<label>Höjd, m <input data-pf="h" inputmode="decimal" value="${decimal(k.takfot)}"></label></div>`
+          + `<div class="pv-sm-falt"><label title="Antal pelare längs bredden">Kolumner <input data-pr="nx" inputmode="numeric" value="${r ? r.nx : 1}" style="width: 44px"></label><label>c/c, m <input data-pr="ax" inputmode="decimal" value="${decimal(r ? r.ax : 3)}"></label>`
+          + `<label title="Antal pelare längs djupet">Rader <input data-pr="ny" inputmode="numeric" value="${r ? r.ny : 1}" style="width: 44px"></label><label>c/c, m <input data-pr="ay" inputmode="decimal" value="${decimal(r ? r.ay : 3)}"></label></div>`;
+        ut.andrat = el => {
+          if (av) return;
+          if (el.dataset.pf === 'form') { andra(() => { if (el.value === 'fyrkant' && pr.typ === 'cylinder') { pr.typ = 'block'; pr.d = pr.b; delete pr.n; } else if (el.value === 'rund' && pr.typ === 'block') { pr.typ = 'cylinder'; pr.b = Math.max(pr.b, pr.d || pr.b); delete pr.d; pr.n = 0; } V.uppdatera(k); V.likaPelare(S.volymer, k); }); oppnaMeny({ typ: 'kropp', k: k.id }, S.sistaMeny ? S.sistaMeny[0] : 200, S.sistaMeny ? S.sistaMeny[1] : 200); return; }
+          const x = tal(el.value);
+          if (!(x > 0)) return;
+          if (el.dataset.pf) { andra(() => { if (el.dataset.pf === 'h') k.takfot = x; else pr[el.dataset.pf] = x; V.uppdatera(k); V.likaPelare(S.volymer, k); }); return; }
+          if (el.dataset.pr) pelarRad(k, { [el.dataset.pr]: x });
+        };
+        L.push({ text: 'Flytta', av: lastP, tips: 'Baspunkt och målpunkt (M); mitten är pelarens fästpunkt', fn: () => startaOp('flytta', k.id, { steg: 'mal', bas: [pr.x, pr.y] }) });
+        L.push({ text: 'Rotera', av: lastP, tips: 'Rotationspunkt, referens och mål (O)', fn: () => startaOp('rotera', k.id) });
+        if (r) L.push({ text: 'Dölj pelaren', av: lastP || r.nx * r.ny - (r.dolda || []).length < 2, tips: 'Pelaren tas bort ur raden men kan visas igen', fn: () => pelarRad(k, { dolda: (r.dolda || []).concat(`${r.i},${r.j}`) }) });
+        if (r && (r.dolda || []).length) L.push({ text: 'Visa alla pelare', fn: () => pelarRad(k, { dolda: [] }) });
+        L.push({ text: 'Kopiera', fn: () => kopieraKropp(k) });
+        L.push({ text: 'Lås placering', tryckt: !!k.last, tips: 'Pelaren går inte att flytta, vrida eller ändra', fn: () => andra(() => { if (k.last) delete k.last; else k.last = true; }) });
+        L.push({ text: 'Ta bort', av: last(k), fn: () => taBort() });
+        ut.not = 'Mitten är pelarens fästpunkt. Kolumner går längs pelarens bredd, rader längs djupet. En dold pelare syns streckad när raden är vald; klicka på den för att visa den.';
+        return ut;
+      }
       if (kx.typ === 'kropp' && k) {
         ut.titel = `${k.namn || 'Byggnad'} · ${Kr.STATUS[st]}`;
         // runda kroppar och pelare (0.17.5, HG): diametern och höjden direkt i menyn, som handtagen i 3D-vyn
@@ -1149,6 +1261,7 @@
         }
         L.push({ text: 'Flytta', av: lastP, tips: 'Baspunkt och målpunkt (M)', fn: () => startaOp('flytta', k.id) });
         L.push({ text: 'Rotera', av: lastP, tips: 'Rotationspunkt, referens och mål (O)', fn: () => startaOp('rotera', k.id) });
+        if (pr.typ === 'mur' && (pr.pts || []).length >= 3) L.push({ text: pr.sluten ? 'Öppna muren' : 'Slut muren', av: last(k), tips: pr.sluten ? 'Muren får två ändar igen' : 'Muren går runt, från sista punkten tillbaka till den första', fn: () => andra(() => { if (pr.sluten) delete pr.sluten; else pr.sluten = true; V.uppdatera(k); }) });
         L.push({ text: 'Kopiera', fn: () => kopieraKropp(k) });
         L.push({ text: 'Lås form', tryckt: !!k.lastForm, av: !!k.last, tips: 'Storleken och formen ligger fast; ett hörn flyttar hela byggnaden', fn: () => andra(() => { if (k.lastForm) delete k.lastForm; else k.lastForm = true; }) });
         L.push({ text: 'Lås placering', tryckt: !!k.last, tips: 'Byggnaden går inte att flytta, vrida eller ändra', fn: () => andra(() => { if (k.last) delete k.last; else k.last = true; }) });
@@ -1330,10 +1443,16 @@
         }
       }
       S.entreVald = null;
+      // en dold pelare i raden visas igen (0.17.5.1)
+      if (S.verktyg === 'valj' && t.dataset && t.dataset.dold != null && vald()) { e.preventDefault(); pelarRad(vald(), { dolda: (vald().rad.dolda || []).filter(x => x !== t.dataset.dold) }); return; }
       if (S.verktyg === 'flytta' || S.verktyg === 'rotera') { klickOp(sx, sy); return; }
       if (S.verktyg === 'valj') {
         const k = vald();
         // ett hörn på den markerade: dra hörnet (låst form: hela byggnaden), klick ger smartmenyn
+        if (t.dataset && t.dataset.ppt != null && k && Kr.punkter(k)) {
+          drag = { typ: 'ppt', i: +t.dataset.ppt, k: k.id, fore: ogonblick(), sx, sy, flyttad: false, sluta: false };
+          svg.setPointerCapture(e.pointerId); return;
+        }
         if (t.dataset && t.dataset.grepp != null && k) {
           const i = +t.dataset.grepp, kx = { typ: 'horn', k: k.id, i, p: k.fotavtryck[i].slice() };
           if (lastForm(k)) { borjaFlytta(e, k.id, kx.p, sx, sy, kx); return; }
@@ -1348,6 +1467,8 @@
           const traff = S.volymer.find(v => v.id === kx.k);
           let grepp = kx.typ === 'horn' ? kx.p : w;
           if (kx.typ !== 'horn') for (const q of traff.fotavtryck) { const s2 = w2s(q); if (Math.hypot(s2[0] - sx, s2[1] - sy) < 12) { grepp = q.slice(); break; } }
+          // pelaren dras i mitten, som är dess fästpunkt (0.17.5.1, HI)
+          if (Kr.pelare(traff) && traff.primitiv) grepp = [traff.primitiv.x, traff.primitiv.y];
           borjaFlytta(e, kx.k, grepp, sx, sy, kx);
           allt(); return;
         }
@@ -1368,7 +1489,7 @@
       }
       if (S.verktyg === 'form') { klarForm(plocka(sx, sy, null)); return; }
       if (S.verktyg === 'linje') {
-        if (S.bas !== 'mur' && S.ritar.length >= 3) { const s0 = w2s(S.ritar[0]); if (Math.hypot(s0[0] - sx, s0[1] - sy) < 11) { klarLinje(); return; } }
+        if (S.ritar.length >= 3) { const s0 = w2s(S.ritar[0]); if (Math.hypot(s0[0] - sx, s0[1] - sy) < 11) { klarLinje(S.bas === 'mur'); return; } }
         S.ritar.push(plocka(sx, sy, S.ritar[S.ritar.length - 1])); rita(); prompt(); return;
       }
       if (S.verktyg === 'riktn') {
@@ -1502,6 +1623,23 @@
         rita(); status(drag.p);
         return;
       }
+      if (drag && drag.typ === 'ppt') {
+        if (!drag.flyttad && Math.hypot(sx - drag.sx, sy - drag.sy) <= 3) return;
+        drag.flyttad = true;
+        const k = S.volymer.find(v => v.id === drag.k);
+        if (!k) return;
+        let p = plocka(sx, sy, null, new Set([k.id]));
+        // en ände dragen till den andra änden sluter muren (0.17.5.1, HJ)
+        const P = Kr.punkter(JSON.parse(drag.fore).v.find(v => v.id === k.id)) || [];
+        drag.sluta = false;
+        if (k.primitiv.typ === 'mur' && !k.primitiv.sluten && P.length >= 4 && (drag.i === 0 || drag.i === P.length - 1)) {
+          const ann = P[drag.i === 0 ? P.length - 1 : 0], s2 = w2s(ann);
+          if (Math.hypot(s2[0] - sx, s2[1] - sy) < 11) { p = ann.slice(); drag.sluta = true; }
+        }
+        Kr.satPunkt(k, drag.i, p);
+        rita(); status(p);
+        return;
+      }
       if (drag && drag.typ === 'grepp') {
         if (!drag.flyttad && Math.hypot(sx - drag.sx, sy - drag.sy) <= 3) return;
         drag.flyttad = true;
@@ -1587,6 +1725,14 @@
       if (d.typ === 'trad') {
         if (!d.flyttad || !d.p) { allt(); oppnaMeny(d.kontext, d.sx, d.sy); return; }
         tradAndra({ typ: 'flytta', t: d.t, x: Math.round(d.p[0] * 10) / 10, y: Math.round(d.p[1] * 10) / 10 }, 'Trädet är flyttat.');
+        return;
+      }
+      if (d.typ === 'ppt') {
+        if (!d.flyttad) { allt(); oppnaMeny({ typ: 'kropp', k: d.k }, d.sx, d.sy); return; }
+        const k = S.volymer.find(v => v.id === d.k);
+        if (d.sluta && k) { k.primitiv.pts = k.primitiv.pts.filter((x, i) => i !== d.i); k.primitiv.sluten = true; V.uppdatera(k); besked('Muren är sluten.'); }
+        S.angra.push(d.fore); if (S.angra.length > 100) S.angra.shift(); S.gorom = [];
+        meddela(); allt();
         return;
       }
       if (d.typ === 'flytta' || d.typ === 'grepp') {
@@ -1973,7 +2119,8 @@
       stang,
       volymer: () => S.volymer.map(kopia),
       /** För testerna: tillståndet och vyns omräkning. */
-      _test: { S, w2s, s2w, rita, byggUnderlag, hus: allaHus, meny: () => SM.meny() },
+      _test: { S, w2s, s2w, rita, byggUnderlag, hus: allaHus, meny: () => SM.meny(),
+        zooma(x, y, z) { S.vy.cx = x; S.vy.cy = y; S.vy.z = z; allt(); }, valj(id) { S.vald = id; allt(); } },
     };
   }
 

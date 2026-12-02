@@ -236,6 +236,10 @@ python3 test/export_0173_test.py test/ut ritning
 python3 test/skissa_0175_test.py test/ut ritning
 ```
 
+```
+python3 test/skissa_01751_test.py test/ut ritning
+```
+
 `export_0173_test.py` (0.17.3) prövar träd och sektioner i exporterna: trädsymbolen och blocken med attribut i
 DXF:en, träden som IFC och CSV:n med art, en sektion ritad på kartan med siktdjupet draget och inskrivet (och sparat
 i projektet), snittet genom huset och en skissad kropp, solitärträdet bakom snittet, PDF:en och DXF-lagren, och fler
@@ -247,6 +251,13 @@ på ett hörn (flytta `@2;0`) och på kroppen (vrid 30°), Vrid i tre klick med 
 ritad med klick och en inskriven längd (punkterna som handtag, tjockleken i panelen), skiva, polygon och pelare, att
 mur och pelare inte räknas i BYA, och i planvyn en sfär med ett klick, en cylinder med `E;N`, diametern i smartmenyn
 och en mur med två punkter.
+
+`skissa_01751_test.py` (0.17.5.1) prövar svaren på testet av 0.17.5: den valda kroppens kontur genom allt, punkterna
+att fästa mot och det ursprungliga läget vid *Flytta härifrån* (hörnet till mitten av en sida på en annan kropp), Vrid
+mot linje (A), en mur som sluts med ett klick på startpunkten och med smartmenyn, vinklarna i 3D-vyn, pelaren
+(rektangulär, en rad 3 × 2, en dold och visad igen, inte i BYA), och i planvyn pelarna fyllda utan text, raden i
+smartmenyn, en sluten mur, vinklarna och en punkt i muren som dras; sist laserdatan som snäppkälla (Ersätt testhuset)
+och gavelspetsarna i en gårds hörn.
 
 `rattelser_test.py` (0.16.3) prövar rättelserna efter granskningen 26 november: panelen är inert
 och ramen saknar handtag under Skapa, och ett ändrat hörn låser inte upp Skapa (C1, C2); Tab når inte

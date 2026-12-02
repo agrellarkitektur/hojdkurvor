@@ -163,12 +163,16 @@ Lantmäteriets objektidentitet (hus) eller läget (träd) och användarens egna 
     tecken i `u` och `v` (`"1,1"` = hörnet vid `+u`, `+v`); `x: true` låter längan längs `u` gå igenom
     med gavel, `z: true` längan längs `v`, ingen = gerat hörn.
   - `pts`: lokala punkter `[u, v]` för polygon, yta och mur. `tjocklek` och `topp` (`mark` | `rak`) för
-    mur; `lutningsriktning` (grader från `u`) för ytans pulpettak.
+    mur, och `sluten: true` (0.17.5.1) för en mur som går runt utan ändar; `lutningsriktning` (grader från
+    `u`) för ytans pulpettak.
   - Utanför primitiven: `golv` (RH 2000; för ytan höjden över mark inräknad), `takfot` (vägghöjd, ytans
     tjocklek, murens höjd), `sockel` (meter under golvet, `null` = till lägsta marken under kroppen
     minus 0,5 m), `vaningar` (`null` = uppskattat), `roll` (`projekt` | `omgivning`), `grupp` (förenade
     kroppar), `last` (låst placering: går inte att flytta, vrida, ändra eller ta bort) och `lastForm`
     (0.16.6, låst form: storleken ligger fast, ett hörn flyttar hela kroppen). Båda saknas = false.
+    `slag: 'pelare'` (0.17.5) är en pelare; `rad` (0.17.5.1) pelarraden den hör till: `{ id, i, j, nx, ny, ax,
+    ay, dolda: ["i,j", …] }` med kolumn `i` och rad `j`, antalet kolumner och rader, c/c i meter längs `u` och
+    `v`, och de dolda platserna (som inte finns som kroppar). Raden hålls ihop med `lankar`.
   - `fotavtryck`, `takform`, `taklutning` och `nockriktning` skrivs fortfarande, härledda ur
     parametrarna (`Volym3D.uppdatera`), så att analyserna, situationsplanen och cad-apa läser kroppen
     som förut. Det som inte går att säga med dem (halvvalm, mansard, valv, gård, mur …) räknas ur

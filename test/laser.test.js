@@ -159,6 +159,23 @@ let aktuell = null;
   assert.strictEqual(s2.punkter.length, s1.punkter.length);
   assert.ok(urv.antal < pts.antal / 5);
 
+  // --- spikar (0.17.5.1, HL): en fågel över ett litet hus och två intill varandra över ett träd tas bort,
+  // trädtoppen och takets kant står kvar
+  {
+    const W = 12, H = 12, ra = new Float32Array(W * H);
+    for (let j = 2; j < 5; j++) for (let i = 2; i < 5; i++) ra[j * W + i] = 4;      // ett litet hus 3 × 3 m, 4 m högt
+    ra[3 * W + 3] = 19;                                                            // en fågel över det
+    for (let j = 6; j < 11; j++) for (let i = 6; i < 11; i++) ra[j * W + i] = 20 - 2 * Math.max(Math.abs(i - 8), Math.abs(j - 8));   // ett träd
+    ra[8 * W + 8] = 23;                                                            // trädets topp
+    ra[7 * W + 7] = 70; ra[7 * W + 8] = 68;                                         // två spikar över trädet
+    const n = Analys.spikar(ra, W, H);
+    assert.strictEqual(n, 3, 'tre spikar');
+    assert.strictEqual(ra[3 * W + 3], 4, 'husets höjd');
+    assert.ok(ra[7 * W + 7] < 25 && ra[7 * W + 8] < 25, 'trädets spikar');
+    assert.strictEqual(ra[8 * W + 8], 23, 'trädtoppen står kvar');
+    assert.strictEqual(ra[2 * W + 2], 4, 'husets hörn står kvar');
+  }
+
   T.dlUrl = riktigDlUrl;
   console.log('laser.test.js: allt godkänt');
 })().catch(e => { console.error(e); process.exit(1); });

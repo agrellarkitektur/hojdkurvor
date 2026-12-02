@@ -66,7 +66,7 @@
       b.gard = { hd: Math.max(1, tal(p.gard.husdjup, 10)), gavlar };
     }
     if (Array.isArray(p.pts)) b.pts = p.pts.filter(q => Array.isArray(q) && isFinite(q[0]) && isFinite(q[1])).map(q => [q[0], -q[1]]);
-    if (typ === 'mur') { b.t = Math.max(0.02, tal(p.tjocklek, 0.2)); b.topp = p.topp === 'rak' ? 'rak' : 'mark'; }
+    if (typ === 'mur') { b.t = Math.max(0.02, tal(p.tjocklek, 0.2)); b.topp = p.topp === 'rak' ? 'rak' : 'mark'; b.sluten = !!p.sluten && !!b.pts && b.pts.length >= 3; }
     if (typ === 'yta') b.tr = -tal(p.lutningsriktning, 0) * RAD;
     if (v.slag === 'skarmtak' && (typ === 'block' || typ === 'cylinder')) b.skarm = true;
     if (!(TAK[b.gard ? 'blockGard' : typ] || ['platt']).includes(b.tak)) b.tak = 'platt';
@@ -241,15 +241,15 @@
     }
     return ut;
   }
-  // Murens två sidor, med gerade skarvar i brytpunkterna
+  // Murens två sidor, med gerade skarvar i brytpunkterna. En sluten mur (0.17.5.1, HJ) går runt utan ändar.
   function murKant(b) {
-    const P = b.pts, n = P.length, t = b.t / 2, L = [], R = [];
+    const P = b.pts, n = P.length, t = b.t / 2, L = [], R = [], slut = !!b.sluten && n >= 3;
     const nrm = (a, c) => { const dx = c[0] - a[0], dz = c[1] - a[1], l = Math.hypot(dx, dz) || 1; return [-dz / l, dx / l]; };
     for (let i = 0; i < n; i++) {
       let v;
-      if (i === 0) v = nrm(P[0], P[1]); else if (i === n - 1) v = nrm(P[n - 2], P[n - 1]);
+      if (!slut && i === 0) v = nrm(P[0], P[1]); else if (!slut && i === n - 1) v = nrm(P[n - 2], P[n - 1]);
       else {
-        const a = nrm(P[i - 1], P[i]), c = nrm(P[i], P[i + 1]); let mx = a[0] + c[0], mz = a[1] + c[1]; const ml = Math.hypot(mx, mz) || 1; mx /= ml; mz /= ml;
+        const a = nrm(P[(i - 1 + n) % n], P[i]), c = nrm(P[i], P[(i + 1) % n]); let mx = a[0] + c[0], mz = a[1] + c[1]; const ml = Math.hypot(mx, mz) || 1; mx /= ml; mz /= ml;
         const k = 1 / Math.max(0.25, mx * a[0] + mz * a[1]); v = [mx * k, mz * k];
       }
       L.push([P[i][0] + v[0] * t, P[i][1] + v[1] * t]); R.push([P[i][0] - v[0] * t, P[i][1] - v[1] * t]);
@@ -259,7 +259,18 @@
   const fpR = b => { const R = b.b / 2, h = Math.min(b.h, b.b); return h >= R ? R : Math.sqrt(Math.max(0, R * R - (R - h) * (R - h))); }; // sfärens fotavtryck
   /** Fotavtrycket lokalt: [[ytter, ...hål], …] i [lx, lz] (prototypens fotPolys före l2w). */
   function fotLokalt(b) {
-    if (b.typ === 'mur') { if (!b.pts || b.pts.length < 2) return []; const { L, R } = murKant(b); return [[[...L, ...R.reverse()]]]; }
+    if (b.typ === 'mur') {
+      if (!b.pts || b.pts.length < 2) return [];
+      const { L, R } = murKant(b);
+      if (b.sluten && b.pts.length >= 3) {
+        // ringen: den yttre sidan och den inre som hål, åt motsatta håll
+        const yta = q => q.reduce((s2, p, i) => { const r = q[(i + 1) % q.length]; return s2 + p[0] * r[1] - r[0] * p[1]; }, 0);
+        const [yt, in0] = Math.abs(yta(L)) >= Math.abs(yta(R)) ? [L, R] : [R, L];
+        const ut2 = yta(yt) > 0 ? yt : yt.slice().reverse(), hal = yta(in0) > 0 ? in0.slice().reverse() : in0;
+        return [[ut2, hal]];
+      }
+      return [[[...L, ...R.reverse()]]];
+    }
     if (b.typ === 'yta' || b.typ === 'polygon') return b.pts && b.pts.length >= 3 ? [[b.pts]] : [];
     if (b.typ === 'sfar') return [[cirkel(fpR(b), 64)]];
     if (b.typ === 'cylinder' && !b.gard) return [[cylVarv(b)]];
@@ -352,13 +363,14 @@
     if (b.typ === 'mur') {
       if (!b.pts || b.pts.length < 2) return nat;
       const m = mH || (() => 0);
-      const { L, R } = murKant(b), P = b.pts, snitt = [];
-      for (let i = 0; i < P.length - 1; i++) {
-        const len = Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]), n = b.topp === 'rak' ? 1 : Math.max(1, Math.ceil(len));
-        const ta = m(...P[i]) + b.h, tb = m(...P[i + 1]) + b.h;
+      const { L, R } = murKant(b), P = b.pts, snitt = [], slut = !!b.sluten && P.length >= 3, N = P.length;
+      for (let i = 0; i < (slut ? N : N - 1); i++) {
+        const i1 = (i + 1) % N;
+        const len = Math.hypot(P[i1][0] - P[i][0], P[i1][1] - P[i][1]), n = b.topp === 'rak' ? 1 : Math.max(1, Math.ceil(len));
+        const ta = m(...P[i]) + b.h, tb = m(...P[i1]) + b.h;
         for (let j = i ? 1 : 0; j <= n; j++) {
           const f = j / n, ip = (A, C) => [A[0] + f * (C[0] - A[0]), A[1] + f * (C[1] - A[1])];
-          const l = ip(L[i], L[i + 1]), r = ip(R[i], R[i + 1]), top = q => (b.topp === 'rak' ? ta + f * (tb - ta) : m(...q) + b.h);
+          const l = ip(L[i], L[i1]), r = ip(R[i], R[i1]), top = q => (b.topp === 'rak' ? ta + f * (tb - ta) : m(...q) + b.h);
           snitt.push({ l: [l[0], m(...l), l[1]], lt: [l[0], top(l), l[1]], r: [r[0], m(...r), r[1]], rt: [r[0], top(r), r[1]] });
         }
       }
@@ -367,7 +379,7 @@
         nat.yta([a.lt, a.rt, c.rt, c.lt], 'vagg'); nat.yta([a.l, c.l, c.lt, a.lt], 'vagg'); nat.yta([a.r, a.rt, c.rt, c.r], 'vagg'); nat.yta([a.l, a.r, c.r, c.l], 'botten');
       }
       const f0 = snitt[0], f1 = snitt[snitt.length - 1];
-      nat.yta([f0.l, f0.lt, f0.rt, f0.r], 'vagg'); nat.yta([f1.l, f1.r, f1.rt, f1.lt], 'vagg');
+      if (!slut) { nat.yta([f0.l, f0.lt, f0.rt, f0.r], 'vagg'); nat.yta([f1.l, f1.r, f1.rt, f1.lt], 'vagg'); }
       return nat;
     }
     if (b.typ === 'yta') {

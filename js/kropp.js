@@ -373,11 +373,46 @@
     v.primitiv.golvAuto = false;
     return v;
   }
+  /**
+   * Ett hus med innergård som ett block med gård (0.17.5.1, CQ): ytterkonturen en rektangel och en gård som också
+   * är en rektangel, med ungefär lika breda längor runt om (husdjupet är medlet). Ger { x, y, vrid, b, d, husdjup }
+   * eller null när huset inte går att beskriva så.
+   */
+  function gardForm(b) {
+    const hal = (b.hal || []).filter(h => Array.isArray(h) && h.length >= 3);
+    const f = moturs(rensa(b.fotavtryck || []));
+    if (hal.length !== 1 || f.length < 4) return null;
+    // längsta sidan ger riktningen
+    let u = null, lmax = 0;
+    f.forEach((q, i) => { const r = f[(i + 1) % f.length], l = len(sub(r, q)); if (l > lmax) { lmax = l; u = norm(sub(r, q)); } });
+    const w = [-u[1], u[0]];
+    const ext = pts => { const a = pts.map(q => dot(q, u)), c = pts.map(q => dot(q, w)); return [Math.min(...a), Math.max(...a), Math.min(...c), Math.max(...c)]; };
+    const [a0, a1, c0, c1] = ext(f), [h0, h1, k0, k1] = ext(hal[0]);
+    const yttre = (a1 - a0) * (c1 - c0), gard = (h1 - h0) * (k1 - k0);
+    // båda ska fylla sina rektanglar
+    if (Math.abs(area(f)) < 0.92 * yttre || Math.abs(area(hal[0])) < 0.9 * gard) return null;
+    const bredder = [h0 - a0, a1 - h1, k0 - c0, c1 - k1];
+    if (bredder.some(x => x < 0.5)) return null;
+    const hd = bredder.reduce((s2, x) => s2 + x, 0) / 4;
+    if (bredder.some(x => Math.abs(x - hd) > Math.max(1, 0.25 * hd))) return null;
+    const mu = (a0 + a1) / 2, mc = (c0 + c1) / 2;
+    return { x: avrunda(u[0] * mu + w[0] * mc), y: avrunda(u[1] * mu + w[1] * mc), vrid: avrunda(((Math.atan2(u[1], u[0]) / RAD) % 360 + 360) % 360, 2),
+      b: avrunda(a1 - a0, 2), d: avrunda(c1 - c0, 2), husdjup: avrunda(hd, 2) };
+  }
   /** Kropp ur en befintlig byggnad från Lantmäteriet. Höjd och golv är skattade och kan ändras. */
   function franHus(b, mall) {
     // En kropp är en ring utan hål. Ett hus med innergård skulle få gården fylld (BYA, skal, skuggor och sol på
     // fasaderna), så det blir ingen kropp av det (0.16.3, P6 i granskningen 26 nov).
-    if ((b.hal || []).some(h => Array.isArray(h) && h.length >= 3)) return null;
+    // Ett hus med innergård som går att beskriva som ett block med gård blir det (0.17.5.1, CQ).
+    if ((b.hal || []).some(h => Array.isArray(h) && h.length >= 3)) {
+      const g = gardForm(b);
+      if (!g) return null;
+      const v = V3.nyKropp({ bas: 'block', b: g.b, d: g.d, vrid: g.vrid, hojd: b.hojd != null ? avrunda(b.hojd, 1) : 3 }, g.x, g.y, b.mark != null && isFinite(b.mark) ? avrunda(b.mark, 2) : mall.golv, mall.id, mall.namn);
+      v.primitiv.gard = { husdjup: g.husdjup, gavlar: {} };
+      v.primitiv.golvAuto = false;
+      V3.uppdatera(v);
+      return Object.assign(v, { status: 'befintlig', kalla: b.id != null ? String(b.id) : null, huvudbyggnad: !!b.huvudbyggnad, entre: null });
+    }
     const v = nyPolygon(b.fotavtryck, Object.assign({ takfot: b.hojd != null ? avrunda(b.hojd, 1) : 3 }, mall));
     v.golv = b.mark != null && isFinite(b.mark) ? avrunda(b.mark, 2) : mall.golv;
     v.status = 'befintlig';
@@ -404,7 +439,38 @@
    * riktning ändras bara bredd, djup och mitt (så att 3D-vyn kan fortsätta ändra måtten); annars blir
    * kroppen en polygon.
    */
+  /**
+   * Punkterna i mur, skiva och polygon med punkter (0.17.5.1): de i zonen, och flytta punkt i till q. Ger false om
+   * kroppen inte har punkter.
+   */
+  function punkter(v) {
+    const p = v && v.primitiv;
+    if (!p || !['mur', 'yta', 'polygon'].includes(p.typ) || !Array.isArray(p.pts) || !V3.nyStil(p)) return null;
+    const r = (p.vrid || 0) * RAD, c = Math.cos(r), s = Math.sin(r);
+    return p.pts.map(([a, b]) => [p.x + a * c - b * s, p.y + a * s + b * c]);
+  }
+  function satPunkt(v, i, q) {
+    const P = punkter(v);
+    if (!P || !P[i]) return false;
+    const n = P.map(x => x.slice()); n[i] = q.slice();
+    if (v.primitiv.typ !== 'mur' && korsarSig(n)) return false;
+    const p = v.primitiv, r = (p.vrid || 0) * RAD, c = Math.cos(r), s = Math.sin(r);
+    p.pts = n.map(([x, y]) => { const dx = x - p.x, dy = y - p.y; return [avrunda(dx * c + dy * s), avrunda(-dx * s + dy * c)]; });
+    V3.uppdatera(v);
+    return true;
+  }
   function satHorn(v, pts) {
+    // ett block i den nya modellen (gård, ändar, nya tak) ändras som rektangel också i planvyn (0.17.5.1)
+    const p0 = v.primitiv;
+    if (V3.nyForm(v) && p0 && p0.typ === 'block' && V3.nyStil(p0) && pts.length === 4 && arRektangel(pts)) {
+      const r = (p0.vrid || 0) * RAD, u = [Math.cos(r), Math.sin(r)], w = [-u[1], u[0]], s0 = sub(pts[1], pts[0]), s1 = sub(pts[2], pts[1]);
+      if (Math.abs(dot(norm(s0), u)) > 0.9999 || Math.abs(dot(norm(s0), w)) > 0.9999) {
+        const c = mul(pts.reduce((s, q) => add(s, q), [0, 0]), 1 / 4);
+        p0.x = avrunda(c[0]); p0.y = avrunda(c[1]); p0.b = avrunda(Math.max(Math.abs(dot(s0, u)), Math.abs(dot(s1, u))), 4); p0.d = avrunda(Math.max(Math.abs(dot(s0, w)), Math.abs(dot(s1, w))), 4);
+        V3.uppdatera(v);
+        return true;
+      }
+    }
     // kroppar i den nya modellen (gård, mur, sfär, nya takformer …) ändras i 3D-vyn från 0.17.0; planvyn låter dem vara
     if (V3.nyForm(v)) return false;
     // ett hörn som dras över en annan sida ger ett fotavtryck som korsar sig självt: fel area och fel vända
@@ -758,10 +824,13 @@
    */
   function bya(volymer) {
     // omgivningen räknas inte (0.17.0, CS)
-    const ytor = f => (volymer || []).filter(v => v.fotavtryck && v.fotavtryck.length >= 3 && !omgivning(v) && !ejByggnad(v) && f(status(v))).map(v => v.fotavtryck);
-    const a = p => unionArea(p);
-    const befintlig = a(ytor(st => st === 'befintlig')), totalt = a(ytor(st => st !== 'rivs'));
-    return { tillkommande: Math.max(0, totalt - befintlig), befintlig, rivs: a(ytor(st => st === 'rivs')), totalt };
+    const urval = f => (volymer || []).filter(v => v.fotavtryck && v.fotavtryck.length >= 3 && !omgivning(v) && !ejByggnad(v) && f(status(v)));
+    const ytor = f => urval(f).map(v => v.fotavtryck);
+    // gårdarna dras av (0.17.5.1): fotavtrycket är den yttre konturen
+    const a = (p, f) => Math.max(0, unionArea(p) - (f ? halIGrupp(urval(f)).reduce((s2, r) => s2 + Math.abs(area(r)), 0) : 0));
+    const fb = st => st === 'befintlig', ft = st => st !== 'rivs', fr = st => st === 'rivs';
+    const befintlig = a(ytor(fb), fb), totalt = a(ytor(ft), ft);
+    return { tillkommande: Math.max(0, totalt - befintlig), befintlig, rivs: a(ytor(fr), fr), totalt };
   }
   /**
    * BYA med Lantmäteriets hus på fastigheten som befintliga (0.16.3, ägarens beslut 26 nov 2026): situationsplanen
@@ -949,6 +1018,25 @@
    * Ger [{ id (kropparnas id med +), status, kroppar: [id], ringar (moturs yttre, medurs hål), yttre (den
    *        största yttre ringen) }] i samma ordning som kropparna.
    */
+  /** Hålen i en kropp (0.17.5.1): gården och insidan av en sluten mur, medurs. */
+  function halFor(v) {
+    const p = (v && v.primitiv) || {};
+    if (!(p.gard || (p.typ === 'mur' && p.sluten)) || !V3 || !V3.harledd) return [];
+    try { return V3.harledd(v).ringar.flatMap(pol => pol.slice(1)).filter(r => r && r.length >= 3).map(r => moturs(r).slice().reverse().map(q => q.slice())); } catch (e) { return []; }
+  }
+  /** Ringarna för en ensam kropp: fotavtrycket, med gården eller den slutna murens insida som hål (0.17.5.1). */
+  function ringarFor(v) {
+    return [moturs(v.fotavtryck).map(q => q.slice())].concat(halFor(v));
+  }
+  /** Hålen i en byggnad av flera kroppar: gårdarna som ingen annan kropp i byggnaden täcker (0.17.5.1). */
+  function halIGrupp(g) {
+    const ut = [];
+    for (const v of g) for (const h of halFor(v)) {
+      const c = h.reduce((s2, q) => [s2[0] + q[0] / h.length, s2[1] + q[1] / h.length], [0, 0]);
+      if (!g.some(w => w !== v && w.fotavtryck && inuti(w.fotavtryck, c[0], c[1]))) ut.push(h);
+    }
+    return ut;
+  }
   function skal(volymer) {
     const lista = (volymer || []).filter(v => v.fotavtryck && v.fotavtryck.length >= 3);
     const far = lista.map((v, i) => i);
@@ -963,7 +1051,7 @@
     const grupper = new Map();
     lista.forEach((v, i) => { const r = rot(i); if (!grupper.has(r)) grupper.set(r, []); grupper.get(r).push(v); });
     return [...grupper.values()].map(g => {
-      const ringar = g.length === 1 ? [moturs(g[0].fotavtryck).map(q => q.slice())] : union(g.map(v => v.fotavtryck));
+      const ringar = g.length === 1 ? ringarFor(g[0]) : union(g.map(v => v.fotavtryck)).concat(halIGrupp(g));
       const yttre = ringar.filter(r => area(r) > 0).sort((x, y) => area(y) - area(x))[0] || moturs(g[0].fotavtryck);
       return { id: g.map(v => v.id).join('+'), status: status(g[0]), kroppar: g.map(v => v.id), ringar, yttre };
     });
@@ -984,7 +1072,7 @@
   return {
     kartytor,
     STATUS, SLAG, slag, satSlag, planmarke, for3d, gavlar, anslutTak, status, normalisera, forAnalys, ersatta, area, moturs, rensa, sidor, arRektangel, vinkel,
-    omgivning, pelare, ejByggnad, harFasader, bta, medDockade, entrePunkt, entrePunkter, entreer, entrePil, ENTRE_PIL, flyttaEntre, andra, nyRektangel, nyPolygon, franHus, satFotavtryck, satHorn, korsarSig, byaMedHus, satTakform, nockVal, satNock, flytta, vrid,
+    gardForm, punkter, satPunkt, omgivning, pelare, ejByggnad, harFasader, bta, medDockade, entrePunkt, entrePunkter, entreer, entrePil, ENTRE_PIL, flyttaEntre, andra, nyRektangel, nyPolygon, franHus, satFotavtryck, satHorn, korsarSig, byaMedHus, satTakform, nockVal, satNock, flytta, vrid,
     tal, tolka, strackor, gransmatt, relativaMatt, fogsidor, anliggande, yttermattSidor, hojdText, fgText, bya,
     inuti, union, unionArea, horIhop, skal,
     klippLinje, rivsKryss, dockning, mattMot, beskrivning,

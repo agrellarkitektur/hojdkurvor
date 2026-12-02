@@ -123,10 +123,14 @@ fasadsolbladet ur meshen och gårdens fasader. Se *0.17.1* i `docs/OVERLAMNING.m
   `hus3d` har dem med id `fot-…`, och Ersätt ger 3 m vägghöjd.
 - `Kropp.ejByggnad` (mur, skiva, pelare): inte i BYA eller skalen, inga fasader.
 
-**Inte byggt** (står under *0.17.5* i `docs/SYNPUNKTER.md`): snäpp mot laserdatan och Ersätt ur ytmodellen,
-gavelspetsar per hörn och de andra handtagen (nockände, var lutningen börjar, gering, husdjup), gården i
-situationsplanens skal, de nya kropparna att ändra med hörnen i planvyn (muren ritas som sitt fotavtryck), en fylld
-symbol för pelaren på situationsplanen, och valet mellan standardhus och användarskapade (biblioteket).
+**Byggt i 0.17.5.1** (se *0.17.5.1* i `docs/OVERLAMNING.md`): snäpp mot laserdatan för handtagen (L), Ersätt som
+känner igen en rektangulär innergård, gavelspetsarna per hörn, gården i situationsplanens skal och i BYA, punkterna i
+mur, skiva och polygon som handtag i planvyn, fylld pelare, pelarraden, sluten mur, punkterna att fästa mot med det
+ursprungliga läget, konturen genom allt, Vrid mot linje och vinklarna i hörnen.
+
+**Inte byggt** (står under *0.17.5* i `docs/SYNPUNKTER.md`): handtagen för nockände, var lutningen börjar och gering
+(de ställs in i panelen), husdjupet som handtag, Ersätt som växer ut ur ytmodellen i stället för att utgå från
+fotavtrycket, och valet mellan standardhus och användarskapade (biblioteket).
 
 ## Datamodellen (byggd i 0.16.5)
 

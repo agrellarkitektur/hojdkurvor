@@ -722,6 +722,8 @@
     const p = v && v.primitiv;
     if (!p) return ['platt', 'pulpet', 'sadel', 'valm'];
     if (p.typ === 'polygon') return KG().TAK.polygon;
+    // pelaren har inget tak (0.17.5.1, HI)
+    if (v.slag === 'pelare') return ['platt'];
     // valm på blocket är sadeltak med båda ändarna som takfallen (0.17.1: samma tak i planvyn och 3D-vyn)
     const medValm = l => { const u = l.slice(); u.splice(u.indexOf('sadel') + 1, 0, 'valm'); return u; };
     if (p.typ === 'prisma') return medValm(KG().TAK.block);
@@ -781,7 +783,132 @@
   /** Silhuetten för de krökta ytorna, sedd från ögat (Kroppgeo.silhuett). */
   const silhuett = (mesh, oga) => KG().silhuett(mesh, oga);
 
+  // ------------------------------------------------------------------
+  // Pelarraden (0.17.5.1, HI): rader × kolumner av samma pelare. Varje pelare är en egen kropp med fältet
+  // rad = { id, i, j, nx, ny, ax, ay, dolda: ['i,j', …] } (ax längs kolumnerna, ay längs raderna, c/c i meter, i
+  // pelarens egen vridning). De hänger ihop med länkar, så att de flyttas och vrids tillsammans. En dold pelare
+  // finns inte som kropp; den står bara i dolda och kan visas igen utan att raden går sönder.
+  // ------------------------------------------------------------------
+  const RAD_MAX = 400;
+  const arPelare = v => !!v && v.slag === 'pelare';
+  /** Radens origo (pelaren i, j = 0, 0) och axlar ur en av dess pelare. */
+  function radAxlar(v) {
+    const p = v.primitiv, r = v.rad || { i: 0, j: 0, ax: 3, ay: 3 }, a = (p.vrid || 0) * Math.PI / 180;
+    const u = [Math.cos(a), Math.sin(a)], w = [-Math.sin(a), Math.cos(a)];
+    return { u, w, o: [p.x - u[0] * r.i * r.ax - w[0] * r.j * r.ay, p.y - u[1] * r.i * r.ax - w[1] * r.j * r.ay] };
+  }
+  /**
+   * Gör om pelarraden som pelaren id hör till med de nya värdena (nx, ny, ax, ay, dolda). Ger { volymer, id } med
+   * listan där radens pelare är utbytta, och id för pelaren på samma plats i raden (eller den första). nyttId() ger
+   * id till nya pelare. Med en pelare och inga dolda försvinner raden och pelaren blir en vanlig pelare.
+   */
+  function pelarrad(volymer, id, ny, nyttId) {
+    const v = volymer.find(x => x.id === id);
+    if (!arPelare(v)) return { volymer, id };
+    const r0 = Object.assign({ id: 'r' + id, i: 0, j: 0, nx: 1, ny: 1, ax: 3, ay: 3, dolda: [] }, v.rad || {});
+    const heltal = (x, d) => (typeof x === 'number' && isFinite(x) ? Math.max(1, Math.min(50, Math.round(x))) : d);
+    const matt = (x, d) => (typeof x === 'number' && isFinite(x) && x > 0 ? Math.min(500, x) : d);
+    const r = { id: r0.id, nx: heltal(ny.nx, r0.nx), ny: heltal(ny.ny, r0.ny), ax: matt(ny.ax, r0.ax), ay: matt(ny.ay, r0.ay), dolda: Array.isArray(ny.dolda) ? ny.dolda.slice() : (r0.dolda || []).slice() };
+    while (r.nx * r.ny > RAD_MAX) { if (r.nx >= r.ny) r.nx--; else r.ny--; }
+    r.dolda = [...new Set(r.dolda)].filter(k => { const [i, j] = k.split(',').map(Number); return i < r.nx && j < r.ny; });
+    const { u, w, o } = radAxlar(Object.assign({}, v, { rad: r0 }));
+    const gamla = volymer.filter(x => x.rad && x.rad.id === r0.id);
+    if (!gamla.length) gamla.push(v);
+    const perPlats = new Map(gamla.map(x => [`${(x.rad || { i: 0 }).i},${(x.rad || { j: 0 }).j}`, x]));
+    const ids = new Set(gamla.map(x => x.id));
+    // länkar till annat än raden står kvar på den första pelaren
+    const andraLankar = [...new Set(gamla.flatMap(x => (x.primitiv.lankar || []).filter(l => !ids.has(l))))];
+    const bas = String(v.namn || 'Pelare').replace(/\s*\(\d+:\d+\)$/, '');
+    let synliga = [];
+    for (let j = 0; j < r.ny; j++) for (let i = 0; i < r.nx; i++) if (!r.dolda.includes(`${i},${j}`)) synliga.push([i, j]);
+    if (!synliga.length) { synliga = [[r0.i, r0.j]]; r.dolda = r.dolda.filter(k => k !== `${r0.i},${r0.j}`); }
+    const ensam = r.nx * r.ny === 1;
+    const nya = synliga.map(([i, j]) => {
+      const fore = perPlats.get(`${i},${j}`);
+      const k = JSON.parse(JSON.stringify(v));
+      k.id = fore ? fore.id : nyttId();
+      k.primitiv.x = Math.round((o[0] + u[0] * i * r.ax + w[0] * j * r.ay) * 1000) / 1000;
+      k.primitiv.y = Math.round((o[1] + u[1] * i * r.ax + w[1] * j * r.ay) * 1000) / 1000;
+      k.primitiv.lankar = [];
+      if (fore) { k.golv = fore.golv; k.primitiv.pa = fore.primitiv.pa; }
+      if (ensam) { delete k.rad; k.namn = bas; } else { k.rad = Object.assign({}, r, { i, j, dolda: r.dolda.slice() }); k.namn = `${bas} (${j + 1}:${i + 1})`; }
+      return uppdatera(k);
+    });
+    nya.forEach((k, n) => { if (n > 0) { k.primitiv.lankar.push(nya[n - 1].id); nya[n - 1].primitiv.lankar.push(k.id); } });
+    nya[0].primitiv.lankar.push(...andraLankar);
+    andraLankar.forEach(l => { const a = volymer.find(x => x.id === l); if (a) a.primitiv.lankar = [...new Set((a.primitiv.lankar || []).filter(x => !ids.has(x)).concat(nya[0].id))]; });
+    const ut = [];
+    let lagt = false;
+    for (const x of volymer) {
+      if (ids.has(x.id)) { if (!lagt) { ut.push(...nya); lagt = true; } continue; }
+      ut.push(x);
+    }
+    const r1 = v.rad || { i: 0, j: 0 }, sammaPlats = nya.find(k => (k.rad ? k.rad.i : 0) === r1.i && (k.rad ? k.rad.j : 0) === r1.j);
+    return { volymer: ut, id: (sammaPlats || nya[0]).id };
+  }
+  /** Platserna i raden som är dolda, i zonen: [{ nyckel: 'i,j', x, y }]. */
+  function doldaPelare(v) {
+    if (!v || !v.rad || !(v.rad.dolda || []).length) return [];
+    const { u, w, o } = radAxlar(v), r = v.rad;
+    return r.dolda.map(k => { const [i, j] = k.split(',').map(Number); return { nyckel: k, x: o[0] + u[0] * i * r.ax + w[0] * j * r.ay, y: o[1] + u[1] * i * r.ax + w[1] * j * r.ay }; });
+  }
+  /** Pelarens mått från ett annat pelarmått (form, b, d, höjd) till alla i samma rad. */
+  function likaPelare(volymer, v) {
+    if (!v || !v.rad) return;
+    for (const x of volymer) {
+      if (x === v || !x.rad || x.rad.id !== v.rad.id) continue;
+      const p = x.primitiv, q = v.primitiv;
+      Object.assign(p, { typ: q.typ, b: q.b, n: q.n, tak: 'platt', th: 0 });
+      if (q.typ === 'block') p.d = q.d; else delete p.d;
+      x.takfot = v.takfot;
+      if (!p.golvAuto) x.golv = v.golv;
+      uppdatera(x);
+    }
+  }
+
+  /**
+   * Vinklarna i hörnen på en oregelbunden kropp (0.17.5.1): polygon, skiva, mur och fotavtryck som inte är
+   * rektanglar. Runda kroppar, N-hörn och pelare har inga. Ger [{ p: [x, y], vinkel (grader, inre), bisektris:
+   * [ux, uy] (in i formen), fran (radianer: bågen går moturs från den riktningen) }]; muren vinkeln mellan
+   * sträckorna i brytpunkterna.
+   */
+  function hornVinklar(v) {
+    const p = (v && v.primitiv) || {};
+    if (!v || arPelare(v) || p.typ === 'sfar' || p.typ === 'cylinder') return [];
+    const ut = [], vinkel = (q, a, b) => {
+      const u = [a[0] - q[0], a[1] - q[1]], w = [b[0] - q[0], b[1] - q[1]], lu = Math.hypot(...u), lw = Math.hypot(...w);
+      if (lu < 1e-6 || lw < 1e-6) return null;
+      // från w moturs till u: den inre vinkeln i en moturs ring (från nästa hörn till förra)
+      let g = Math.atan2(w[0] * u[1] - w[1] * u[0], w[0] * u[0] + w[1] * u[1]) * 180 / Math.PI;
+      if (g < 0) g += 360;
+      const m = [u[0] / lu + w[0] / lw, u[1] / lu + w[1] / lw], lm = Math.hypot(...m);
+      let bis = lm > 1e-6 ? [m[0] / lm, m[1] / lm] : [-w[1] / lw, w[0] / lw];
+      if (g > 180) bis = [-bis[0], -bis[1]];
+      return { vinkel: Math.round(g * 100) / 100, bisektris: bis, fran: Math.atan2(w[1], w[0]), franU: Math.atan2(u[1], u[0]) };
+    };
+    if (p.typ === 'mur' && Array.isArray(p.pts)) {
+      const r = (p.vrid || 0) * Math.PI / 180, c = Math.cos(r), s2 = Math.sin(r);
+      const P = p.pts.map(([a, b]) => [p.x + a * c - b * s2, p.y + a * s2 + b * c]), n = P.length, slut = !!p.sluten && n >= 3;
+      for (let i = slut ? 0 : 1; i < (slut ? n : n - 1); i++) {
+        const g = vinkel(P[i], P[(i - 1 + n) % n], P[(i + 1) % n]);
+        if (g) ut.push({ p: P[i], vinkel: Math.min(g.vinkel, 360 - g.vinkel), bisektris: g.vinkel > 180 ? [-g.bisektris[0], -g.bisektris[1]] : g.bisektris, fran: g.vinkel > 180 ? g.franU : g.fran });
+      }
+      return ut;
+    }
+    const f = moturs(v.fotavtryck || []);
+    if (f.length < 3 || f.length > 40) return ut;
+    if (f.length === 4) {
+      let rak = true;
+      for (let i = 0; i < 4 && rak; i++) { const a = f[i], b = f[(i + 1) % 4], c2 = f[(i + 2) % 4]; const u = [b[0] - a[0], b[1] - a[1]], w = [c2[0] - b[0], c2[1] - b[1]]; rak = Math.abs(u[0] * w[0] + u[1] * w[1]) / (Math.hypot(...u) * Math.hypot(...w) || 1) < 0.001; }
+      if (rak) return ut;
+    }
+    f.forEach((q, i) => { const g = vinkel(q, f[(i - 1 + f.length) % f.length], f[(i + 1) % f.length]); if (g && Math.abs(g.vinkel - 180) > 0.05) ut.push(Object.assign({ p: q }, g)); });
+    return ut;
+  }
+
   return {
+    hornVinklar,
+    pelarrad, doldaPelare, likaPelare, arPelare,
     BASFORMER, nyKropp, tillNyStil, takFor, lutningFor, satLutning, satTak, vaningar, kanter, silhuett,
     nyStil, nyForm, gammaltTak, harledd, behallForm,
     utdragen, nockAxel, harTakfall,

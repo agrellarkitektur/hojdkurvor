@@ -107,10 +107,11 @@
     return { c, r: Math.max(...f.map(q => len(sub(q, c)))) };
   }
   function matt(volymer, granser, opt = {}) {
-    // omgivningen måttsätts inte (0.17.0, CS)
-    volymer = (volymer || []).filter(v => !K().omgivning(v));
+    // omgivningen måttsätts inte (0.17.0, CS), och inte heller pelare och murar (0.17.5.1, HI)
+    const arMur = v => !!(v && v.primitiv && v.primitiv.typ === 'mur');
+    volymer = (volymer || []).filter(v => !K().omgivning(v) && !K().pelare(v) && !arMur(v));
     const Kr = K(), visa = Object.assign({ grans: true, ytter: true, relativa: true }, opt.visa || {});
-    const enh = (opt.enheter || enheter(volymer, opt)).filter(e => !e.volymer.every(v => K().omgivning(v)));
+    const enh = (opt.enheter || enheter(volymer, opt)).filter(e => !e.volymer.every(v => K().omgivning(v) || K().pelare(v) || arMur(v)));
     const per = new Map((volymer || []).map(v => [v.id, v]));
     const annot = (e, nyckel) => { const v = per.get(e.agare), a = v && v.matt && v.matt[`${e.id}|${nyckel}`]; return a || {}; };
     const egna = (e, prefix) => egnaFor(volymer, e, prefix);
@@ -426,6 +427,8 @@
     };
     // namnet i fetstil, FG och arean mindre (0.16.4, DI)
     const NAMN = 2.6, LITEN = 2.0;
+    // en mur har ingen text (0.17.5.1): den är ingen byggnad, och en sluten mur skulle få hela den inneslutna arean
+    if (e.volymer.every(v => v.primitiv && v.primitiv.typ === 'mur')) return [];
     if (e.status === 'rivs') {
       const v = e.volymer.slice().sort((a, b) => Math.abs(Kr.area(b.fotavtryck)) - Math.abs(Kr.area(a.fotavtryck)))[0];
       return [Object.assign(plats(Kr.moturs(v.fotavtryck), tyngd(Kr.moturs(v.fotavtryck))), { rader: [{ text: 'RIVS', fet: true, h: NAMN }] })];
@@ -438,7 +441,9 @@
     if (e.volymer.length === 1 || lika) {
       // flera kroppar (0.17.2, GG): texten efter hela byggnadens skal och mitt i det, inte efter den största kroppen
       const v = stor[0], f = e.volymer.length > 1 && e.yttre ? Kr.moturs(e.yttre) : Kr.moturs(v.fotavtryck), pl = plats(f, tyngd(f));
-      if (e.volymer.length > 1) { const fri = friDel(f, (e.ringar || []).filter(r => Kr.area(r) < 0), pl.vinkel); if (fri) Object.assign(pl, fri); }
+      // gården (0.17.5.1): texten i en länga, inte i gården
+      const hal = (e.ringar || []).filter(r => Kr.area(r) < 0);
+      if (e.volymer.length > 1 || hal.length) { const fri = friDel(f, hal, pl.vinkel); if (fri) Object.assign(pl, fri); }
       return [Object.assign(pl, { rader: [{ text: (v.namn || '').toUpperCase(), fet: true, h: NAMN }, { text: Kr.fgText(v, volymer), fet: false, h: LITEN }, areaRad] })];
     }
     // olika golv i samma byggnad: FG per kropp, i den del av kroppen som inte täcks av de andra; namnet och arean i den största
@@ -468,6 +473,15 @@
     // provens mitt, eller det prov som ligger närmast den om mitten hamnar utanför (en L-formad rest)
     const am = prov.reduce((s, q) => s + q.a, 0) / prov.length, bm = prov.reduce((s, q) => s + q.b, 0) / prov.length;
     let c = add(mul(u, am), mul(n, bm));
+    // mitten i ett hål (en gård, 0.17.5.1): texten mitt i en länga, den bredaste, helst den nedre och mitt på
+    if (andra.some(o => Kr.inuti(o, c[0], c[1]))) {
+      const kant = (q, r) => { let d = Infinity; r.forEach((a, i) => { const b = r[(i + 1) % r.length], e = sub(b, a), l2 = dot(e, e), t = l2 ? Math.max(0, Math.min(1, dot(sub(q, a), e) / l2)) : 0; d = Math.min(d, len(sub(q, add(a, mul(e, t))))); }); return d; };
+      prov.forEach(q => { q.fri = Math.min(kant(q.p, f), ...andra.map(o => kant(q.p, o))); });
+      const max = Math.max(...prov.map(q => q.fri)), bra = prov.filter(q => q.fri >= 0.85 * max);
+      bra.sort((x, y) => (x.b - y.b) || Math.abs(x.a - am) - Math.abs(y.a - am));
+      const val = bra[0], rad = prov.filter(q => Math.abs(q.b - val.b) < 1e-9 && q.fri >= 0.5 * max).map(q => q.a);
+      return { p: val.p, bredd: (Math.max(...rad) - Math.min(...rad)) + (u1 - u0) / N, djup: 2 * val.fri };
+    }
     if (!prov.some(q => len(sub(q.p, c)) < Math.max(u1 - u0, n1 - n0) / N)) c = prov.sort((x, y) => len(sub(x.p, c)) - len(sub(y.p, c)))[0].p;
     const as = prov.map(q => q.a), bs = prov.map(q => q.b);
     const bredd = (Math.max(...as) - Math.min(...as)) + (u1 - u0) / N, djup = (Math.max(...bs) - Math.min(...bs)) + (n1 - n0) / N;
@@ -479,6 +493,24 @@
   // Ritningen i zonens koordinater
   // ------------------------------------------------------------------
   /** Delarna av linjen genom p i riktningen u som ligger inuti ringarna (jämn–udda). */
+  /** Delarna av sträckan l = [a, b] som inte ligger i något av hålen (gårdarna). */
+  function utanforHal(l, hal) {
+    const [a, b] = l, d = sub(b, a), ts = [0, 1];
+    for (const r of hal) for (let i = 0; i < r.length; i++) {
+      const p = r[i], q = r[(i + 1) % r.length], s2 = sub(q, p), den = d[0] * s2[1] - d[1] * s2[0];
+      if (Math.abs(den) < 1e-12) continue;
+      const w = sub(p, a), t = (w[0] * s2[1] - w[1] * s2[0]) / den, v = (w[0] * d[1] - w[1] * d[0]) / den;
+      if (t > 0 && t < 1 && v >= 0 && v <= 1) ts.push(t);
+    }
+    ts.sort((x, y) => x - y);
+    const ut = [];
+    for (let i = 0; i + 1 < ts.length; i++) {
+      if (ts[i + 1] - ts[i] < 1e-6) continue;
+      const m = add(a, mul(d, (ts[i] + ts[i + 1]) / 2));
+      if (!hal.some(r => K().inuti(r, m[0], m[1]))) ut.push([add(a, mul(d, ts[i])), add(a, mul(d, ts[i + 1]))]);
+    }
+    return ut;
+  }
   function klippLinje(p, u, ringar) {
     const ts = [];
     for (const r of ringar) for (let i = 0; i < r.length; i++) {
@@ -546,7 +578,9 @@
     const visa = Object.assign({ matt: true, grans: true, ytter: true, relativa: true, koord: false, koordlista: false, entre: true }, data.visa || {});
     // omgivningen (0.17.0, CS) ritas som de befintliga husen ur Lantmäteriet: tunn linje, inga mått eller texter
     const omg = (data.volymer || []).filter(v => v.fotavtryck && v.fotavtryck.length >= 3 && Kr.omgivning(v));
-    const vol = (data.volymer || []).filter(v => v.fotavtryck && v.fotavtryck.length >= 3 && !Kr.omgivning(v));
+    // pelarna (0.17.5.1, HI) är fyllda, utan text, FG, area och mått
+    const pelare = (data.volymer || []).filter(v => v.fotavtryck && v.fotavtryck.length >= 3 && !Kr.omgivning(v) && Kr.pelare(v));
+    const vol = (data.volymer || []).filter(v => v.fotavtryck && v.fotavtryck.length >= 3 && !Kr.omgivning(v) && !Kr.pelare(v));
     const enh = enheter(vol).sort((a, b) => ORDNING[a.status] - ORDNING[b.status]);
     const R = { linjer: [], ytor: [], texter: [], pilar: [], cirklar: [], trad: [], koordlista: [] };
     const linje = (lager, pts, b, o = {}) => R.linjer.push(Object.assign({ lager, pts, b }, o));
@@ -578,6 +612,12 @@
       }
       // rivs: ett stort kryss mot norr, oavsett hur byggnaden är vriden (0.16.4, DG)
       if (e.status === 'rivs') for (const l of Kr.rivsKryss(e.ringar, 1.5 * mm)) marken.push(['RIVSKRYSS', l]);
+      // tecknen går inte över gården (0.17.5.1)
+      const halR = e.ringar.filter(r => Kr.area(r) < 0);
+      if (halR.length) for (let i = marken.length - 1; i >= 0; i--) {
+        const [lager, l] = marken[i], delar = utanforHal(l, halR);
+        marken.splice(i, 1, ...delar.map(d => [lager, d]));
+      }
       const et = etikettText(e, vol, mm, marken, enh, hinder);
       et.texter.forEach(t => text('ETIKETT', t.p, t.text, t.h, t));
       et.ledare.forEach(g => { linje('ETIKETTLEDARE', g.linje, 0.18); R.pilar.push({ lager: 'ETIKETTLEDARE', pts: g.pil }); });
@@ -611,6 +651,7 @@
       const l = nrLinje(h, q, mm);
       if (l) linje('KOORDNR', l, 0.13);
     }
+    for (const v of pelare) if (Kr.status(v) !== 'rivs') R.ytor.push({ lager: 'PELARE', ringar: [Kr.moturs(v.fotavtryck)], fyll: 'pelare', kant: 0.18 });
     // fastighetsgränser och beteckningar ovanpå byggnaderna, så att ingen byggnad skymmer en gräns (0.16.1)
     for (const gr of data.granser || []) { const pts = gr.pts || gr; if (pts.length >= 2) linje('GRANS', pts, 0.35, { streck: 'grans' }); }
     for (const y of data.ytor || []) if (y.ankare && y.etikett) text('FASTIGHET', y.ankare, y.etikett, 3.2, { halo: true });
@@ -756,8 +797,8 @@
    */
   function numreradeHorn(enh, volymer) {
     // omgivningen (Ersätt) är inga byggnader i projektet och får inga nummer (0.17.2)
-    if (enh.length && enh[0].fotavtryck) { volymer = volymer || enh; enh = enheter(enh.filter(v => !K().omgivning(v))); }
-    else enh = enh.filter(e => !e.volymer.every(v => K().omgivning(v)));
+    if (enh.length && enh[0].fotavtryck) { volymer = volymer || enh; enh = enheter(enh.filter(v => !K().omgivning(v) && !K().pelare(v))); }
+    else enh = enh.filter(e => !e.volymer.every(v => K().omgivning(v) || K().pelare(v)));
     volymer = volymer || enh.flatMap(e => e.volymer);
     const ut = [], per = new Map(volymer.map(v => [v.id, v]));
     // grupperade per byggnad med en beskrivning (0.16.4, DJ): nya, tillbyggnader och sist befintliga
@@ -904,7 +945,7 @@
   const TECKEN = [
     ['ny', 'Ny byggnad'], ['tillbyggnad', 'Tillbyggnad'], ['befintlig', 'Befintlig byggnad'], ['rivs', 'Byggnad som rivs'],
     ['lmhus', 'Befintlig byggnad (Lantmäteriet)'], ['grans', 'Fastighetsgräns'], ['kryss', 'Huvudbyggnad'], ['nock', 'Komplementbyggnad'], ['skarmtak', 'Skärmtak'],
-    ['entre', 'Entré'], ['matt', 'Mått i meter'],
+    ['pelare', 'Pelare'], ['entre', 'Entré'], ['matt', 'Mått i meter'],
     ['kurva', 'Höjdkurva (RH 2000)'], ['vag', 'Väg (OpenStreetMap)'], ['trad', 'Träd (laserdata, ungefärliga)'], ['strand', 'Strandskydd 100 och 300 m (indikation)'],
     ['natur', 'Skyddad natur'], ['lamning', 'Lämning (Kulturmiljöregistret)'], ['ledare', 'Anteckning'],
   ];
@@ -995,7 +1036,7 @@
     // ytorna: hus och byggnader
     for (const y of R.ytor) {
       if (y.fyll === 'vag' || y.fyll === 'natur') continue;
-      const fyll = y.fyll === 'lmhus' ? FARG.lmhus : y.fyll === 'ny' || y.fyll === 'tillbyggnad' || y.fyll === 'befintlig' ? FARG.befintlig : null;
+      const fyll = y.fyll === 'lmhus' ? FARG.lmhus : y.fyll === 'pelare' ? FARG.blck : y.fyll === 'ny' || y.fyll === 'tillbyggnad' || y.fyll === 'befintlig' ? FARG.befintlig : null;
       doc.setLineWidth(y.kant); doc.setDrawColor(...(y.fyll === 'lmhus' ? FARG.gra : FARG.blck));
       doc.setLineDashPattern(y.streck ? STRECK[y.streck] : [], 0);
       y.ringar.forEach(r => L(r, true));
@@ -1185,7 +1226,8 @@
         if (id === 'rivs') { doc.setLineDashPattern([], 0); doc.setLineWidth(0.25); doc.line(x + 2.7, y - 1.3, x + 5.3, y + 1.3); doc.line(x + 2.7, y + 1.3, x + 5.3, y - 1.3); }
         if (id === 'tillbyggnad' || id === 'ny') { doc.setLineWidth(0.13); for (let s = -2; s < 8; s += 1.2) { const a = Math.max(0, -s), b = Math.min(2.6, 8 - s); if (b > a) doc.line(x + s + a, y + 1.3 - a, x + s + b, y + 1.3 - b); } }
         doc.setLineDashPattern([], 0);
-      } else if (id === 'grans') { doc.setLineWidth(0.35); doc.setLineDashPattern(STRECK.grans, 0); doc.line(x, y, x + 8, y); doc.setLineDashPattern([], 0); }
+      } else if (id === 'pelare') { doc.setFillColor(...FARG.blck); doc.setLineWidth(0.18); doc.rect(x + 2.9, y - 1.1, 2.2, 2.2, 'FD'); }
+      else if (id === 'grans') { doc.setLineWidth(0.35); doc.setLineDashPattern(STRECK.grans, 0); doc.line(x, y, x + 8, y); doc.setLineDashPattern([], 0); }
       else if (id === 'kryss') { doc.setLineWidth(0.5); doc.rect(x, y - 1.3, 8, 2.6, 'S'); doc.setLineWidth(0.18); doc.line(x + 0.8, y - 1.0, x + 7.2, y + 1.0); doc.line(x + 0.8, y + 1.0, x + 7.2, y - 1.0); }
       else if (id === 'nock') { doc.setLineWidth(0.5); doc.rect(x, y - 1.3, 8, 2.6, 'S'); doc.setLineWidth(0.18); doc.line(x + 1, y, x + 7, y); }
       else if (id === 'skarmtak') { doc.setLineWidth(0.5); doc.rect(x, y - 1.3, 8, 2.6, 'S'); doc.setLineWidth(0.18); doc.line(x + 0.8, y + 1.0, x + 7.2, y - 1.0); }
@@ -1272,9 +1314,9 @@
       // 0.16.1
       SITPLAN_KOMPLEMENT: 7, SITPLAN_SKARMTAK: 7, SITPLAN_KOORDINATLISTA: 5, SITPLAN_LEDARE: 7, SITPLAN_HOJDKURVA: 34, SITPLAN_HOJDKURVA_TEXT: 34,
       SITPLAN_VAG: 8, SITPLAN_TRAD: 3, SITPLAN_STRANDSKYDD: 5, SITPLAN_SKYDDAD_NATUR: 3, SITPLAN_LAMNING: 6,
-      SITPLAN_NORRPIL: 7,
+      SITPLAN_NORRPIL: 7, SITPLAN_PELARE: 7,
     };
-    const NAMN = { GRANS: 'SITPLAN_FASTIGHETSGRANS', FASTIGHET: 'SITPLAN_FASTIGHETSBETECKNING', LMHUS: 'SITPLAN_BYGGNAD_LM', NY: 'SITPLAN_NY', TILLBYGGNAD: 'SITPLAN_TILLBYGGNAD',
+    const NAMN = { PELARE: 'SITPLAN_PELARE', GRANS: 'SITPLAN_FASTIGHETSGRANS', FASTIGHET: 'SITPLAN_FASTIGHETSBETECKNING', LMHUS: 'SITPLAN_BYGGNAD_LM', NY: 'SITPLAN_NY', TILLBYGGNAD: 'SITPLAN_TILLBYGGNAD',
       SKRAFF: 'SITPLAN_SKRAFFERING', BEFINTLIG: 'SITPLAN_BEFINTLIG', RIVS: 'SITPLAN_RIVS', RIVSKRYSS: 'SITPLAN_RIVS', ETIKETTLEDARE: 'SITPLAN_TEXT', KRYSS: 'SITPLAN_HUVUDBYGGNAD', ENTRE: 'SITPLAN_ENTRE', ENTRETEXT: 'SITPLAN_ENTRE', MATT: 'SITPLAN_MATT',
       MATTEXT: 'SITPLAN_MATTEXT', ETIKETT: 'SITPLAN_TEXT', KOORD: 'SITPLAN_KOORDINATER',
       NIVAGRANS: 'SITPLAN_NIVAGRANS', NOCK: 'SITPLAN_KOMPLEMENT', SKARMTAK: 'SITPLAN_SKARMTAK', KOORDNR: 'SITPLAN_KOORDINATLISTA', LEDARE: 'SITPLAN_LEDARE', LEDARTEXT: 'SITPLAN_LEDARE',

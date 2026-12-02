@@ -3,6 +3,48 @@
 Versionsnumret står i `js/version.js` och visas i felrapporten och i
 platsanalysbladet. En kortare version av listan finns under Ändringar på `om.html`.
 
+## 0.17.5.1 – 2026-12-02
+
+Det som inte hanns med i 0.17.5 av Skissa i 3D, och svaren på ägarens test av 0.17.5 samma natt (HP och HQ godkända;
+HH, HI, HJ, HK, HL och HO och fem övriga synpunkter). Ägaren bad om att köra det som 0.17.5.1 och publicera.
+
+- **Punkterna att fästa mot (HH, HK)**: medan man flyttar, vrider, ritar eller mäter i 3D-vyn syns punkterna på
+  kroppen under pekaren: hörnen (fyrkanter), mitten av sidorna och kroppens mitt (ringar). Den som fäster är ifylld.
+  Det ursprungliga läget för det som flyttas eller vrids syns streckat, och dess hörn, mittpunkter och sidor går att
+  fästa mot (*Flytta härifrån*, att dra en kropp, *Vrid* och *Mät*).
+- **Kontur genom allt (HK)**: den valda kroppen och dess grupp har en blå kontur som syns genom marken och andra kroppar.
+- **Vrid mot linje i 3D-vyn (HK)**: A, eller *Vrid mot linje* i smartmenyn för kroppen och för en pil: klicka en sida på
+  kroppen och sedan en sida på en annan kropp, ett hus eller en fastighetsgräns. Kroppen vrids kring mitten.
+- **Pelaren (HI)**: rund eller rektangulär (*Form* i panelen och smartmenyn), med måtten i panelen och mitten som
+  fästpunkt (ett grepp i mitten i stället för hörnen och pilarna). Ingen text, FG, area, tak eller mått till tomtgräns i
+  planvyn och på situationsplanen, där den är fylld (lagret `SITPLAN_PELARE`, *Pelare* i teckenförklaringen). Panelen i
+  Rita i plan har en egen del för pelaren, med mittens koordinater.
+- **Pelarraden (HI)**: kolumner, rader och c/c i panelen och smartmenyn. Varje pelare är en egen kropp med fältet `rad`,
+  länkade så att raden flyttas och vrids tillsammans. *Dölj pelaren* tar bort en pelare ur raden utan att raden går
+  sönder; de dolda syns streckade när en pelare i raden är vald, och ett klick visar en igen (*Visa alla* alla). *Ta
+  bort* tar bort hela raden. Måtten, formen och höjden gäller hela raden.
+- **Sluten mur (HJ)**: klicka på startpunkten medan muren ritas (3D-vyn och planvyn), dra en ände till den andra, eller
+  *Slut muren* i smartmenyn (*Öppna muren* tar tillbaka ändarna). Muren går runt utan ändar och är en ring med hål.
+- **Murar har ingen text eller några mått** på situationsplanen och i planvyn: en sluten mur fick hela den inneslutna
+  arean som text.
+- **För höga hus och träd (HL)**: enstaka höga punkter i laserdatan (fåglar, brus) tas bort ur ytmodellen innan husens
+  höjd och träden räknas (`Analys.spikar`): en cell mer än 4 m och 60 % över den näst högsta grannen får grannens höjd.
+  Ett litet hus fick annars spikens höjd. Inte återskapat på riktig data.
+- **Sol på fasaderna (HO)**: konturerna ritas efter ytorna, och varje bit om 0,25 m prövas med en stråle mot
+  betraktaren mot kropparna; förut kunde en stor yta bakom täcka en del av en kant. Fasadernas nummer ritas sist, på en
+  synlig punkt längs fasaden, och ligger inte längre bakom linjer och färger.
+- **Vinklarna i hörnen**: polygon, skiva, mur och sneda former har vinkeln utskriven i varje hörn, med en båge i
+  planvyn, när de är valda.
+- **Innergården**: gården är ett hål i situationsplanens skal och planvyn och räknas inte i BYA. Texten står i en länga
+  och huvudbyggnadens kryss går inte över gården. *Ersätt* och
+  *Befintlig* gör ett hus med en rektangulär gård till ett block med gård (`Kropp.gardForm`; husdjupet är medlet av
+  längorna). Gavelspetsarna i gårdens hörn: två trianglar per hörn i 3D-vyn växlar om längan går igenom.
+- **Snäpp mot laserdatan (L)**: vägghöjden och takhöjden fäster mot takets nivåer och topp i laserdatan inom kroppen, och
+  sidornas pilar mot takets kant. L slår av och på. Gäller efter Skapa med laserdata (ytmodellen följer med till 3D-vyn).
+- **Planvyn och de nya kropparna**: punkterna i mur, skiva och polygon är handtag i planvyn; ett block med gård eller
+  ändar ändras som en rektangel med hörnen.
+- Projektfilen: fälten `rad` (pelarraden) och `primitiv.sluten` (muren) läses och kontrolleras; formatet är detsamma.
+
 ## 0.17.5 – 2026-12-01
 
 Resten av Skissa i 3D, första delen: samma palett och smartmeny i 2D och 3D (HF, HG), mur, polygon, skiva och pelare,

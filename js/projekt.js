@@ -112,6 +112,7 @@
     }
     if (Array.isArray(p.pts)) ut.pts = p.pts.filter(arPunkt).slice(0, 500).map(q => [q[0], q[1]]);
     if (p.topp === 'rak' || p.topp === 'mark') ut.topp = p.topp;
+    if (p.sluten === true) ut.sluten = true;
     if (Array.isArray(p.lankar)) ut.lankar = p.lankar.filter(x => typeof x === 'string').slice(0, 100).map(x => x.slice(0, 80));
     else ut.lankar = [];
     if (typeof p.golvAuto === 'boolean') ut.golvAuto = p.golvAuto;
@@ -170,6 +171,13 @@
       if ('lastForm' in v && typeof v.lastForm !== 'boolean') v.lastForm = false;
       // hel i planen vid gränsen mellan golvnivåer (0.17.2)
       if ('nivaHel' in v && typeof v.nivaHel !== 'boolean') delete v.nivaHel;
+      // pelarraden (0.17.5.1): rader, kolumner, avstånd och dolda platser
+      if ('rad' in v) {
+        const r = v.rad, hel = (x, a, b) => (typeof x === 'number' && isFinite(x) ? Math.min(b, Math.max(a, Math.round(x))) : null);
+        if (!arObjekt(r) || typeof r.id !== 'string' || hel(r.nx, 1, 50) == null || hel(r.ny, 1, 50) == null || !(r.ax > 0) || !(r.ay > 0)) delete v.rad;
+        else v.rad = { id: r.id.slice(0, 80), i: hel(r.i, 0, 49) || 0, j: hel(r.j, 0, 49) || 0, nx: hel(r.nx, 1, 50), ny: hel(r.ny, 1, 50), ax: Math.min(500, +r.ax), ay: Math.min(500, +r.ay),
+          dolda: Array.isArray(r.dolda) ? r.dolda.filter(k => typeof k === 'string' && /^\d+,\d+$/.test(k)).slice(0, 2500) : [] };
+      }
     });
     ut.inmatning.sektioner.forEach(s => {
       s.namn = text(s.namn, 40);

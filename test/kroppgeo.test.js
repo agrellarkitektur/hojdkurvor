@@ -167,11 +167,14 @@ prov('Volym3D: nya kroppar får fotavtryck och dagens takfält, det som inte gå
   assert.strictEqual(V.inutiVolym(g, 150000 + 17, 6500000, 102), true, 'längan är det');
   const mur = V.uppdatera(kropp({ typ: 'mur', pts: [[0, 0], [10, 0]], tjocklek: 0.2 }, { takfot: 2 }));
   assert.strictEqual(mur.fotavtryck.length, 4); assert.strictEqual(V.nyForm(mur), true);
-  // planvyn låter nya kroppar vara
+  // planvyn låter nya kroppar vara, utom att ett block med gård ändras som rektangel när hörnen bildar en (0.17.5.1)
   const fore = JSON.stringify(g);
-  assert.strictEqual(Kropp.satHorn(g, [[0, 0], [1, 0], [1, 1], [0, 1]]), false);
+  assert.strictEqual(Kropp.satHorn(g, [[0, 0], [1, 0], [1, 2], [0, 1]]), false);
   Kropp.satTakform(g, 'sadel');
   assert.strictEqual(JSON.stringify(g), fore);
+  const g2 = JSON.parse(fore);
+  assert.strictEqual(Kropp.satHorn(g2, [[149980, 6499985], [150030, 6499985], [150030, 6500015], [149980, 6500015]]), true);
+  nara(g2.primitiv.b, 50, 1e-6); nara(g2.primitiv.d, 30, 1e-6); nara(g2.primitiv.x, 150005, 1e-6); assert(g2.primitiv.gard, 'gården står kvar');
   // dagens volymer får också en härledd mesh: polygon med sadeltak
   const pol = { id: 'q', golv: 100, takfot: 5, takform: 'sadel', taklutning: 30, nockriktning: 0, fotavtryck: [[0, 0], [10, 0], [10, 8], [0, 8]] };
   const hpol = V.harledd(pol);
