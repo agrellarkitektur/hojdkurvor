@@ -65,7 +65,8 @@ with sync_playwright() as p:
     a = vald()
     kont = pg.evaluate(f"{v3}._test.valdKontur()")
     print('1) kontur för vald:', kont)
-    assert kont and kont['djup'] is False and kont['strackor'] >= 12
+    # 0.17.6 (HT, HU): de synliga linjerna med djup, de dolda uttonade genom allt
+    assert kont and kont['djup'] is True and kont['dolda'] and kont['dolda']['djup'] is False and kont['dolda']['opacitet'] < 0.5 and kont['strackor'] >= 12
     pg.screenshot(path=f'{UT}/01751_vald_{TEMA}.png')
 
     # 2. en andra kropp; Flytta härifrån från ett hörn till mitten av en sida på den andra (HH)

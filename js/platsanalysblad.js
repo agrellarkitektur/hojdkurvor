@@ -183,10 +183,20 @@
   function ritaLutning(doc, P, L, opt) {
     if (opt.lutning && opt.lutning.bild) bild(doc, P, opt.lutning.bild);
   }
+  // HMK – Kartografi 2025 (0.17.6, FS)
+  const HMK = () => (typeof Hmk !== 'undefined' ? Hmk : globalThis.Hmk) || (typeof require === 'function' ? require('./hmk.js') : null);
   function ritaKurvor(doc, L, opt, svag = false) {
-    const F = U().F;
-    doc.setDrawColor(...F.kurva);
-    (opt.kurvor || []).forEach(k => { doc.setLineWidth((k.lager === 'HOJDKURVA_5M' || k.lager === 'HOJDKURVA_10M' ? 0.22 : 0.08) * (svag ? 0.8 : 1)); L(k.pts, k.sluten); doc.stroke(); });
+    const H = HMK();
+    doc.setDrawColor(...H.FARG.kurva);
+    // på de små kartorna (1:2000 och mindre) tunnare än på ritningarna, men i förhållandet 2:1
+    (opt.kurvor || []).forEach(k => { doc.setLineWidth(H.kurvBredd(k.lager, k.h) * (svag ? 0.5 : 0.6)); L(k.pts, k.sluten); doc.stroke(); });
+  }
+  /** Ortofotot under kartans lager (0.17.6), om det finns. */
+  function ritaOrto(doc, P, opt) {
+    const o = opt.ortofoto;
+    if (!o || !o.bild) return;
+    const [x, y] = P(o.x0 - o.s / 2, o.y1 + o.s / 2), [x2, y2] = P(o.x0 - o.s / 2 + o.W * o.s, o.y1 + o.s / 2 - o.H * o.s);
+    try { doc.addImage(o.bild, 'JPEG', x, y, x2 - x, y2 - y, undefined, 'FAST'); } catch (e) { /* utan bild */ }
   }
   function ritaSkyfall(doc, L, opt) {
     const sk = opt.skyfall;
@@ -229,10 +239,13 @@
     const n = opt.natur;
     if (!Array.isArray(n)) return;
     // ytan svagt fylld, gränsen streckad och avskuren rakt där området är klippt (0.16.7)
-    doc.saveGraphicsState();
-    if (doc.GState && doc.setGState) { doc.setGState(new doc.GState({ opacity: 0.12 })); doc.setFillColor(...GRON); } else doc.setFillColor(226, 240, 227);
-    n.forEach(o => { if (o.ringar.length) { o.ringar.forEach(rg => L(rg, true)); doc.fillEvenOdd(); } });
-    doc.restoreGraphicsState();
+    // genomskinligt bara som val (0.17.6, HMK 3.3.3 a); annars bara gränsen, så att inget under döljs
+    if (HMK().val().transparens) {
+      doc.saveGraphicsState();
+      if (doc.GState && doc.setGState) { doc.setGState(new doc.GState({ opacity: 0.12 })); doc.setFillColor(...GRON); } else doc.setFillColor(226, 240, 227);
+      n.forEach(o => { if (o.ringar.length) { o.ringar.forEach(rg => L(rg, true)); doc.fillEvenOdd(); } });
+      doc.restoreGraphicsState();
+    }
     doc.setDrawColor(...GRON); doc.setLineWidth(0.45); doc.setLineDashPattern([2, 1], 0);
     n.forEach(o => (o.kanter || o.ringar.map(rg => rg.concat([rg[0]]))).forEach(l => { L(l, false); doc.stroke(); }));
     doc.setLineDashPattern([], 0);
@@ -248,6 +261,7 @@
     const kol = 146, box = { x: M + 6, y: M + 22, w: PW - 2 * M - kol - 18, h: PH - 2 * M - 30 };
     doc.setFillColor(250, 249, 245); doc.rect(box.x, box.y, box.w, box.h, 'F');
     kartfalt(ctx, box, (P, L) => {
+      ritaOrto(doc, P, opt);
       if (opt.kapitel.terrang) ritaLutning(doc, P, L, opt);
       ritaKurvor(doc, L, opt, true);
       if (opt.kapitel.vatten) ritaSkyfall(doc, L, opt);
@@ -369,6 +383,7 @@
     const kol = 146, box = { x: M + 6, y: M + 22, w: PW - 2 * M - kol - 18, h: PH - 2 * M - 30 };
     doc.setFillColor(250, 249, 245); doc.rect(box.x, box.y, box.w, box.h, 'F');
     kartfalt(ctx, box, (P, L) => {
+      ritaOrto(doc, P, opt);
       if (opt.kapitel.terrang) ritaLutning(doc, P, L, opt);
       ritaKurvor(doc, L, opt);
       if (opt.kapitel.vatten) ritaSkyfall(doc, L, opt);
@@ -417,6 +432,7 @@
     const kol = 146, box = { x: M + 6, y: M + 22, w: PW - 2 * M - kol - 18, h: PH - 2 * M - 30 };
     doc.setFillColor(250, 249, 245); doc.rect(box.x, box.y, box.w, box.h, 'F');
     kartfalt(ctx, box, (P, L) => {
+      ritaOrto(doc, P, opt);
       (opt.oversvamningBilder || []).forEach(b => bild(doc, P, b));
       ritaKurvor(doc, L, opt, true);
       ritaNatur(doc, L, opt);

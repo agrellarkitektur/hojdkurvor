@@ -65,7 +65,7 @@
       }
       b.gard = { hd: Math.max(1, tal(p.gard.husdjup, 10)), gavlar };
     }
-    if (Array.isArray(p.pts)) b.pts = p.pts.filter(q => Array.isArray(q) && isFinite(q[0]) && isFinite(q[1])).map(q => [q[0], -q[1]]);
+    if (Array.isArray(p.pts)) b.pts = bagUt(p.pts.filter(q => Array.isArray(q) && isFinite(q[0]) && isFinite(q[1])), typ === 'mur' ? p.bagar : null, !!p.sluten).map(q => [q[0], -q[1]]);
     if (typ === 'mur') { b.t = Math.max(0.02, tal(p.tjocklek, 0.2)); b.topp = p.topp === 'rak' ? 'rak' : 'mark'; b.sluten = !!p.sluten && !!b.pts && b.pts.length >= 3; }
     if (typ === 'yta') b.tr = -tal(p.lutningsriktning, 0) * RAD;
     if (v.slag === 'skarmtak' && (typ === 'block' || typ === 'cylinder')) b.skarm = true;
@@ -238,6 +238,30 @@
     for (const sx of [1, -1]) {
       const f = zEnd(sx, 1), k = zEnd(sx, -1);
       ut.push({ lx: sx * (B - cl), lz: (f.p + k.p) / 2, r: sx * Math.PI / 2, w: sx > 0 ? v(f.p - k.p, ger(f.g), ger(k.g)) : v(f.p - k.p, ger(k.g), ger(f.g)) });
+    }
+    return ut;
+  }
+  /**
+   * Murens bågar (0.17.6): sträckan i (från punkt i till i + 1) blir en cirkelbåge med radien bagar[i]; positiv
+   * buktar åt vänster i ritriktningen, negativ åt höger. Punkterna i bågen läggs till, högst 10° per bit.
+   */
+  function bagUt(P, bagar, sluten) {
+    if (!bagar || !P || P.length < 2) return P;
+    const n = P.length, ut = [];
+    for (let i = 0; i < n; i++) {
+      ut.push(P[i]);
+      const r = Number(bagar[i]);
+      if (!r || (i === n - 1 && !(sluten && n >= 3))) continue;
+      const a = P[i], b = P[(i + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], c = Math.hypot(dx, dy), h = c / 2;
+      if (c < 1e-6) continue;
+      const R = Math.max(Math.abs(r), h + 1e-6), k = Math.sqrt(R * R - h * h), sg = Math.sign(r);
+      const nl = [-dy / c * sg, dx / c * sg], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], C = [m[0] - nl[0] * k, m[1] - nl[1] * k];
+      const aA = Math.atan2(a[1] - C[1], a[0] - C[0]);
+      let d = Math.atan2(b[1] - C[1], b[0] - C[0]) - aA;
+      while (d > Math.PI) d -= 2 * Math.PI;
+      while (d <= -Math.PI) d += 2 * Math.PI;
+      const N = Math.max(4, Math.ceil(Math.abs(d) / (10 * Math.PI / 180)));
+      for (let t = 1; t < N; t++) { const w = aA + d * t / N; ut.push([C[0] + R * Math.cos(w), C[1] + R * Math.sin(w)]); }
     }
     return ut;
   }

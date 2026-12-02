@@ -7,7 +7,7 @@ går att hänvisa till. Nya punkter får nästa lediga nummer och läggs i
 den version där de ska byggas. En punkt som är klar stryks och nämns i
 CHANGELOG.md; numret används inte igen.
 
-Senast använda nummer: **IB**.
+Senast använda nummer: **IN**.
 
 ## Inkorg
 
@@ -20,36 +20,46 @@ Det som kan ge fel underlag eller filer, och det som nästa version bygger vidar
 bekvämlighet och kan vänta tills tjänsten har använts mer; det står under *Bra att testa vid tillfälle*. En punkt
 kan flyttas mellan rubrikerna när det visar sig att den behövs (eller inte).
 
-### 0.17.5.1
+### 0.17.6
 
-Svaren på testet av 0.17.5 och resten av Skissa i 3D (byggd 2 december). WebKit och en riktig mus med mitthjulet saknas
-i testmiljön.
+HMK – Kartografi 2025 (FS) och svaren på testet av 0.17.5.1 (byggd 2 december). WebKit och en riktig mus med
+mitthjulet saknas i testmiljön.
 
-- **HR** Punkterna att fästa mot (efter HH): välj *Flytta härifrån* på ett hörn och för pekaren över en annan kropp.
-  Syns dess hörn (fyrkanter) och mitten av sidorna och kroppen (ringar), och det ursprungliga läget streckat? Fäster
-  hörnet mot en mittpunkt, och mot ett hörn i det ursprungliga läget? Prova samma sak när du drar en kropp, med *Vrid*
-  (R) och med *Mät* (M).
-- **HS** Pelaren (efter HI): välj *Pelare*, gör den rektangulär i panelen och ändra måtten. Är mitten fästpunkten (dras
-  i mitten, smartmenyns *Flytta* utgår från mitten)? Skriv 4 kolumner och 3 rader med c/c 6 och 5 m. Dölj en pelare,
-  och klicka på den streckade för att visa den igen. Har pelarna ingen text, FG, area, tak eller mått till tomtgräns i
-  planvyn och på situationsplanen, och är de fyllda där?
-- **HT** Sluta muren (efter HJ): rita en mur och klicka på startpunkten, i både 3D-vyn och planvyn. Dra en ände av en
-  öppen mur till den andra. Välj *Slut muren* och *Öppna muren* i smartmenyn. Går muren runt utan ändar, och har den
-  ingen text eller area på situationsplanen?
-- **HU** Kontur och Vrid mot linje (efter HK): syns den valda kroppens blå kontur genom marken och andra kroppar? Välj
-  en kropp, tryck A (eller *Vrid mot linje* i smartmenyn), klicka en sida på kroppen och sedan en sida på en annan
-  kropp, ett hus eller en gräns. Blir sidorna parallella?
-- **HV** För höga hus och träd (efter HL): skapa underlag med laserdata där du såg hus och träd som blev 4–5 gånger för
-  höga. Är de rimliga nu? Enstaka höga punkter (fåglar, brus) tas bort ur ytmodellen före husens höjd och träden.
-- **HW** Sol på fasaderna (efter HO): samma scen som i HO. Står numren ovanpå linjerna och färgerna, och är strecket
-  vid hörnet helt?
-- **HX** Ersätt ett hus med innergård: ett hus med en rektangulär gård blir ett block med gård (husdjupet ur huset).
-  Är gården ett hål på situationsplanen, och räknas den inte i byggnadsarean? Prova också *Befintlig* i Rita i plan.
+- **IC** Flytta och kopiera (efter HR), i 3D-vyn och Rita i plan: välj *Kopiera härifrån* på ett hörn och klicka
+  målet. Står originalet kvar? Välj *Flytta härifrån*, sikta på en mittpunkt på en annan kropp, skriv 1 och Enter: flyttas
+  kroppen 1 m mot den? Håll Shift medan du flyttar eller drar: går den bara längs riktningen där pekaren var? Flytta vyn
+  med mitthjulet medan du flyttar: följer punkterna kroppen? Har det streckade ursprungliga läget taket?
+- **ID** Pelaren (efter HS): välj en rund pelare. Syns rutan med hörnen utanför och sidornas mitt på omkretsen? Klicka en
+  punkt i rutan: *Flytta* och *Kopiera härifrån* från den? Fäster en annan kropp mot rutan och mitten? Klicka på kanten
+  av en fyrkantig pelare: kommer pelarens meny (utan entré)?
+- **IE** Muren (efter HT), i båda vyerna: slut en mur och klicka på en sträcka: *Öppna muren här*, *Ny punkt här*,
+  *Båge* (radien i fältet, *Åt andra hållet*). Klicka på en ände av en öppen mur: *Fortsätt rita muren*. Har muren
+  inga trianglar på ovansidan i 3D, ingen entré och inga hörnnummer i planvyn?
+- **IF** Vrid mot linje i 3D-vyn (efter HU): A, klicka en sida (eller en yta) på kroppen och sedan en sida på en annan
+  kropp eller ett hus. Blir de parallella? Är de dolda linjerna i den valda konturen uttonade?
+- **IG** Sol på fasaderna (efter HW): samma scen som i HO. Är de små strecken i konturerna med nu?
+- **IH** Ersätt i planvyn (efter HX): klicka på ett hus från Lantmäteriet och *Ersätt i omgivningen* respektive *Ersätt
+  som befintlig i projektet*. Blir det samma förenklade kropp som Ersätt i 3D-vyn?
+- **II** HMK (FS): skriv ut situationsplanen, Skriv ut i skala och platsanalysbladet med höjdkurvor, vägar, träd och
+  strandskydd. Står höjdkurvornas siffror med överdelen mot högre höjd? Är linjerna och färgerna rimliga på papper? Står
+  kartdeklarationen i upplysningen? Prova *Genomskinliga ytor*, *Strandskydd och vatten i svartvitt* och trädens färg
+  under REDOVISNING och Träd. Står vägnamnen rätt på situationsplanen?
+- **IJ** IFC (IfcMapConversion): läs in byggnadernas eller skissens lokala IFC i Archicad och Revit. Hamnar den rätt mot
+  SWEREF 99 (Archicad: Survey Point, Revit: Shared Coordinates)?
 
 ## Bra att testa vid tillfälle
 
 Bekvämlighet, utseende, mobilen och sådant som inte ger fel underlag. Grupperat efter den version där
 testbehovet uppstod.
+
+### 0.17.6
+
+- **IK** Ortho i Rita i plan: av från början; slå på och klicka en fasad eller gräns. Följer ritandet den linjen?
+- **IL** Listan över kropparna: hopfälld bakom listikonen i planvyn och under 04, med pelarna som en pelargrupp.
+- **IM** Nocken i 3D-vyn: *Vrid nocken 90°* och *Vänd pulpettaket* i smartmenyn för ett block med sadel- eller
+  pulpettak. Samma i planvyn.
+- **IN** Dubbelklick i 3D-vyn återställer inte vyn. Fältet *Anteckning* sparas i projektet. Ortofotot ligger under
+  platsanalysbladets kartor när det är hämtat.
 
 ### 0.17.5.1
 
@@ -197,6 +207,56 @@ bara det enklare flödet (markera, skicka till datorn, beställ), inte 3D-vyn.
 ## Inarbetat ur inkorgen
 
 Det som lämnades i inkorgen och byggdes direkt, så som det lämnades. Testas under *Att testa*.
+
+### 2 december 2026 → 0.17.6 (testet av 0.17.5.1)
+
+HV godkänd och struken. Ägaren bad om att köra 0.17.6 (HMK) tillsammans med rättelserna och publicera.
+
+- **HR** Generellt bra men vore bra om den streckade outlinen fick med takform osv också. Om man flyttar vyn så hänger
+  punkterna med vyn istället för volymen. Lägg även till "kopiera härifrån" utöver flytta. Sen vill man kunna flytta
+  numeriskt om man har börjat flytta mot en mittpunkt exempelvis men bara vill flytta 1 meter. Man ska kunna låsa
+  flyttningsriktning med shift. Lägg till motsvarande funktionalitet (med mittpunkter, flytta längs med shift låst axel,
+  kopiera härifrån osv) i 2D. *Så, i båda vyerna (IC).*
+- **HS** Klickar man på den runda pelarens kant så tror den att man vill klicka på en kontrollpunkt (varje pelare har ju
+  ett 30-tal) och den vill flytta från den. Klickar man inne i ytan vill den flytta från centerpunkten. De runda
+  pelarna ska ha en fyrkantig kontrollpunktbox runt respektive pelare där mittpunkterna då ligger på cirkelns omkrets
+  medan hörnen är utanför. "Flytta härifrån" ska utgå från den fyrkantiga pelarens hörn eller den runda pelarens
+  kontroll man klickade på eller från den runda pelarens mitt. Man ska kunna snappa till andra pelares
+  kontrollpunktbox och centerpunkter. Klickar man på en fyrkantig pelares sida dyker vanliga blocks kontextmeny upp
+  (med förslag om entrépil etc), se bifogat. *Rutan med nio punkter, pelarens egen meny (ID).*
+- **HT** Öppna/slut muren bör kanske utgå från den linje man klickar på istället för att utgå från hörnen (verkar inte
+  heller spela nån roll vilken punkt man klickar på, den öppnar alltid på samma ställe ändå). Man kan ange en entré för
+  muren och det behövs inte. Kontextmenyerna behöver bli lite mer kontextuella generellt. Klickar man i en ändpunkt på
+  muren ska man kunna välja att fortsätta rita muren och inte bara sluta den. Markerar man muren ser man triangelytor
+  på topp och botten av muren, de behöver inte synas. Dolda linjer kan också redovisas lite uttonade jämfört med
+  synliga linjer. Se bifogat. *Öppna muren här, Fortsätt rita muren, ingen entré, inga trianglar, dolda linjer
+  uttonade (IE, IF).*
+- **HU** Vrid mot linje verkar inte funka alls i 3D men i 2D. Dolda linjer bör redovisas svagare än synliga vid
+  markering enl HT. *Ett klick på en yta räcker, och ett besked när klicket missar (IF). Felet är inte återskapat:
+  provet med A och kanterna i toppvyn fungerar.*
+- **HV** ok nu *Struken.*
+- **HW** i stort sett ok nu men saknas fortfarande pyttesmå linjer i konturerna *(IG).*
+- **HX** Stör mig att "Ersätt" i 2D skapar en volym med exakt lantmäteriets konturer medan i 3D förenklingar/renare
+  geometrier. Finns även "Ta in som befintlig" som gör i stort samma sak. Jag tänker att även 2D-läget ska skapa
+  förenklade volymer. Annars ok *Samma kropp som i 3D; menyn har Ersätt i omgivningen och Ersätt som befintlig i
+  projektet (IH).*
+
+Övrigt:
+
+- Ta bort "Staren 2" från "Projekt eller fastighet"-rutan. *Borta, också på Beställ-sidan.*
+- Kunna ändra nockens riktning även i 3D (som sagt förut, det ska så långt det går vara samma funktionalitet i 2D- och
+  3D-skiss). *Vrid nocken 90° och Vänd pulpettaket i båda vyerna (IM).*
+- Det är lite oklart vad Orto-läget låser mot. Kan det vara av som standard och när man klickar på orto får man välja
+  en linje som ortoläget ska förhålla sig till? *Så (IK).*
+- Listan över byggnadskroppar blir lätt väldigt lång med pelarna. Pelare kan grupperas under "pelargrupp". Att se en
+  lista över alla byggnadskroppar är kanske "extrainformation" som kan tas fram med en listikon eller liknande. *Så
+  (IL).*
+- Möjlighet att lägga till kontrollpunkter mitt på en mur och göra om ett segment till ett med radie. *Ny punkt här och
+  Båge (IE).*
+- En mur ger både en inner- och ytterhörnsiffra som hamnar i princip ovanpå varandra. Se bifogat. Behöver nog inte
+  redovisa hörn alls för murar. *Murar har inga numrerade hörn.*
+- Dubbelklickar man i 3D-fönstret så nollställs vyn, det ska inte hända. *Så (IN).*
+- Kan man få vägnamnen på situationsplanen? *Ja, längs vägarna (II).*
 
 ### 2 december 2026 → 0.17.5.1 (testet av 0.17.5)
 
@@ -539,7 +599,7 @@ stället för att utgå från fotavtrycket, och CT–CV (med biblioteket).
 
 ### 0.17.6 – redovisning enligt HMK – Kartografi 2025 (FS) och små tillägg
 
-**FS** stryks när punkterna nedan är byggda och testade. Beslut 1 december ur `forslag-hmk-kartografi.md` i claude.ai-projektet. Gäller situationsplanen, Skriv ut i skala,
+Byggd i 0.17.6 (testas som II och IJ). **FS** stryks när punkterna nedan är byggda och testade. Beslut 1 december ur `forslag-hmk-kartografi.md` i claude.ai-projektet. Gäller situationsplanen, Skriv ut i skala,
 platsanalysens kartor och DXF:erna, inte kartan i appen om inget annat står.
 
 - Höjdkurvornas siffror med överdelen mot högre höjd (uppförslutet), i stället för att alltid gå att läsa.

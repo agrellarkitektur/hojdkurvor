@@ -432,8 +432,8 @@
           tri.push({ T, x0: Math.min(P2[0][0], P2[1][0], P2[2][0]), x1: Math.max(P2[0][0], P2[1][0], P2[2][0]), y0: Math.min(P2[0][1], P2[1][1], P2[2][1]), y1: Math.max(P2[0][1], P2[1][1], P2[2][1]) });
         }
       }
-      const skyms = p => {
-        const o = p.map((c, i) => c + motOss[i] * 0.06), p2 = pr(...p);
+      const skyms = (p, steg = 0.06) => {
+        const o = p.map((c, i) => c + motOss[i] * steg), p2 = pr(...p);
         for (const t of tri) {
           if (p2[0] < t.x0 - 0.01 || p2[0] > t.x1 + 0.01 || p2[1] < t.y0 - 0.01 || p2[1] > t.y1 + 0.01) continue;
           const [A, B, C] = t.T;
@@ -456,7 +456,10 @@
         const a = st.a, b = st.b, n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 0.25));
         let start = null;
         for (let j = 0; j <= n; j++) {
-          const syns = j < n && !skyms(a.map((c, i) => c + (b[i] - c) * (j + 0.5) / n));
+          // en kant i ett inre hörn ligger i två ytor: prövas också en bit närmare betraktaren, så att den inte
+          // skyms av ytan den själv ligger i (0.17.6, HW: små streck saknades i konturerna)
+          const pj = a.map((c, i) => c + (b[i] - c) * (j + 0.5) / n);
+          const syns = j < n && (!skyms(pj) || !skyms(pj, 0.2));
           if (syns && start == null) start = j;
           if (!syns && start != null) { linjer.push([a.map((c, i) => c + (b[i] - c) * start / n), a.map((c, i) => c + (b[i] - c) * j / n)]); start = null; }
         }

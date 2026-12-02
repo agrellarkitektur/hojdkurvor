@@ -17,6 +17,8 @@
     kurva: [143, 79, 34], ram: [29, 79, 140], annot: [232, 85, 40], trad: [63, 122, 58], sp: [170, 30, 30],
     vag: [107, 98, 88], blck: [23, 25, 27], gra: [94, 98, 102], ljus: [217, 217, 212],
   };
+  // HMK – Kartografi 2025 (0.17.6, FS): färger, bredder och valen (transparens, trädfärg)
+  const HMK = () => (typeof Hmk !== 'undefined' ? Hmk : globalThis.Hmk) || (typeof require === 'function' ? require('./hmk.js') : null);
   const VAGSTIL = {
     VAG_HUVUDVAG: { b: 0.55 }, VAG_LOKALGATA: { b: 0.38 }, VAG_GANG_CYKEL: { b: 0.2, streck: [1.2, 0.8] }, VAG_OVRIG: { b: 0.28, streck: [2.5, 1] },
   };
@@ -175,7 +177,8 @@
     // marktäcke (halvgenomskinligt om det finns en bakgrundskarta eller ett ortofoto)
     if (g.marktacke) {
       doc.saveGraphicsState();
-      if (g.bakgrund || g.ortofoto) doc.setGState(new doc.GState({ opacity: 0.55 }));
+      // genomskinligt bara som val (0.17.6, HMK 3.3.3 a avråder)
+      if ((g.bakgrund || g.ortofoto) && HMK().val().transparens) doc.setGState(new doc.GState({ opacity: 0.55 }));
       doc.setLineWidth(0.08); doc.setDrawColor(150, 150, 150);
       for (const y of g.marktacke.ytor) {
         doc.setFillColor(...(g.marktackeFarg ? g.marktackeFarg(y.klass) : [235, 235, 235]));
@@ -240,13 +243,21 @@
     // vägar
     if (g.vagar && g.vagar.ytor) {
       // vägytorna (0.11.0): ljus fyllning under linjerna, gårdar och rondeller som hål
-      doc.saveGraphicsState();
-      doc.setGState(new doc.GState({ opacity: 0.22 }));
-      doc.setFillColor(...F.vag);
-      for (const p of (g.vagar.ytor.bil || []).concat(g.vagar.ytor.gang || [])) { p.ringar.forEach(ring => L(ring, true)); doc.fillEvenOdd(); }
-      doc.restoreGraphicsState();
-      doc.setDrawColor(...F.vag); doc.setLineWidth(0.1);
-      for (const p of (g.vagar.ytor.bil || []).concat(g.vagar.ytor.gang || [])) p.ringar.forEach(ring => { L(ring, true); doc.stroke(); });
+      const H = HMK();
+      if (H.val().transparens) {
+        doc.saveGraphicsState();
+        doc.setGState(new doc.GState({ opacity: 0.22 }));
+        doc.setFillColor(...F.vag);
+        for (const p of (g.vagar.ytor.bil || []).concat(g.vagar.ytor.gang || [])) { p.ringar.forEach(ring => L(ring, true)); doc.fillEvenOdd(); }
+        doc.restoreGraphicsState();
+        doc.setDrawColor(...F.vag); doc.setLineWidth(0.1);
+        for (const p of (g.vagar.ytor.bil || []).concat(g.vagar.ytor.gang || [])) p.ringar.forEach(ring => { L(ring, true); doc.stroke(); });
+      } else {
+        // HMK B.1.6: vägbana och gång- och cykelbana täckande grå, kanterna svarta 0,18 mm
+        doc.setDrawColor(...H.FARG.vagkant); doc.setLineWidth(H.BREDD.vagkant);
+        doc.setFillColor(...H.FARG.vagbana); for (const p of g.vagar.ytor.bil || []) { p.ringar.forEach(ring => L(ring, true)); doc.fillStrokeEvenOdd(); }
+        doc.setFillColor(...H.FARG.gangbana); for (const p of g.vagar.ytor.gang || []) { p.ringar.forEach(ring => L(ring, true)); doc.fillStrokeEvenOdd(); }
+      }
     }
     if (g.vagar && g.vagar.linjer.length) {
       for (const l of g.vagar.linjer) {
@@ -259,9 +270,10 @@
     }
     // höjdkurvor
     if (g.kurvor) {
-      doc.setDrawColor(...F.kurva);
+      // HMK B.1.1 (0.17.6): 0,18 mm, 0,35 mm var femte meter, och värdena med överdelen mot högre höjd
+      doc.setDrawColor(...HMK().FARG.kurva);
       for (const kv of g.kurvor) {
-        doc.setLineWidth(KURVSTIL[kv.lager] || 0.1);
+        doc.setLineWidth(HMK().kurvBredd(kv.lager, kv.h));
         L(kv.pts, kv.sluten); doc.stroke();
       }
       if (g.siffror) {
@@ -269,7 +281,7 @@
         const ok = kv => harFem ? (kv.lager === 'HOJDKURVA_5M' || kv.lager === 'HOJDKURVA_10M') : kv.lager === 'HOJDKURVA_1M';
         for (const kv of g.kurvor) {
           if (!ok(kv)) continue;
-          const pts = kv.pts.map(p => P(p[0], p[1]));
+          const pts = kv.pts.map(p => P(p[0], p[1])), vpts = kv.pts;
           let acc = 25, langd = 0;
           for (let i = 1; i < pts.length; i++) langd += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
           if (langd < 30) continue;
@@ -277,9 +289,8 @@
             const [x1, y1] = pts[i - 1], [x2, y2] = pts[i], d = Math.hypot(x2 - x1, y2 - y1);
             acc += d;
             if (acc < 70 || x2 < fx0 + 5 || x2 > fx0 + fw - 5 || y2 < fy0 + 5 || y2 > fy0 + fh - 5) continue;
-            let v = Math.atan2(-(y2 - y1), x2 - x1) * 180 / Math.PI;
-            if (v > 90) v -= 180; if (v < -90) v += 180;
-            halo(komma(kv.h, kv.h % 1 ? 1 : 0), (x1 + x2) / 2, (y1 + y2) / 2, 5.5, { vinkel: v, farg: F.kurva, ruta: true });
+            const v = HMK().kurvVinkel(vpts[i - 1], vpts[i], g.hojdVid) * 180 / Math.PI;
+            halo(komma(kv.h, kv.h % 1 ? 1 : 0), (x1 + x2) / 2, (y1 + y2) / 2, 5.5, { vinkel: v, farg: HMK().FARG.kurvsiffra, ruta: true });
             acc = 0;
           }
         }
@@ -304,7 +315,7 @@
     if (g.fastigheter) {
       doc.setDrawColor(176, 48, 106);
       for (const gr of g.fastigheter.granser) {
-        doc.setLineWidth(gr.typ === 'fastighetsgräns' ? 0.3 : 0.45);
+        doc.setLineWidth(gr.typ === 'fastighetsgräns' ? HMK().BREDD.grans : 0.45);
         doc.setLineDashPattern(gr.osakerhet > 1 ? [1.6, 1.0] : [], 0);
         L(gr.pts, false); doc.stroke();
       }
@@ -336,7 +347,7 @@
     }
     // träd
     if (g.trad) {
-      doc.setDrawColor(...F.trad); doc.setFillColor(...F.trad); doc.setLineWidth(0.12);
+      doc.setDrawColor(...HMK().tradfarg()); doc.setFillColor(...HMK().tradfarg()); doc.setLineWidth(HMK().BREDD.trad);
       // med den valda symbolen (0.17.3, DZ), minst 0,4 mm i radie
       const TS = typeof Tradsymbol !== 'undefined' ? Tradsymbol : null;
       for (const t of g.trad) {
@@ -456,10 +467,10 @@
     // teckenförklaring och källor bestämmer rutans höjd
     const rader = [];
     if (g.ortofoto) rader.push([(x, y) => { [[118, 139, 92], [164, 158, 132], [92, 112, 80]].forEach((c, i) => { doc.setFillColor(...c); doc.rect(x + i * 2.34, y - 1.1, 2.34, 2.2, 'F'); }); }, `Ortofoto ${g.ortofoto.ar || ''}`.trim()]);
-    if (g.kurvor) rader.push([(x, y) => { doc.setDrawColor(...F.kurva); doc.setLineWidth(0.28); doc.line(x, y, x + 7, y); }, `Höjdkurvor${t.ekvidistans ? ', ' + t.ekvidistans : ''}`]);
+    if (g.kurvor) rader.push([(x, y) => { doc.setDrawColor(...HMK().FARG.kurva); doc.setLineWidth(HMK().BREDD.kurva5); doc.line(x, y, x + 7, y); }, `Höjdkurvor${t.ekvidistans ? ', ' + t.ekvidistans : ''}`]);
     if (g.marktacke) rader.push([(x, y) => { doc.setFillColor(220, 235, 213); doc.setDrawColor(150, 150, 150); doc.setLineWidth(0.08); doc.rect(x, y - 1.1, 7, 2.2, 'FD'); }, 'Marktäcke']);
     if (g.byggnader || (g.volymer && kartytor(g.volymer).befintliga.length)) rader.push([(x, y) => { doc.setFillColor(205, 200, 194); doc.setDrawColor(55, 55, 55); doc.setLineWidth(0.18); doc.rect(x, y - 1.1, 7, 2.2, 'FD'); }, 'Befintlig byggnad']);
-    if (g.fastigheter) rader.push([(x, y) => { doc.setDrawColor(176, 48, 106); doc.setLineWidth(0.3); doc.line(x, y, x + 3, y); doc.setLineDashPattern([1, 0.7], 0); doc.line(x + 4, y, x + 7, y); doc.setLineDashPattern([], 0); }, 'Fastighetsgräns (streckad: osäker)']);
+    if (g.fastigheter) rader.push([(x, y) => { doc.setDrawColor(176, 48, 106); doc.setLineWidth(HMK().BREDD.grans); doc.line(x, y, x + 3, y); doc.setLineDashPattern([1, 0.7], 0); doc.line(x + 4, y, x + 7, y); doc.setLineDashPattern([], 0); }, 'Fastighetsgräns (streckad: osäker)']);
     if (g.hom) rader.push([(x, y) => { doc.setFillColor(120, 170, 110); doc.rect(x, y - 1.1, 7, 2.2, 'F'); }, 'Höjd över mark']);
     if (g.skuggor) rader.push([(x, y) => { doc.setFillColor(170, 170, 170); doc.rect(x, y - 1.1, 7, 2.2, 'F'); }, `Skugga ${g.skuggor.etikett || ''}`]);
     if (g.lutning && g.lutning.konturer) rader.push([(x, y) => { [[185, 215, 160], [241, 215, 122], [237, 162, 90], [200, 85, 61]].forEach((c, i) => { doc.setFillColor(...c); doc.rect(x + i * 1.75, y - 1.1, 1.75, 2.2, 'F'); }); }, 'Lutning: under 1:50, 1:50–1:20, 1:20–1:12, över 1:12']);
@@ -468,7 +479,7 @@
     if (g.hojdpunkter) rader.push([(x, y) => { doc.setFillColor(...F.annot); doc.circle(x + 3.5, y, 0.45, 'F'); }, 'Höjdpunkt']);
     if (g.volymer && kartytor(g.volymer).skiss.length) rader.push([(x, y) => { doc.setDrawColor(...F.annot); doc.setLineWidth(0.35); doc.rect(x, y - 1.1, 7, 2.2, 'S'); }, 'Skissad volym']);
     if (g.trad) rader.push([(x, y) => {
-      doc.setDrawColor(...F.trad); doc.setLineWidth(0.12);
+      doc.setDrawColor(...HMK().tradfarg()); doc.setFillColor(...HMK().tradfarg()); doc.setLineWidth(HMK().BREDD.trad);
       const TS = typeof Tradsymbol !== 'undefined' ? Tradsymbol : null;
       if (!TS) { doc.circle(x + 3.5, y, 1.1, 'S'); return; }
       const syms = [...new Set(g.trad.map(t => TS.symbolFor(t, g.tradsymbol)))].slice(0, 2);
@@ -482,11 +493,13 @@
     if (g.stompunkter) rader.push([(x, y) => { doc.setDrawColor(...F.sp); doc.setFillColor(255, 255, 255); doc.setLineWidth(0.3); doc.circle(x + 3.5, y, 0.9, 'FD'); }, 'Stompunkt']);
     if (g.vagar && g.vagar.linjer.some(l => l.lager !== 'VAG_GANG_CYKEL')) rader.push([(x, y) => { doc.setDrawColor(...F.vag); doc.setLineWidth(0.4); doc.line(x, y, x + 7, y); }, 'Väg, mittlinje (OSM)']);
     if (g.vagar && g.vagar.linjer.some(l => l.lager === 'VAG_GANG_CYKEL')) rader.push([(x, y) => { doc.setDrawColor(...F.vag); doc.setLineWidth(VAGSTIL.VAG_GANG_CYKEL.b); doc.setLineDashPattern(VAGSTIL.VAG_GANG_CYKEL.streck || [], 0); doc.line(x, y, x + 7, y); doc.setLineDashPattern([], 0); }, 'Gång- och cykelväg (OSM)']);
-    if (g.vagar && g.vagar.ytor && (g.vagar.ytor.bil.length || g.vagar.ytor.gang.length)) rader.push([(x, y) => { doc.setFillColor(222, 219, 215); doc.setDrawColor(...F.vag); doc.setLineWidth(0.1); doc.rect(x, y - 1.1, 7, 2.2, 'FD'); }, 'Vägyta, beräknad ur ortofoto (utkast)']);
+    if (g.vagar && g.vagar.ytor && (g.vagar.ytor.bil.length || g.vagar.ytor.gang.length)) rader.push([(x, y) => { const H = HMK(); if (H.val().transparens) { doc.setFillColor(222, 219, 215); doc.setDrawColor(...F.vag); doc.setLineWidth(0.1); } else { doc.setFillColor(...H.FARG.vagbana); doc.setDrawColor(...H.FARG.vagkant); doc.setLineWidth(H.BREDD.vagkant); } doc.rect(x, y - 1.1, 7, 2.2, 'FD'); }, 'Vägyta, beräknad (utkast)']);
     if (g.sektioner) rader.push([(x, y) => { doc.setDrawColor(...F.annot); doc.setLineWidth(0.22); doc.line(x, y, x + 7, y); }, 'Sektionslinje']);
     if (g.ram !== false) rader.push([(x, y) => { doc.setDrawColor(...F.ram); doc.setLineWidth(0.3); doc.line(x, y, x + 7, y); }, 'Utsnitt']);
     if (g.nollpunkt) rader.push([(x, y) => { doc.setDrawColor(...F.annot); doc.setLineWidth(0.25); doc.circle(x + 3.5, y, 0.9, 'S'); doc.line(x + 1.7, y, x + 5.3, y); doc.line(x + 3.5, y - 1.6, x + 3.5, y + 1.6); }, 'Lokal nollpunkt']);
-    const kallor = doc.setFont(font, 'normal').setFontSize(5).splitTextToSize(t.kallor || '© Lantmäteriet, CC BY 4.0', 60).slice(0, 4);
+    // kartdeklarationen och hänvisningen till HMK (0.17.6)
+    const dekl = HMK() ? HMK().deklaration({ laserDatum: t.laserDatum, fastighetDatum: t.fastighetDatum, fastigheter: !!g.fastigheter, byggnader: !!g.byggnader }).join(' ') : '';
+    const kallor = doc.setFont(font, 'normal').setFontSize(5).splitTextToSize(`${t.kallor || '© Lantmäteriet, CC BY 4.0'}${dekl ? ' ' + dekl : ''}`, 60).slice(0, 7);
     const bw = 132, bh = Math.max(36, 4.2 + rader.length * 3.3 + 1.2 + kallor.length * 2.3 + 1), bx = fx0 + fw - bw, by = fy0 + fh - bh;
     doc.setFillColor(255, 255, 255); doc.setDrawColor(...F.blck); doc.setLineWidth(0.35); doc.rect(bx, by, bw, bh, 'FD');
     doc.setLineWidth(0.15); doc.line(bx + 64, by, bx + 64, by + bh);

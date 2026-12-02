@@ -174,6 +174,10 @@ node test/resultat.test.js
 ```
 
 ```
+node test/hmk.test.js
+```
+
+```
 python3 test/server.py test/data .
 ```
 
@@ -255,6 +259,10 @@ python3 test/skissa_0175_test.py test/ut ritning
 
 ```
 python3 test/skissa_01751_test.py test/ut ritning
+```
+
+```
+python3 test/rattelser_0176_test.py test/ut ritning
 ```
 
 Kör enhetstestet efter ändringar i beräkningarna och gränssnittstesterna efter

@@ -7,14 +7,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Höjdkurvor – kartan</title>
   <meta name="description" content="Höjdkurvor, markmodell, punktmoln och annat projekteringsunderlag ur Lantmäteriets öppna data, för Archicad, Revit och AutoCAD.">
-  <script src="js/version.js?v=0.17.5.1"></script>
-  <script src="js/kalla.js?v=0.17.5.1" defer></script>
-  <script src="js/tema.js?v=0.17.5.1"></script>
-  <script src="js/synpunkter.js?v=0.17.5.1" defer></script>
-  <script src="js/stod.js?v=0.17.5.1" defer></script>
+  <script src="js/version.js?v=0.17.6"></script>
+  <script src="js/kalla.js?v=0.17.6" defer></script>
+  <script src="js/tema.js?v=0.17.6"></script>
+  <script src="js/synpunkter.js?v=0.17.6" defer></script>
+  <script src="js/stod.js?v=0.17.6" defer></script>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=0.17.5.1">
-  <link rel="stylesheet" href="app.css?v=0.17.5.1">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=0.17.6">
+  <link rel="stylesheet" href="app.css?v=0.17.6">
 </head>
 <body class="kartsida">
   <header class="toppmeny">
@@ -152,11 +152,14 @@
             </div>
             <p class="hjalp" id="koord-status" aria-live="polite"></p>
             <label for="projekt">Projekt eller fastighet</label>
-            <input id="projekt" type="text" placeholder="t.ex. Staren 2" spellcheck="false" autocomplete="off">
+            <input id="projekt" type="text" spellcheck="false" autocomplete="off">
             <div class="knapprad fastighet-knapp">
               <button type="button" class="knapp liten" id="projekt-karta" aria-pressed="false">Hämta från kartan</button>
             </div>
             <p class="hjalp" id="projekt-hjalp" aria-live="polite">Står på ritningarna, i info-filen och i filnamnen. <em>Hämta från kartan</em> och klicka på en fastighet fyller i beteckningen.</p>
+            <label for="anteckning">Anteckning</label>
+            <textarea id="anteckning" rows="2" maxlength="2000" spellcheck="true" placeholder="Egna noteringar om projektet"></textarea>
+            <p class="hjalp">Sparas i projektet men står inte på ritningarna.</p>
           </div>
 
           <div class="del" id="steg-zon">
@@ -300,6 +303,10 @@
                   <select id="tradsymbol"><option value="art">Efter art</option><option value="lov">Lövträd</option><option value="barr">Barrträd</option><option value="ring">Ring</option></select>
                 </div>
                 <p class="hjalp">Trädens symbol i DXF-filerna, utskrifterna, situationsplanen och sektionerna. Efter art ger lövträd och barrträd; arten väljs per träd i planvyn eller 3D-vyn, annars gissas den ur formen.</p>
+                <div class="falt-rad">
+                  <label for="tradfarg">Färg</label>
+                  <input id="tradfarg" type="color" value="#37aa00" title="Trädens färg på ritningarna och i utskrifterna. Förvalet är HMK:s grön (55, 170, 0)">
+                </div>
               </div>
             </div>
             <div class="tillval">
@@ -342,6 +349,15 @@
                 <p class="hjalp">Vägarnas ytor som slutna linjer, ihopslagna i korsningarna. Bredden tas ur OSM eller en schablon för vägtypen. Med Ortofoto ikryssat mäts bilvägarnas bredd och läge i bilden. Ett utkast att rätta.</p>
               </div>
             </div>
+          </details>
+
+          <details class="grupp" id="g-redovisning">
+            <summary><span class="grupp-namn">REDOVISNING</span><span class="sammanf" id="sf-redovisning"></span></summary>
+            <p class="hjalp">Ritningarna (situationsplanen, utskriften i skala och platsanalysens kartor) följer i huvudsak Lantmäteriets HMK – Kartografi 2025: linjebredder, färger, höjdkurvornas siffror och kartdeklarationen.</p>
+            <label class="kryss"><input type="checkbox" id="hmk-transparens"> Genomskinliga ytor</label>
+            <p class="hjalp">HMK avråder från genomskinliga ytor. Utan kryss är marktäcke, skyddad natur och vägytor täckande ljusa färger; med kryss syns bakgrunden igenom, som före 0.17.6.</p>
+            <label class="kryss"><input type="checkbox" id="hmk-svartvitt"> Strandskydd och vatten i svartvitt</label>
+            <p class="hjalp">För utskrift utan färg: strandskyddet som grå streckade linjer i stället för HMK:s blå.</p>
           </details>
 
           <details class="grupp" id="g-sektioner">
@@ -464,7 +480,8 @@
             </fieldset>
             <button type="button" class="knapp liten" id="skiss-dxf-ok">Lägg till volymerna</button>
           </div>
-          <ul class="volymlista" id="volymlista"></ul>
+          <details class="volymlista-ruta" id="volymlista-ruta" hidden><summary title="Visa eller dölj listan över kropparna"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 3.5h1.5M2 8h1.5M2 12.5h1.5M5.5 3.5H14M5.5 8H14M5.5 12.5H14" stroke="currentColor" stroke-width="1.4" fill="none"/></svg> <span id="volymlista-antal">Kropparna</span></summary>
+          <ul class="volymlista" id="volymlista"></ul></details>
           <p class="hjalp" id="volym-hjalp" hidden>Golvnivå i RH 2000. Höjd till takfot från golvet. Ändra direkt i listan.</p>
         </section>
 
@@ -592,47 +609,48 @@
     </aside>
   </div>
 
-  <script src="config.js?v=0.17.5.1"></script>
-  <script src="vendor/leaflet/leaflet.js?v=0.17.5.1"></script>
-  <script src="vendor/proj4.js?v=0.17.5.1"></script>
-  <script src="vendor/geotiff.js?v=0.17.5.1"></script>
-  <script src="vendor/jszip.min.js?v=0.17.5.1"></script>
-  <script src="js/karna.js?v=0.17.5.1"></script>
-  <script src="js/dxf.js?v=0.17.5.1"></script>
-  <script src="js/sol.js?v=0.17.5.1"></script>
-  <script src="js/laser.js?v=0.17.5.1"></script>
-  <script src="js/ortofoto.js?v=0.17.5.1"></script>
-  <script src="js/kommunfil.js?v=0.17.5.1"></script>
-  <script src="js/marktacke.js?v=0.17.5.1"></script>
-  <script src="js/byggnad.js?v=0.17.5.1"></script>
-  <script src="js/ifc.js?v=0.17.5.1"></script>
-  <script src="js/fastighet.js?v=0.17.5.1"></script>
-  <script src="js/stompunkt.js?v=0.17.5.1"></script>
-  <script src="js/analys.js?v=0.17.5.1"></script>
-  <script src="js/vagar.js?v=0.17.5.1"></script>
-  <script src="js/platsanalys.js?v=0.17.5.1"></script>
-  <script src="js/geodata.js?v=0.17.5.1"></script>
-  <script src="js/trad3d.js?v=0.17.5.1"></script>
-  <script src="js/tradsymbol.js?v=0.17.5.1"></script>
-  <script src="js/sektionsvy.js?v=0.17.5.1"></script>
-  <script src="js/objektval.js?v=0.17.5.1"></script>
-  <script src="js/kroppgeo.js?v=0.17.5.1"></script>
-  <script src="js/volym3d.js?v=0.17.5.1"></script>
-  <script src="js/palett.js?v=0.17.5.1"></script>
-  <script src="js/smartmeny.js?v=0.17.5.1"></script>
-  <script src="js/kropp.js?v=0.17.5.1"></script>
-  <script src="js/fasadsol.js?v=0.17.5.1"></script>
-  <script src="js/situationsplan.js?v=0.17.5.1"></script>
-  <script src="js/planvy.js?v=0.17.5.1"></script>
-  <script src="js/projekt.js?v=0.17.5.1"></script>
-  <script src="js/resultat.js?v=0.17.5.1"></script>
-  <script src="js/hamtminne.js?v=0.17.5.1"></script>
-  <script src="js/utbyte.js?v=0.17.5.1"></script>
-  <script src="js/topowebb.js?v=0.17.5.1"></script>
-  <script src="js/utskrift.js?v=0.17.5.1"></script>
-  <script src="js/platsanalysblad.js?v=0.17.5.1"></script>
-  <script src="js/fasadsolblad.js?v=0.17.5.1"></script>
-  <script src="js/sektionsblad.js?v=0.17.5.1"></script>
-  <script src="js/app.js?v=0.17.5.1"></script>
+  <script src="config.js?v=0.17.6"></script>
+  <script src="vendor/leaflet/leaflet.js?v=0.17.6"></script>
+  <script src="vendor/proj4.js?v=0.17.6"></script>
+  <script src="vendor/geotiff.js?v=0.17.6"></script>
+  <script src="vendor/jszip.min.js?v=0.17.6"></script>
+  <script src="js/hmk.js?v=0.17.6"></script>
+  <script src="js/karna.js?v=0.17.6"></script>
+  <script src="js/dxf.js?v=0.17.6"></script>
+  <script src="js/sol.js?v=0.17.6"></script>
+  <script src="js/laser.js?v=0.17.6"></script>
+  <script src="js/ortofoto.js?v=0.17.6"></script>
+  <script src="js/kommunfil.js?v=0.17.6"></script>
+  <script src="js/marktacke.js?v=0.17.6"></script>
+  <script src="js/byggnad.js?v=0.17.6"></script>
+  <script src="js/ifc.js?v=0.17.6"></script>
+  <script src="js/fastighet.js?v=0.17.6"></script>
+  <script src="js/stompunkt.js?v=0.17.6"></script>
+  <script src="js/analys.js?v=0.17.6"></script>
+  <script src="js/vagar.js?v=0.17.6"></script>
+  <script src="js/platsanalys.js?v=0.17.6"></script>
+  <script src="js/geodata.js?v=0.17.6"></script>
+  <script src="js/trad3d.js?v=0.17.6"></script>
+  <script src="js/tradsymbol.js?v=0.17.6"></script>
+  <script src="js/sektionsvy.js?v=0.17.6"></script>
+  <script src="js/objektval.js?v=0.17.6"></script>
+  <script src="js/kroppgeo.js?v=0.17.6"></script>
+  <script src="js/volym3d.js?v=0.17.6"></script>
+  <script src="js/palett.js?v=0.17.6"></script>
+  <script src="js/smartmeny.js?v=0.17.6"></script>
+  <script src="js/kropp.js?v=0.17.6"></script>
+  <script src="js/fasadsol.js?v=0.17.6"></script>
+  <script src="js/situationsplan.js?v=0.17.6"></script>
+  <script src="js/planvy.js?v=0.17.6"></script>
+  <script src="js/projekt.js?v=0.17.6"></script>
+  <script src="js/resultat.js?v=0.17.6"></script>
+  <script src="js/hamtminne.js?v=0.17.6"></script>
+  <script src="js/utbyte.js?v=0.17.6"></script>
+  <script src="js/topowebb.js?v=0.17.6"></script>
+  <script src="js/utskrift.js?v=0.17.6"></script>
+  <script src="js/platsanalysblad.js?v=0.17.6"></script>
+  <script src="js/fasadsolblad.js?v=0.17.6"></script>
+  <script src="js/sektionsblad.js?v=0.17.6"></script>
+  <script src="js/app.js?v=0.17.6"></script>
 </body>
 </html>

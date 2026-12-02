@@ -1,9 +1,24 @@
 # Överlämning
 
 Läget när en session slutar, så att nästa kan ta vid. Skrivs om vid varje
-överlämning; historiken finns i git. Senast: 2 december 2026, 0.17.5.1.
+överlämning; historiken finns i git. Senast: 2 december 2026, 0.17.6.
 
 ## Läget
+
+- **0.17.6** 2 december (grenen `v0.17.6`): **HMK – Kartografi 2025 (FS) och svaren på ägarens test av 0.17.5.1** (HV
+  godkänd; HR, HS, HT, HU, HW, HX och åtta övriga synpunkter). Ägaren bad om att köra 0.17.6 tillsammans med rättelserna
+  och publicera. Byggt: Kopiera härifrån, en längd i riktningen och Shift som låser riktningen i båda vyerna (HR),
+  pelarens ruta med nio kontrollpunkter och egen meny (HS), muren som öppnas där man klickar, Ny punkt här, Båge och
+  Fortsätt rita muren i båda vyerna (HT), dolda linjer uttonade i den valda konturen, Vrid mot linje på en yta (HU), korta
+  streck i sol på fasaderna (HW), Ersätt i planvyn med samma förenklade kropp som i 3D (HX), Ortho av som förval och med
+  vald linje, listan hopfälld med pelargrupper, Vrid nocken 90° i båda vyerna, inga hörnnummer för murar, dubbelklick
+  utan återställning, vägnamn på situationsplanen, fältet Anteckning, HMK på situationsplanen, Skriv ut i skala och
+  platsanalysens kartor (`js/hmk.js`), ortofoto i platsanalysbladet och IfcMapConversion. Testpunkter IC–IJ (Måste) och
+  IK–IN (Bra). Se *0.17.6* nedan. Körda: alla enhetstester (nya `hmk.test.js`), nya `rattelser_0176_test.py`,
+  `skissa_01751_test.py` (konturen har nu djup och dolda linjer) och gränssnittstesterna i listan under *0.17.6*, i temat
+  ritning. Situationsplanen är renderad och granskad (kurvornas siffror mot högre höjd). **Inte provat**: iPhone, riktig
+  mus, IfcMapConversion i Archicad och Revit, vägnamnen med riktiga OSM-namn, HU med ägarens scen (felet är inte
+  återskapat), HW med ägarens scen.
 
 - **0.17.5.1** 2 december (grenen `v0.17.5.1`): **det som inte hanns med i 0.17.5 och svaren på ägarens test av 0.17.5**
   samma natt (HP och HQ godkända; HH, HI, HJ, HK, HL, HO och fem övriga synpunkter). Ägaren bad om att köra det som
@@ -534,6 +549,40 @@ Läget när en session slutar, så att nästa kan ta vid. Skrivs om vid varje
   generellt bra ut.
 - **0.8.1** godkänd på Windows 27 oktober. iPhone (två fingrar i 3D) är
   fortfarande inte testad.
+
+## 0.17.6
+
+- **HMK** (`js/hmk.js`, `Hmk`): `FARG`, `BREDD`, `kurvBredd(lager, h)`, `kurvVinkel(a, b, hojdVid)` (överdelen mot
+  högre höjd; utan höjder läsbar), `deklaration({ laserDatum, fastighetDatum, fastigheter, byggnader })`, `vagnamn(linjer,
+  ruta)`, `satVal`/`val` (transparens, svartvitt, tradfarg). `app.js` sätter valen ur `#hmk-transparens`,
+  `#hmk-svartvitt`, `#tradfarg` (localStorage `terrang-hmk`). Situationsplanen: `FARG` skrivs över ur Hmk när modulen
+  finns, `underlag.hojd` (markhojdVid) och `deklaration` i data, `underlag.ruta` räknas ur ramen för vägnamnen (lager
+  `VAGNAMN`, `SITPLAN_VAGNAMN`), strandskyddets yta ur `strand.zoner.yta100` (slutna ringar ur avståndsfältet med en ram
+  runt om, `Platsanalys` `strandZoner`), `R.kryssVisas` för teckenförklaringen. Utskrift: `lager.hojdVid`,
+  `titel.laserDatum`/`fastighetDatum`. Platsanalysbladet: `opt.ortofoto` (`ritaOrto`), naturens yta bara med
+  transparens. `senaste.laserDatum` och `senaste.fastighetDatum` (ur `Kommunfil.listaSparade`, som nu har `andrad`).
+- **IfcMapConversion** (`ifc.js` `grund`): `IFCPROJECTEDCRS('EPSG:…')` och `IFCMAPCONVERSION` när `opt.epsg` finns; den
+  lokala filen med nollpunkten, Z0 och `Terrang.lokal.vrid` som x-axelns riktning. `epsg` i alla `ifcOpt` i `app.js`.
+- **3D-vyn**: `startaMalFlytt(id, bas, { kopiera })`, `malPunkt` (Shift, `M.las`), `klarMalFlytt`, `malLapp`; Shift i
+  `opTangent` låser riktningen där pekaren är; en längd och Enter i `opTangent`. `hornPunkt(v, i)`: −1 mitten, 100 + k
+  pelarens kontrollpunkt k (`Kropp.styrpunkter`). `visaUrsprung` ritar kanterna ur `byggVolym` (taket). `ritaFastPunkter`
+  och lappen ritas om i `uppdateraOverlagg` (punkterna följer vyn). `valdKonturMat` med djup och `valdDoldMat`
+  (depthTest false, 0,28). `kanterAv` med 40° för mur och skiva (inga trianglar). `kantNara` tar närmaste sidan på en
+  träffad yta. Murens meny i `meny3d` (`kx.varld`, `kx.pt`), `fortsattMur` och `ritning.fortsatt` i `klarRitning`.
+  Dubbelklick återställer inte vyn.
+- **Kropp**: `styrpunkter(v)`, `satPunkter`, `murSegment`, `oppnaMur`, `murNyPunkt`, `murBage` (radie med tecken per
+  sträcka i `primitiv.bagar`; `Kroppgeo.bagUt` delar bågen i bitar om högst 10° före murKant), `vridNock(v, halvt)`.
+- **Planvyn**: Ortho av (`S.ortho: false`); knappen startar `riktn` med `S.orthoVal`. `lasRiktning(op, p, shift)` för
+  Flytta och drag, Shift i `tangent`. `slutFlytta` med `op.kopiera`. Pelarens kontrollpunkter `data-styr` och
+  `.pv-pelarruta`; `kontextVid` tar dem för en vald pelare och hoppar över pelarnas sidor. Murens meny före pelarens i
+  `menyFor`; `fortsattMur`, `S.fortsatt` i `klarLinje`. Ingen entré på mur, skiva och pelare. `opt.kroppAvHus`
+  (`app.js` `kroppAvHus`, utbruten ur `ersattHus`). Listan i `<details data-listruta>` (`S.listaOppen`), också under 04
+  (`#volymlista-ruta`).
+- **Situationsplanen**: murar har inga numrerade hörn (`numreradeHorn`).
+- Gränssnittstester körda för 0.17.6: `rattelser_0176_test.py`, `skissa_01751_test.py`, `situationsplan_test.py`,
+  `planverktyg`, `smartmeny`, `planvy`, `skissa_0175`, `skissa3d`, `rattelser_0172`,
+  `export_0173`, `projekt`, `fasadsol`, `mobil`, `rattelser_0168`, `las`, `resultat`, `fastighetsnamn`, `rattelser_0167`,
+  `rattelser`, `skapalogg`, `ui_test` (temat ritning).
 
 ## 0.17.5.1
 
@@ -1764,8 +1813,8 @@ november). Besluten 1 december står under *Besked 1 december 2026* i `docs/SYNP
 | 0.17.4 | Rättelser efter ägarens test av 0.17.2–0.17.3 (byggd 1 december; testas som GÅ–HE) |
 | 0.17.5 | Resten av Skissa i 3D, första delen: smartmenyn och palett gemensamma i 2D och 3D (HF, HG), mur, polygon, skiva, pelare, Vrid i tre klick, hus utan laserhöjd, texten om enkelheten (byggd 1 december; testas som HH–HN) |
 | 0.17.5.1 | Resten av Skissa i 3D och svaren på testet av 0.17.5: punkterna att fästa mot, konturen, Vrid mot linje, pelarraden, sluten mur, spikfiltret, vinklarna, gården i skalet, gavelspetsarna, snäpp mot laserdatan (byggd 2 december; testas som HR–HÄ) |
-| 0.17.5.x | Rättelser efter testet av 0.17.5.1 vid behov; handtagen för nockände, halvvalm och gering och Ersätt ur ytmodellen om ägaren vill |
-| 0.17.6 | Redovisning enligt HMK – Kartografi 2025 (FS), fältet anteckning, ortofoto i platsanalysbladet, IfcMapConversion |
+| 0.17.6 | Redovisning enligt HMK – Kartografi 2025 (FS), fältet anteckning, ortofoto i platsanalysbladet, IfcMapConversion, och svaren på testet av 0.17.5.1 (byggd 2 december; testas som IC–IN) |
+| 0.17.6.x | Rättelser efter testet av 0.17.6 vid behov |
 | 0.17.7 | Omgivningen etapp 3, biblioteket (CÅ, CT–CV); beror på svaret från Lantmäteriet (BÅ, CF) |
 | 0.18.0 | Arbetsgången (CD, CC, BK; Skapa delas i Hämta underlag och Skapa analys) och ikonbaserat gränssnitt (BL); förslag 2 december: omtaget av gränssnittet (HÖ, IA, IB) i samma version |
 | 0.19.0 | Bedömning med regelbok för befintliga analyser |
@@ -1774,17 +1823,13 @@ november). Besluten 1 december står under *Besked 1 december 2026* i `docs/SYNP
 | 0.22.0 → | Geologi (etapp 0–4), bilagor (AM, AN, DS) och resten; nya analyser omgång 2 |
 | ej bestämd | Omgivningen etapp 4 (CÄ, efter juristgranskning); sol på fasaderna: pagoda, STRÅNG, reflexer, krökta ytor, parametrar per träd, åtgärder (CW–CY, GS, FQ, FR; inte prioriterat) |
 
-1. För in ägarens svar på 0.17.5.1 (HR–HX under *Måste testas före nästa version* i `docs/SYNPUNKTER.md`; HY–HÄ,
-   HM–HN och HC–HE under *Bra*). Rättelserna blir nästa version. Nya testpunkter sorteras när de skrivs: det som kan ge
-   fel underlag eller som nästa version bygger på är *Måste*, bekvämlighet, utseende och mobilen är *Bra*.
-2. Fråga ägaren om omtaget av gränssnittet (HÖ piller för 2D/3D och skissläget, IA panelerna på samma ställe, IB temana
-   Glas och Ritning i ljust och mörkt) ska tas med 0.18.0 (ikonerna och arbetsgången) som föreslaget, eller tidigare.
-   Artefakten med liquid glass-temat finns i ägarens claude.ai (inte i repot); be om den. Bygg inget av det förrän
-   ägaren har bestämt.
-3. Fråga om handtagen för nockände, halvvalm och gering och Ersätt ur ytmodellen ska byggas före HMK (0.17.6).
-4. 0.17.6 (HMK m.m.) och 0.17.7 (biblioteket) enligt *0.17.6* och *0.17.7* under *Önskemål*. Fråga ägaren om
-   Lantmäteriet har svarat innan 0.17.7 börjar.
-5. AX-tillägget (föreslå fastigheten när fältet är tomt) är avböjt: fältet får vara tomt.
+1. För in ägarens svar på 0.17.6 (IC–IJ under *Måste testas före nästa version* i `docs/SYNPUNKTER.md`; IK–IN och de
+   äldre under *Bra*). Rättelserna blir nästa version.
+2. 0.17.7 (biblioteket): fråga ägaren om Lantmäteriet har svarat (BÅ, CF) innan den börjar. Annars nästa steg i planen
+   för 0.18.0 (`plan-0.18.0.md` i claude.ai-projektet): glasmockupen ritas om först och godkänns före bygget.
+3. Kvar av Skissa i 3D (ägaren avgör): handtagen för nockände, var lutningen börjar och gering, Ersätt som växer ut ur
+   ytmodellen.
+4. Vägnamnen finns bara på situationsplanen (PDF och DXF), inte i planvyns förhandsvisning.
 
 ### Fastighetsnamn ur kartan (AX, byggt i 0.13.1)
 

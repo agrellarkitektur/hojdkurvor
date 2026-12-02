@@ -124,6 +124,22 @@
    * Det som inte är en byggnad (0.17.5): mur, polygon med höjd över mark (yta) och pelare. Räknas inte i BYA och slås
    * inte ihop med byggnaderna till ett skal.
    */
+  /**
+   * Pelarens kontrollpunkter (0.17.6, HS): en ruta runt pelaren med hörnen, mitten av sidorna och mitten. En rund
+   * pelare har mittpunkterna på omkretsen och hörnen utanför. [{ p: [x, y], typ: 'hörn'|'mittpunkt'|'mitt', namn }]
+   */
+  const styrpunkter = v => {
+    const p = (v && v.primitiv) || {};
+    if (!pelare(v) || p.x == null) return [];
+    const b = p.b || 0.3, d = p.typ === 'block' ? (p.d || b) : b, a = (p.vrid || 0) * Math.PI / 180;
+    const ux = [Math.cos(a), Math.sin(a)], uy = [-Math.sin(a), Math.cos(a)];
+    const pt = (sx, sy) => [Math.round((p.x + ux[0] * sx * b / 2 + uy[0] * sy * d / 2) * 1000) / 1000, Math.round((p.y + ux[1] * sx * b / 2 + uy[1] * sy * d / 2) * 1000) / 1000];
+    return [
+      { p: [p.x, p.y], typ: 'mitt', namn: 'Mitten' },
+      { p: pt(-1, -1), typ: 'hörn', namn: 'Hörn' }, { p: pt(1, -1), typ: 'hörn', namn: 'Hörn' }, { p: pt(1, 1), typ: 'hörn', namn: 'Hörn' }, { p: pt(-1, 1), typ: 'hörn', namn: 'Hörn' },
+      { p: pt(0, -1), typ: 'mittpunkt', namn: 'Sidans mitt' }, { p: pt(1, 0), typ: 'mittpunkt', namn: 'Sidans mitt' }, { p: pt(0, 1), typ: 'mittpunkt', namn: 'Sidans mitt' }, { p: pt(-1, 0), typ: 'mittpunkt', namn: 'Sidans mitt' },
+    ];
+  };
   const ejByggnad = v => pelare(v) || !!(v && v.primitiv && ['mur', 'yta'].includes(v.primitiv.typ));
   /**
    * Om kroppen har fasader att räkna sol på (0.17.0): byggnader i projektet. Skärmtak, mur, polygon med höjd
@@ -459,6 +475,53 @@
     V3.uppdatera(v);
     return true;
   }
+  // --- muren (0.17.6, HT): sträckan vid en punkt, öppna där, ny punkt mitt på, båge med radie
+  /** Byter alla punkter (i zonen) och bågarna (index per sträcka, radie med tecken: + åt vänster). */
+  function satPunkter(v, P, bagar) {
+    const p = v.primitiv, r = (p.vrid || 0) * RAD, c = Math.cos(r), s = Math.sin(r);
+    p.pts = P.map(([x, y]) => { const dx = x - p.x, dy = y - p.y; return [avrunda(dx * c + dy * s), avrunda(-dx * s + dy * c)]; });
+    if (bagar && Object.keys(bagar).length) p.bagar = bagar; else delete p.bagar;
+    V3.uppdatera(v);
+  }
+  /** Sträckan i muren närmast punkten q (zonen) inom tol meter, eller null. */
+  function murSegment(v, q, tol = 2) {
+    const P = punkter(v);
+    if (!P || !q) return null;
+    const n = P.length, slut = !!v.primitiv.sluten && n >= 3;
+    let bast = null;
+    for (let i = 0; i + 1 < n || (slut && i < n); i++) {
+      const a = P[i], b = P[(i + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy;
+      if (L2 < 1e-9) continue;
+      const t = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L2)), d = Math.hypot(a[0] + dx * t - q[0], a[1] + dy * t - q[1]);
+      if (!bast || d < bast.d) bast = { i, d };
+    }
+    return bast && bast.d < tol ? bast.i : null;
+  }
+  /** Öppnar en sluten mur vid sträckan i: den tas bort och muren får sina ändar där. */
+  function oppnaMur(v, i) {
+    const P = punkter(v), n = P.length, B = v.primitiv.bagar || {}, nyB = {}, ord = [];
+    for (let k = 0; k < n; k++) ord.push((i + 1 + k) % n);
+    ord.forEach((j, k) => { if (k < n - 1 && B[j] != null) nyB[k] = B[j]; });
+    delete v.primitiv.sluten;
+    satPunkter(v, ord.map(j => P[j]), nyB);
+  }
+  /** En ny punkt mitt på sträckan i. */
+  function murNyPunkt(v, i) {
+    const P = punkter(v), n = P.length, a = P[i], b = P[(i + 1) % n], B = v.primitiv.bagar || {}, nyB = {};
+    Object.keys(B).forEach(k => { const j = +k; if (j < i) nyB[j] = B[k]; else if (j > i) nyB[j + 1] = B[k]; });
+    satPunkter(v, P.slice(0, i + 1).concat([[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]], P.slice(i + 1)), nyB);
+  }
+  /** Sträckan i som båge med radien (minst halva kordan; tecknet väljer sida), eller rak med null. */
+  function murBage(v, i, radie) {
+    const B = Object.assign({}, v.primitiv.bagar || {});
+    if (radie == null) delete B[i];
+    else {
+      const P = punkter(v), a = P[i], b = P[(i + 1) % P.length], halv = Math.hypot(b[0] - a[0], b[1] - a[1]) / 2;
+      B[i] = avrunda(Math.sign(radie || 1) * Math.max(Math.abs(radie), halv + 0.001));
+    }
+    if (Object.keys(B).length) v.primitiv.bagar = B; else delete v.primitiv.bagar;
+    V3.uppdatera(v);
+  }
   function satHorn(v, pts) {
     // ett block i den nya modellen (gård, ändar, nya tak) ändras som rektangel också i planvyn (0.17.5.1)
     const p0 = v.primitiv;
@@ -536,6 +599,29 @@
       } else p.nock0 = avrunda(grader - (p.vrid || 0), 4);
       V3.uppdatera(v);
     }, true);
+  }
+  /**
+   * Nocken ett kvarts varv, eller pulpettaket vänt (0.17.6): samma i planvyn och 3D-vyn. Ett block i den nya modellen
+   * byter bredd och djup och vrids 90°, så att fotavtrycket står kvar och nocken går åt andra hållet; pulpettaket
+   * vänds med ett halvt varv. Dagens kroppar går till nästa riktning i nockVal. Ger texten för beskedet, eller null.
+   */
+  function vridNock(v, halvt = false) {
+    const p = v && v.primitiv;
+    if (!p) return null;
+    if (V3.nyStil(p)) {
+      const tak = p.tak || 'platt';
+      if (p.typ !== 'block' || p.gard || ['platt', 'pyramid'].includes(tak)) return null;
+      if (halvt) { p.vrid = avrunda((((p.vrid || 0) + 180) % 360 + 360) % 360, 4); if (Array.isArray(p.gavlar)) p.gavlar = [p.gavlar[1], p.gavlar[0]]; }
+      else { const b = p.b; p.b = p.d; p.d = b; p.vrid = avrunda((((p.vrid || 0) + 90) % 360 + 360) % 360, 4); }
+      V3.uppdatera(v);
+      return halvt ? 'Pulpettaket är vänt.' : 'Nocken är vriden ett kvarts varv.';
+    }
+    if (!v.takform || v.takform === 'platt') return null;
+    const nv = nockVal(v);
+    if (nv.length < 2) return null;
+    const i = nv.findIndex(o => o.vald), nasta = nv[(i + 1) % nv.length];
+    satNock(v, nasta.vinkel);
+    return `${v.takform === 'pulpet' ? 'Pulpettaket' : 'Nocken'}: ${nasta.text.toLowerCase()}.`;
   }
   /** Flyttar kroppen (dx, dy). Länkade kroppar (kedjan i 3D-vyn) följer med. */
   /**
@@ -1072,7 +1158,7 @@
   return {
     kartytor,
     STATUS, SLAG, slag, satSlag, planmarke, for3d, gavlar, anslutTak, status, normalisera, forAnalys, ersatta, area, moturs, rensa, sidor, arRektangel, vinkel,
-    gardForm, punkter, satPunkt, omgivning, pelare, ejByggnad, harFasader, bta, medDockade, entrePunkt, entrePunkter, entreer, entrePil, ENTRE_PIL, flyttaEntre, andra, nyRektangel, nyPolygon, franHus, satFotavtryck, satHorn, korsarSig, byaMedHus, satTakform, nockVal, satNock, flytta, vrid,
+    gardForm, punkter, satPunkt, satPunkter, murSegment, oppnaMur, murNyPunkt, murBage, omgivning, pelare, styrpunkter, ejByggnad, harFasader, bta, medDockade, entrePunkt, entrePunkter, entreer, entrePil, ENTRE_PIL, flyttaEntre, andra, nyRektangel, nyPolygon, franHus, satFotavtryck, satHorn, korsarSig, byaMedHus, satTakform, nockVal, satNock, vridNock, flytta, vrid,
     tal, tolka, strackor, gransmatt, relativaMatt, fogsidor, anliggande, yttermattSidor, hojdText, fgText, bya,
     inuti, union, unionArea, horIhop, skal,
     klippLinje, rivsKryss, dockning, mattMot, beskrivning,

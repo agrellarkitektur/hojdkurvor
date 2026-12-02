@@ -822,7 +822,13 @@
     }
     const g = { W, H, s, x0, y1, z };
     const linjer = niva => T().kurvorForNiva(g, niva).map(l => T().forenkla(l.pts, s / 2)).filter(p => p.length >= 2);
-    return { m100: linjer(100), m300: linjer(300), ofyllda: fel, iVatten };
+    // ytan inom 100 m som slutna ringar (0.17.6, HMK B.2.3): fältet med en ram av långa avstånd runt om, så att
+    // kurvorna sluts längs rutans kant
+    const W2 = W + 2, H2 = H + 2, z2 = new Float32Array(W2 * H2).fill(1e6);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) z2[(j + 1) * W2 + i + 1] = z[j * W + i];
+    const g2 = { W: W2, H: H2, s, x0: x0 - s, y1: y1 + s, z: z2 };
+    const yta100 = T().kurvorForNiva(g2, 100).map(l => T().forenkla(l.pts, s / 2)).filter(p => p.length >= 3);
+    return { m100: linjer(100), m300: linjer(300), yta100, ofyllda: fel, iVatten };
   }
   // ------------------------------------------------------------------
   // Koordinatkryss (0.16.7, DR)

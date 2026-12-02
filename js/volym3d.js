@@ -891,7 +891,8 @@
       const P = p.pts.map(([a, b]) => [p.x + a * c - b * s2, p.y + a * s2 + b * c]), n = P.length, slut = !!p.sluten && n >= 3;
       for (let i = slut ? 0 : 1; i < (slut ? n : n - 1); i++) {
         const g = vinkel(P[i], P[(i - 1 + n) % n], P[(i + 1) % n]);
-        if (g) ut.push({ p: P[i], vinkel: Math.min(g.vinkel, 360 - g.vinkel), bisektris: g.vinkel > 180 ? [-g.bisektris[0], -g.bisektris[1]] : g.bisektris, fran: g.vinkel > 180 ? g.franU : g.fran });
+        // en rak fortsättning (en ny punkt mitt på en sträcka, 0.17.6) har ingen vinkel att visa
+        if (g && Math.abs(Math.min(g.vinkel, 360 - g.vinkel) - 180) > 0.05) ut.push({ p: P[i], vinkel: Math.min(g.vinkel, 360 - g.vinkel), bisektris: g.vinkel > 180 ? [-g.bisektris[0], -g.bisektris[1]] : g.bisektris, fran: g.vinkel > 180 ? g.franU : g.fran });
       }
       return ut;
     }

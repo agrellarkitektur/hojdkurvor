@@ -118,6 +118,13 @@ node test/laser.test.js
 node test/resultat.test.js
 ```
 
+```
+node test/hmk.test.js
+```
+
+`hmk.test.js` (0.17.6) prövar redovisningen enligt HMK: höjdkurvornas bredder, siffrorna mot högre höjd, valen,
+kartdeklarationen och vägnamnen.
+
 `resultat.test.js` (0.13.6) prövar omvandlingen av det sparade resultatet (`js/resultat.js`) till
 något IndexedDB kan spara och tillbaka: typade arrayer, delade objekt, husens tak (inte
 uppräkningsbart), Map, Set och fel följer med, funktioner tas bort och canvas blir Blob och
@@ -240,6 +247,10 @@ python3 test/skissa_0175_test.py test/ut ritning
 python3 test/skissa_01751_test.py test/ut ritning
 ```
 
+```
+python3 test/rattelser_0176_test.py test/ut ritning
+```
+
 `export_0173_test.py` (0.17.3) prövar träd och sektioner i exporterna: trädsymbolen och blocken med attribut i
 DXF:en, träden som IFC och CSV:n med art, en sektion ritad på kartan med siktdjupet draget och inskrivet (och sparat
 i projektet), snittet genom huset och en skissad kropp, solitärträdet bakom snittet, PDF:en och DXF-lagren, och fler
@@ -258,6 +269,12 @@ mot linje (A), en mur som sluts med ett klick på startpunkten och med smartmeny
 (rektangulär, en rad 3 × 2, en dold och visad igen, inte i BYA), och i planvyn pelarna fyllda utan text, raden i
 smartmenyn, en sluten mur, vinklarna och en punkt i muren som dras; sist laserdatan som snäppkälla (Ersätt testhuset)
 och gavelspetsarna i en gårds hörn.
+
+`rattelser_0176_test.py` (0.17.6) prövar svaren på testet av 0.17.5.1: *Kopiera härifrån*, en längd i riktningen mot en
+mittpunkt och Shift som låser riktningen, pelarens kontrollpunkter, muren (sluten, öppnad på den klickade sträckan, en
+ny punkt, en båge och fortsatt från en ände), *Vrid nocken 90°*, att dubbelklick inte flyttar vyn, och i planvyn Ortho
+av som förval, pelarens meny och kontrollpunkter med *Kopiera härifrån*, murens meny utan entré, den hopfällda listan
+och Ersätt av testhuset som ett block.
 
 `rattelser_test.py` (0.16.3) prövar rättelserna efter granskningen 26 november: panelen är inert
 och ramen saknar handtag under Skapa, och ett ändrat hörn låser inte upp Skapa (C1, C2); Tab når inte

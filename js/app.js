@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   /** Versionen den här filen hör till. Ska vara samma som i version.js (test/version.test.js kontrollerar). */
-  const FILVERSION = '0.17.5.1';
+  const FILVERSION = '0.17.6';
   const VERSION = window.HOJDKURVOR ? window.HOJDKURVOR.version : FILVERSION;
   /**
    * Säger till när webbläsaren eller webbhotellet har gamla filer kvar, så att sidan blandar versioner.
@@ -1030,6 +1030,8 @@
     s.projekt = nytt;
     return nytt !== s.projektSkapat;
   }
+  // anteckningen (0.17.6) sparas i projektet men står inte på ritningarna
+  $('anteckning').addEventListener('input', () => { if (state.proj) state.proj.d.projekt.anteckning = $('anteckning').value; planeraSpara(); });
   $('projekt').addEventListener('input', () => {
     if (!namnAndrat) $('namn').value = slug($('projekt').value) || 'terrang';
     fastStatus(namnBytt() ? NAMN_NOT : null);
@@ -1733,6 +1735,19 @@
   };
   document.querySelectorAll('input[name=skuggdatum]').forEach(c => c.addEventListener('change', sparaExtra));
   ['skuggtider', 'ogonhojd', 'sol-hojder', 'fasadsol-period', 'fasadsol-tid', 'tradsymbol'].forEach(id => $(id).addEventListener('change', sparaExtra));
+  // HMK-valen (0.17.6, FS): transparens, strandskyddet i svartvitt och trädens färg, för alla ritningar
+  const HMK_VAL = 'terrang-hmk';
+  const hmkSparat = lager.las('localStorage', HMK_VAL) || {};
+  $('hmk-transparens').checked = !!hmkSparat.transparens; $('hmk-svartvitt').checked = !!hmkSparat.svartvitt;
+  if (Hmk.rgb(hmkSparat.tradfarg)) $('tradfarg').value = Hmk.hex(Hmk.rgb(hmkSparat.tradfarg));
+  const satHmk = () => {
+    const v = Hmk.satVal({ transparens: $('hmk-transparens').checked, svartvitt: $('hmk-svartvitt').checked, tradfarg: $('tradfarg').value });
+    lager.spara('localStorage', HMK_VAL, { transparens: v.transparens, svartvitt: v.svartvitt, tradfarg: Hmk.hex(v.tradfarg) });
+    const sf = $('sf-redovisning');
+    if (sf) sf.textContent = ['HMK', v.transparens ? 'genomskinligt' : '', v.svartvitt ? 'svartvitt strandskydd' : ''].filter(Boolean).join(', ');
+  };
+  satHmk();
+  ['hmk-transparens', 'hmk-svartvitt', 'tradfarg'].forEach(id => $(id).addEventListener('change', satHmk));
   /** Trädsymbolen i exporterna (0.17.3, DZ): 'art', 'lov', 'barr' eller 'ring'. */
   const tradsymbol = () => Tradsymbol.giltigt($('tradsymbol').value);
   /**
@@ -2015,6 +2030,7 @@
           if (tmSamlare) kor.laserTM = tmSamlare.klar();
           if (sekSamlare) kor.laserSek = sekSamlare.klar();
           kor.laserDatum = [...new Set(valda.valda.map(v => String(v.datum).slice(0, 10)))].join(', ');
+          kor.senaste.laserDatum = kor.laserDatum;
           const omr = [...new Set(valda.valda.map(v => v.omrade))].join(', ');
           if (valda.tackning < 0.999) varningar.push(`Laserdata: bara ${fmt(valda.tackning * 100)} % av området täcks av samma skanning.`);
           extraInfo.push('', 'LASERDATA',
@@ -2085,7 +2101,7 @@
         filer[`byggnader/${namn}_byggnader_sweref.dxf`] = Byggnad.dxf(bygg, r, 0, 0, 0);
         filer[`byggnader/${namn}_byggnader.csv`] = Byggnad.csv(bygg, X0, Y0, Z0);
         // 3D-modell i IFC för byggnader med höjd (0.8.0)
-        const ifcOpt = { projekt: $('projekt').value.trim() || namn, projektId: state.projektId || namn, systemNamn: T.zon(epsg).namn,
+        const ifcOpt = { projekt: $('projekt').value.trim() || namn, projektId: state.projektId || namn, systemNamn: T.zon(epsg).namn, epsg,
           kalla: `Höjdkurvor ${window.HOJDKURVOR ? window.HOJDKURVOR.version : ''}`.trim() };
         const ifcLokal = Ifc.byggnader(bygg, Object.assign({ dx: X0, dy: Y0, dz: Z0, lokal: true, filnamn: `${namn}_byggnader_lokal.ifc` }, ifcOpt));
         if (ifcLokal.antal) {
@@ -2176,7 +2192,7 @@
           // ett IFC-objekt per träd med ursprunget i stammen vid marken (0.17.3, ED steg 1)
           let tradIfc = 0;
           if (trad.length) {
-            const ifcOpt = { projekt: projekt || namn, projektId: state.projektId || namn, systemNamn: T.zon(epsg).namn,
+            const ifcOpt = { projekt: projekt || namn, projektId: state.projektId || namn, systemNamn: T.zon(epsg).namn, epsg,
               kalla: `Höjdkurvor ${window.HOJDKURVOR ? window.HOJDKURVOR.version : ''}`.trim(), laserDatum: kor.laserDatum };
             const il = Ifc.trad(trad, Object.assign({ dx: X0, dy: Y0, dz: Z0, lokal: true, filnamn: `${namn}_trad_lokal.ifc` }, ifcOpt));
             filer[`trad/${namn}_trad_lokal.ifc`] = il.text;
@@ -2414,7 +2430,7 @@
   }
   /** Det som är gemensamt för IFC-filerna. */
   function ifcInst(kor) {
-    return { projekt: $('projekt').value.trim() || kor.namn, projektId: state.projektId || kor.namn, systemNamn: T.zon(kor.epsg).namn,
+    return { projekt: $('projekt').value.trim() || kor.namn, projektId: state.projektId || kor.namn, systemNamn: T.zon(kor.epsg).namn, epsg: kor.epsg,
       kalla: `Höjdkurvor ${window.HOJDKURVOR ? window.HOJDKURVOR.version : ''}`.trim(), laserDatum: kor.laserDatum };
   }
   /**
@@ -2598,6 +2614,12 @@
           bekrafta: async storlek => window.confirm(`Fastighetsindelningen för kommunen är ${fmt(storlek / 1e6)} MB. Den hämtas en gång och sparas sedan i webbläsaren. Vill du hämta den?`),
         });
         senaste.fastigheter = fi;
+        // kartdeklarationen (0.17.6): när Lantmäteriets fil ändrades, annars när den hämtades
+        try {
+          const sp = (await Kommunfil.listaSparade()).filter(x => x.produkt === 'fastighet' && kommuner.map(String).includes(String(x.kod)));
+          const t = sp.map(x => x.andrad ? Date.parse(x.andrad) : x.sparad).filter(Number.isFinite);
+          senaste.fastighetDatum = t.length ? Hmk.datum(Math.min(...t)) : '';
+        } catch (e) { senaste.fastighetDatum = ''; }
         filer[`fastigheter/${namn}_fastigheter_lokal.dxf`] = Fastighet.dxf(fi, r, X0, Y0);
         filer[`fastigheter/${namn}_fastigheter_sweref.dxf`] = Fastighet.dxf(fi, r, 0, 0);
         const pl = Fastighet.perLager(fi);
@@ -3142,7 +3164,9 @@
           fasadsol: kap.sol ? kor.fasadsolBlad || null : null,
           solSammanfattning: senaste.horisont ? [['Horisont', state.horPunkt ? 'från vald punkt, se blad 2' : 'från utsnittets mitt, se blad 2']] : null,
           natur: senaste.natur, lamningar: senaste.lamningar, oversvamning: senaste.oversvamning, oversvamningBilder: senaste.oversvamningBilder, strand: senaste.strand,
-          kallor,
+          // ortofotot under kartorna (0.17.6), när det är hämtat
+          ortofoto: senaste.ortofoto && senaste.ortofoto.bild ? senaste.ortofoto : null,
+          kallor: kallor.concat(Hmk.deklaration({ laserDatum: senaste.laserDatum, fastighetDatum: senaste.fastighetDatum, fastigheter: !!senaste.fastigheter, byggnader: !!(senaste.byggnader && senaste.byggnader.length) }).join(' ')),
         });
         sammanExtra.push(['Platsanalys', 'blad i PDF']);
       } catch (e) { console.error(e); varningar.push('Platsanalysbladet: ' + e.message); }
@@ -3681,8 +3705,10 @@
           hojdpunkter: syns('hojdpunkter') ? s.hojdpunkter : null, volymer: synlig('volymer') && s.volymer && s.volymer.length ? s.volymer : null,
           sektioner: s.sektioner && synlig('sektioner') ? s.sektioner : null,
           nollpunkt: $('pr-noll').checked ? np : null, ram: true, rutnat: $('pr-rutnat').checked,
+          hojdVid: markhojdVid,
         },
         titel: { projekt: s.projekt || s.namn, kommun: s.kommun, system: `Koordinatsystem ${T.zon(s.epsg).namn}`, datum: idag(),
+          laserDatum: s.laserDatum || '', fastighetDatum: s.fastighetDatum || '',
           ekvidistans: `${String(s.intervall).replace('.', ',')} m`,
           kallor: ['© Lantmäteriet (CC BY 4.0)', bakgrund ? 'Bakgrund: Topografisk webbkarta' : '', syns('vagar') || syns('gangvagar') ? 'Vägar © OpenStreetMap-bidragsgivare (ODbL)' : '', 'Underlag för tidiga skeden.'].filter(Boolean).join('. ') },
       });
@@ -3817,7 +3843,21 @@
     });
     const ul = $('volymlista');
     ul.innerHTML = '';
+    // listan är extra information (0.17.6): hopfälld bakom en listikon, pelarna som en rad per pelargrupp
+    const sedda = new Set();
+    let rader = 0;
     state.volymer.forEach((v, i) => {
+      if (sedda.has(v.id)) return;
+      if (Kropp.pelare(v)) {
+        const k = Volym3D.komponent(state.volymer, v.id), g = state.volymer.filter(w => Kropp.pelare(w) && k.has(w.id));
+        g.forEach(w => sedda.add(w.id)); rader++;
+        const li = document.createElement('li');
+        li.innerHTML = `<div class="volym-huvud"><strong>${g.length > 1 ? `Pelargrupp (${g.length} pelare)` : esc(v.namn)}</strong><span>pelare</span></div><button type="button" class="lank-ta-bort">Ta bort</button>`;
+        li.querySelector('.lank-ta-bort').addEventListener('click', () => { const bort = new Set(g.map(w => w.id)); state.volymer = state.volymer.filter(w => !bort.has(w.id)); sparaVolymer(); nollstallResultat(); ritaVolymer(); });
+        ul.append(li);
+        return;
+      }
+      sedda.add(v.id); rader++;
       const li = document.createElement('li');
       li.innerHTML = `<div class="volym-huvud"><strong>${esc(v.namn)}</strong><span>${fmt(Platsanalys.area(v.fotavtryck))} m²</span></div>
         <div class="volym-falt">
@@ -3837,6 +3877,8 @@
       ul.append(li);
     });
     $('volym-hjalp').hidden = !state.volymer.length;
+    $('volymlista-ruta').hidden = !rader;
+    $('volymlista-antal').textContent = `Lista över kropparna (${rader})`;
     ritaLagerlista();
     sammanfatta();
   }
@@ -4045,6 +4087,11 @@
    * Situationsplanen som PDF eller DXF (0.16.0). Anropas direkt vid klicket i planvyn, så att PDF-fliken
    * hinner öppnas innan något väntas in.
    */
+  /** Kartdeklarationens uppgifter ur det senaste underlaget (0.17.6, HMK 3.4.3). */
+  function kartdeklaration() {
+    const s = state.senaste;
+    return { laserDatum: (s && s.laserDatum) || '', fastighetDatum: (s && s.fastighetDatum) || '' };
+  }
   async function skapaSituationsplan(typ, d, und) {
     const ram = d.ram, p = state.proj ? state.proj.d.projekt : {};
     const namn = (p.fastighet || $('projekt').value.trim() || 'situationsplan').replace(/[\\/:*?"<>|]+/g, '_');
@@ -4052,7 +4099,8 @@
     const u = und.underlag || {};
     const data = {
       volymer: d.volymer, granser: und.granser, ytor: und.ytor, visa: d.visa, ledare: d.ledare || [],
-      underlag: { kurvor: u.kurvor, trad: d.trad || u.trad, vagar: u.vagar, skydd: u.skydd, tradsymbol: tradsymbol() },
+      underlag: { kurvor: u.kurvor, trad: d.trad || u.trad, vagar: u.vagar, skydd: u.skydd, tradsymbol: tradsymbol(), hojd: markhojdVid },
+      deklaration: kartdeklaration(),
       kallor: [d.visa.vagar && u.vagar ? 'Vägar © OpenStreetMap-bidragsgivare (ODbL).' : '',
         d.visa.skydd && u.skydd ? `Skydd: ${(u.skydd.natur || []).some(o => o.kalla === 'osm') ? 'Naturvårdsverket och OpenStreetMap' : 'Naturvårdsverket'}, Riksantikvarieämbetet; strandskyddet är en indikation${u.skydd.strand && u.skydd.strand.kalla ? ` (vatten: ${u.skydd.strand.kalla})` : ''}.` : '',
         d.visa.kurvor && u.kurvor ? 'Höjdkurvor ur Lantmäteriets markhöjdmodell.' : ''].filter(Boolean).join(' ') || null,
@@ -4135,6 +4183,8 @@
       husAndrat: s && s.byggnaderAlla ? husIPlan : null,
       utsnitt: state.utsnitt, zonNamn: T.zon(state.epsg).namn, sannNord: -utsnittsMitt().konvergens,
       markhojd: markhojdVid, nyttId: () => Utbyte.nyttId(), andrad: skissFranPlan,
+      // Ersätt i planvyn ger samma förenklade kropp som i 3D-vyn (0.17.6, HX)
+      kroppAvHus: h => { const b = ((s && (s.byggnaderAlla || s.byggnader)) || []).find(x => x.id != null && String(x.id) === String(h.id)) || h; try { return kroppAvHus(b); } catch (err) { console.error(err); return null; } },
       ram: lager.las('localStorage', 'terrang-situationsplan') || null,
       ramAndrad: r => lager.spara('localStorage', 'terrang-situationsplan', r),
       // ramen flyttad av användaren (0.16.4, DF), i projektet i SWEREF 99 TM
@@ -4362,7 +4412,7 @@
       format: Projekt.FORMAT, version: Projekt.VERSION, app: VERSION, skapad: g.skapad, sparad: g.sparad || null,
       projekt: {
         id: g.projekt.id, namn: $('projekt').value.trim(), kommun: state.kommun ? state.kommun.namn : (g.projekt.kommun || ''),
-        fastighet: g.projekt.fastighet || '', uppdrag: g.projekt.uppdrag || '', anteckning: g.projekt.anteckning || '',
+        fastighet: g.projekt.fastighet || '', uppdrag: g.projekt.uppdrag || '', anteckning: $('anteckning').value,
         ritadAv: g.projekt.ritadAv || '', ritningsnummer: g.projekt.ritningsnummer || '',
         ramCentrum: g.projekt.ramCentrum || null,
       },
@@ -4490,6 +4540,7 @@
       tillampaVal(d.val);
       namnAndrat = false;
       $('projekt').value = d.projekt.namn || '';
+      $('anteckning').value = d.projekt.anteckning || '';
       $('namn').value = slug($('projekt').value) || 'terrang';
       const pl = d.plats;
       if (pl.zon && T.ZONER.some(z => z.epsg === pl.zon)) { state.epsg = pl.zon; zonVal.value = pl.zon; state.zonManuell = !!pl.zonManuell; }
@@ -5293,18 +5344,19 @@
    * nästan fyller sin omskrivna rektangel blir ett block (med taket som laserdatan säger), annars ett fritt
    * fotavtryck. Huset tonas bort (kroppen pekar på det med kalla), och kroppen är vald i Skissa.
    */
-  function ersattHus(id3) {
-    const b = id3 && hus3d.get(id3);
-    if (!b || !vy3d) return null;
+  /**
+   * En förenklad kropp av ett hus från Lantmäteriet (0.17.6, HX): block med gård, block med taket ur laserdatan när
+   * huset nästan fyller sin omskrivna rektangel, annars en polygon. Samma i 3D-vyn och planvyn. { v, gf, t } eller
+   * { fel } när huset har en innergård som inte går att beskriva.
+   */
+  function kroppAvHus(b) {
     const harGard = (b.hal || []).some(h => Array.isArray(h) && h.length >= 3);
     // ett hus med innergård blir ett block med gård när gården och huset är rektanglar (0.17.5.1, CQ)
     const gf = harGard ? Kropp.gardForm(b) : null;
-    if (harGard && !gf) {
-      $('tak-info').textContent = 'Huset har en innergård som inte går att beskriva som ett block med gård. Rita det som ett block med Innergård i Skissa i stället.';
-      return null;
-    }
+    if (harGard && !gf) return { fel: 'Huset har en innergård som inte går att beskriva som ett block med gård. Rita det som ett block med Innergård i Skissa i stället.' };
     const mark = b.mark != null && isFinite(b.mark) ? b.mark : markhojdVid(...Volym3D.tyngdpunkt(b.fotavtryck));
-    const t = Byggnad.takmodell(b, takval()[husNyckel(b)] || {});
+    let t = null;
+    try { t = Byggnad.takmodell(b, takval()[husNyckel(b)] || {}); } catch (err) { t = null; }
     const R = Byggnad.omskriven(b.fotavtryck);
     let v;
     if (gf) {
@@ -5329,11 +5381,20 @@
       Volym3D.uppdatera(v);
     } else {
       v = Kropp.franHus(b, { golv: mark });
-      if (!v) return null;
+      if (!v) return { fel: 'Huset gick inte att göra till en kropp.' };
       if (t) { v.takfot = Math.max(1, Math.round(((t.form === 'platt' ? t.nock : t.takfot) - mark) * 100) / 100); if (t.form !== 'platt') { v.takform = t.form === 'sadeltak' ? 'sadel' : t.form === 'pulpettak' ? 'pulpet' : 'valm'; v.taklutning = t.lutning; } }
       Volym3D.franVolym(v); v.primitiv.golvAuto = false; Volym3D.uppdatera(v);
     }
-    v.roll = 'omgivning'; v.status = 'befintlig'; v.kalla = b.id != null ? String(b.id) : null;
+    v.status = 'befintlig'; v.kalla = b.id != null ? String(b.id) : null;
+    return { v, gf, t };
+  }
+  function ersattHus(id3) {
+    const b = id3 && hus3d.get(id3);
+    if (!b || !vy3d) return null;
+    const r = kroppAvHus(b);
+    if (r.fel) { $('tak-info').textContent = r.fel; return null; }
+    const { v, gf, t } = r;
+    v.roll = 'omgivning';
     v.namn = Byggnad.beteckning(b) || 'Omgivning';
     stangTakpanel();
     if (!vy3d.modellera()) satSkissa3d(true);

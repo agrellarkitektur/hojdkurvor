@@ -80,7 +80,7 @@
           if (!c) return ok(ut);
           const v = c.value || {}, [produkt, kod] = String(c.key).split(':');
           ut.push({ nyckel: c.key, produkt, kod, storlek: v.data ? v.data.byteLength : 0,
-            sparad: v.sparad || null, anvand: v.anvand || v.sparad || null });
+            sparad: v.sparad || null, anvand: v.anvand || v.sparad || null, andrad: v.andrad || null });
           c.continue();
         };
         q.onerror = () => ok(ut);

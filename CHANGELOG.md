@@ -3,6 +3,66 @@
 Versionsnumret står i `js/version.js` och visas i felrapporten och i
 platsanalysbladet. En kortare version av listan finns under Ändringar på `om.html`.
 
+## 0.17.6 – 2026-12-02
+
+Redovisning enligt Lantmäteriets HMK – Kartografi 2025 (FS) och svaren på ägarens test av 0.17.5.1 (HV godkänd; HR, HS,
+HT, HU, HW, HX och åtta övriga synpunkter). Ägaren bad om att köra 0.17.6 med rättelserna och publicera.
+
+**Skissa i 3D och Rita i plan**
+
+- **Flytta och kopiera (HR)**: *Kopiera härifrån* bredvid *Flytta härifrån* i smartmenyn för ett hörn, i båda vyerna.
+  Skriv en längd och Enter medan du flyttar: kroppen flyttas så långt mot punkten du siktar på (till exempel 1 m mot en
+  mittpunkt). Shift låser riktningen där pekaren är, också när du drar en kropp i planvyn. Det ursprungliga läget
+  ritas streckat med taket, och punkterna att fästa mot följer kroppen när vyn flyttas.
+- **Pelaren (HS)**: en ruta runt pelaren med nio kontrollpunkter, hörnen, sidornas mitt (på omkretsen för en rund
+  pelare) och mitten. Ett klick på en punkt ger *Flytta härifrån* och *Kopiera härifrån* från den. Andra kroppar fäster
+  mot rutan och mitten, inte mot de många punkterna på en rund pelares omkrets. Ett klick på pelarens kant ger pelarens
+  meny, inte sidans (ingen entré eller yttermått).
+- **Muren (HT)**: *Öppna muren här* öppnar en sluten mur på sträckan du klickade på. *Ny punkt här* lägger en punkt mitt
+  på sträckan och *Båge* gör sträckan till en cirkelbåge med en radie att skriva in (*Åt andra hållet*, *Rak
+  sträcka*). Ett klick på en ände ger *Fortsätt rita muren*. Muren har ingen entré, inga numrerade hörn och inga
+  triangelkanter på ovan- och undersidan i 3D-vyn. Smartmenyn i planvyn har en egen del för muren.
+- **Den valda kroppens kontur (HT, HU)**: de synliga linjerna fulla och de dolda uttonade.
+- **Vrid mot linje i 3D-vyn (HU)**: fungerar också när man klickar på en yta i stället för att pricka kanten, och säger
+  till när klicket inte träffar någon linje.
+- **Nocken i 3D-vyn**: *Vrid nocken 90°* och *Vänd pulpettaket* i smartmenyn för kroppen, samma i planvyn.
+- **Ersätt i planvyn (HX)**: samma förenklade kropp som Ersätt i 3D-vyn (block med taket ur laserdatan när huset
+  nästan fyller sin omskrivna rektangel, block med gård, annars en polygon). Menyn har *Ersätt i omgivningen* och
+  *Ersätt som befintlig i projektet* i stället för *Ersätt* och *Ta in som befintlig*.
+- **Ortho** är av som förval i Rita i plan. När det slås på väljer man linjen som det ska följa (F8 slår av och på).
+- **Listan över kropparna** är hopfälld bakom en listikon, i planvyn och under 04, och pelarna står som en rad per
+  pelargrupp.
+- **Dubbelklick** i 3D-vyn återställer inte längre vyn (*Återställ vy* gör det).
+- Vinkeln visas inte i en punkt där muren fortsätter rakt.
+
+**Redovisning enligt HMK – Kartografi 2025 (FS)**, på situationsplanen, Skriv ut i skala och platsanalysens kartor:
+
+- Höjdkurvorna i HMK:s brunt (170, 90, 0), 0,18 mm och 0,35 mm var femte meter; siffrorna (190, 110, 35) med
+  överdelen mot högre höjd.
+- Måttlinjer 0,18 mm och fastighetsgräns 0,25 mm. Lantmäteriets byggnader med grå kontur (takkant).
+- Strandskyddet med gränsen 0,5 mm ljusblå och ytan inom 100 m ljus, strandlinjen 0,25 mm och sjöarna ljusblå. Som val
+  i svartvitt (grå streckade linjer).
+- Vägytor täckande grå med svarta kanter 0,18 mm; gång- och cykelbanor ljusare.
+- Inga genomskinliga ytor som förval; genomskinligt som förut är ett val (*Genomskinliga ytor*).
+- Träden i HMK-grönt 0,18 mm; färgen går att ändra under Träd.
+- Teckenförklaringen har koordinatkrysset, strandlinjen, gång- och cykelbanor och *Befintlig byggnad, takkant
+  (Lantmäteriet)*.
+- Kartdeklaration i upplysningen: laserdatans skanningsdatum, fastighetsindelningens datum, att gränserna i
+  registerkartan kan avvika flera meter, att Lantmäteriets byggnader är inmätta vid takkanten, och *Redovisning i
+  huvudsak enligt HMK – Kartografi 2025*.
+- Valen står under den nya gruppen REDOVISNING under 02 Underlag (`js/hmk.js`, sparas i `terrang-hmk`).
+- **Vägnamnen** står längs vägarna på situationsplanen (PDF och lagret `SITPLAN_VAGNAMN` i DXF:en).
+
+**Små tillägg**
+
+- Fältet *Anteckning* under *Projekt eller fastighet*: sparas i projektet men står inte på ritningarna.
+- Ortofotot ligger under platsanalysbladets kartor när det är hämtat.
+- IFC-filerna har `IfcMapConversion` och `IfcProjectedCRS` (EPSG-koden, RH 2000): också den lokala filen bär sin
+  placering i SWEREF 99 med nollpunkten, Z0 och vridningen.
+- *Projekt eller fastighet* har inget exempel (*Staren 2*) i fältet längre, inte heller på Beställ-sidan.
+- Sol på fasaderna (HW): kanter i inre hörn prövas också en bit närmare betraktaren, så att korta streck i konturerna
+  inte faller bort.
+
 ## 0.17.5.1 – 2026-12-02
 
 Det som inte hanns med i 0.17.5 av Skissa i 3D, och svaren på ägarens test av 0.17.5 samma natt (HP och HQ godkända;

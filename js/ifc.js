@@ -101,8 +101,18 @@
     const norr = e('IFCDIRECTION((0.,1.))');
     const ctx = e(`IFCGEOMETRICREPRESENTATIONCONTEXT($,'Model',3,1.E-05,${wcs},${norr})`);
     const body = e(`IFCGEOMETRICREPRESENTATIONSUBCONTEXT('Body','Model',*,*,*,*,${ctx},$,.MODEL_VIEW.,$)`);
+    const meter = e('IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.)');
+    // IfcMapConversion (0.17.6): filen bär sin placering i SWEREF 99 och RH 2000, också den lokala (nollpunkten
+    // som östvärde, nordvärde och höjd, och vridningen som riktningen för filens x-axel)
+    if (opt.epsg) {
+      const axel = x => { const t = (Math.abs(x) < 1e-12 ? 0 : x).toFixed(9).replace(/0+$/, ''); return /\.$/.test(t) ? t : t.includes('.') ? t : t + '.'; };
+      const crs = e(`IFCPROJECTEDCRS(${text('EPSG:' + opt.epsg)},${text(opt.systemNamn || 'SWEREF 99')},'SWEREF99',${text('RH2000 (EPSG:5613)')},$,$,${meter})`);
+      const lok = !!opt.lokal && (opt.dx || opt.dy);
+      const tr = TR(), v = lok && tr && tr.lokal ? (tr.lokal.vrid || 0) * Math.PI / 180 : 0;
+      e(`IFCMAPCONVERSION(${ctx},${crs},${tal(lok ? opt.dx : 0)},${tal(lok ? opt.dy : 0)},${tal(opt.lokal ? dz : 0)},${axel(Math.cos(v))},${axel(Math.sin(v))},1.)`);
+    }
     const enheter = e(`IFCUNITASSIGNMENT(${lista3([
-      e('IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.)'), e('IFCSIUNIT(*,.AREAUNIT.,$,.SQUARE_METRE.)'),
+      meter, e('IFCSIUNIT(*,.AREAUNIT.,$,.SQUARE_METRE.)'),
       e('IFCSIUNIT(*,.VOLUMEUNIT.,$,.CUBIC_METRE.)'), e('IFCSIUNIT(*,.PLANEANGLEUNIT.,$,.RADIAN.)'),
     ])})`);
     const projekt = e(`IFCPROJECT('${guid(nyckel + ':projekt')}',$,${text(opt.projekt || 'Plats')},${text(beskrivning)},$,$,$,(${ctx}),${enheter})`);

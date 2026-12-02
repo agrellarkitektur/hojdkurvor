@@ -586,7 +586,10 @@
     const linje = (lager, pts, b, o = {}) => R.linjer.push(Object.assign({ lager, pts, b }, o));
     const text = (lager, p, s, h, o = {}) => R.texter.push(Object.assign({ lager, p, text: String(s), h, vinkel: 0, ha: 'center', va: 'middle' }, o));
     // underlaget (0.16.1): höjdkurvor, vägar, skydd och träd under byggnaderna
-    underlag(R, data.underlag || {}, visa, mm, linje, text);
+    // rutan på papperet, för vägnamnen (0.17.6)
+    let ruta = data.underlag && data.underlag.ruta;
+    if (!ruta && data.format) try { ruta = ram({ format: data.format, liggande: data.liggande !== false, skala, centrum: data.centrum || mitt(data.volymer) }).zon; } catch (e) { ruta = null; }
+    underlag(R, Object.assign({}, data.underlag || {}, { ruta }), visa, mm, linje, text);
     // befintliga hus från Lantmäteriet
     for (const h of (data.hus || []).concat(omg)) if (h.fotavtryck && h.fotavtryck.length >= 3) R.ytor.push({ lager: 'LMHUS', ringar: [h.fotavtryck], fyll: 'lmhus', kant: 0.18 });
     // måtten räknas före etiketterna, så att texterna utanför byggnaderna kan hålla sig borta från dem (0.16.6)
@@ -653,33 +656,33 @@
     }
     for (const v of pelare) if (Kr.status(v) !== 'rivs') R.ytor.push({ lager: 'PELARE', ringar: [Kr.moturs(v.fotavtryck)], fyll: 'pelare', kant: 0.18 });
     // fastighetsgränser och beteckningar ovanpå byggnaderna, så att ingen byggnad skymmer en gräns (0.16.1)
-    for (const gr of data.granser || []) { const pts = gr.pts || gr; if (pts.length >= 2) linje('GRANS', pts, 0.35, { streck: 'grans' }); }
+    for (const gr of data.granser || []) { const pts = gr.pts || gr; if (pts.length >= 2) linje('GRANS', pts, HMK().BREDD.grans, { streck: 'grans' }); }
     for (const y of data.ytor || []) if (y.ankare && y.etikett) text('FASTIGHET', y.ankare, y.etikett, 3.2, { halo: true });
     // måtten
     for (const m of alla) {
       if (m.typ === 'radie') {
         // radien: från mitten ut till kanten, snedstreck vid kanten och texten utanför (0.17.1)
         const g = radieGeo(m, mm);
-        linje('MATT', [m.fran, g.ut], 0.13);
+        linje('MATT', [m.fran, g.ut], HMK().BREDD.matt);
         linje('MATT', [sub(m.till, g.tk), add(m.till, g.tk)], 0.25);
-        linje('MATT', [sub(m.fran, mul(g.d, 0.6 * mm)), add(m.fran, mul(g.d, 0.6 * mm))], 0.13); linje('MATT', [sub(m.fran, mul(g.n, 0.6 * mm)), add(m.fran, mul(g.n, 0.6 * mm))], 0.13);
+        linje('MATT', [sub(m.fran, mul(g.d, 0.6 * mm)), add(m.fran, mul(g.d, 0.6 * mm))], HMK().BREDD.matt); linje('MATT', [sub(m.fran, mul(g.n, 0.6 * mm)), add(m.fran, mul(g.n, 0.6 * mm))], HMK().BREDD.matt);
         text('MATTEXT', g.textP, m.text, 2.2, { vinkel: g.vinkel, halo: true });
         continue;
       }
       if (m.typ === 'grans') {
         const d = norm(sub(m.till, m.fran)), n = perp(d), tk = mul(norm(add(d, n)), 0.9 * mm);
-        linje('MATT', [m.fran, m.till], 0.13);
+        linje('MATT', [m.fran, m.till], HMK().BREDD.matt);
         linje('MATT', [sub(m.fran, tk), add(m.fran, tk)], 0.25);
         // vinkelrätsymbol där måttet möter gränsen (0.16.4, DG), på motsatt sida om texten
         const q = Math.min(1.6 * mm, m.d / 3), b = mul(n, -q), a = mul(d, -q);
-        linje('MATT', [add(m.till, a), add(add(m.till, a), b), add(m.till, b)], 0.13);
+        linje('MATT', [add(m.till, a), add(add(m.till, a), b), add(m.till, b)], HMK().BREDD.matt);
         text('MATTEXT', add(mul(add(m.fran, m.till), 0.5), mul(n, 1.4 * mm)), m.text, 2.2, { vinkel: lasbar(Math.atan2(d[1], d[0])), halo: true });
       } else {
         const off = mattAvst(m, mm), u = norm(sub(m.till, m.fran)), n = m.n;
         const a2 = add(m.fran, mul(n, off)), b2 = add(m.till, mul(n, off)), tk = mul(norm(add(u, n)), 0.9 * mm);
-        linje('MATT', [add(m.fran, mul(n, 0.8 * mm)), add(m.fran, mul(n, off + 1.2 * mm))], 0.13);
-        linje('MATT', [add(m.till, mul(n, 0.8 * mm)), add(m.till, mul(n, off + 1.2 * mm))], 0.13);
-        linje('MATT', [a2, b2], 0.13);
+        linje('MATT', [add(m.fran, mul(n, 0.8 * mm)), add(m.fran, mul(n, off + 1.2 * mm))], HMK().BREDD.matt);
+        linje('MATT', [add(m.till, mul(n, 0.8 * mm)), add(m.till, mul(n, off + 1.2 * mm))], HMK().BREDD.matt);
+        linje('MATT', [a2, b2], HMK().BREDD.matt);
         linje('MATT', [sub(a2, tk), add(a2, tk)], 0.25); linje('MATT', [sub(b2, tk), add(b2, tk)], 0.25);
         text('MATTEXT', add(mul(add(a2, b2), 0.5), mul(n, 1.4 * mm)), m.text, 2.2, { vinkel: lasbar(Math.atan2(u[1], u[0])) });
       }
@@ -797,8 +800,10 @@
    */
   function numreradeHorn(enh, volymer) {
     // omgivningen (Ersätt) är inga byggnader i projektet och får inga nummer (0.17.2)
-    if (enh.length && enh[0].fotavtryck) { volymer = volymer || enh; enh = enheter(enh.filter(v => !K().omgivning(v) && !K().pelare(v))); }
-    else enh = enh.filter(e => !e.volymer.every(v => K().omgivning(v) || K().pelare(v)));
+    // murar har inga numrerade hörn (0.17.6): inner- och ytterhörnet hamnade nästan ovanpå varandra
+    const ingaNr = v => K().omgivning(v) || K().pelare(v) || !!(v.primitiv && v.primitiv.typ === 'mur');
+    if (enh.length && enh[0].fotavtryck) { volymer = volymer || enh; enh = enheter(enh.filter(v => !ingaNr(v))); }
+    else enh = enh.filter(e => !e.volymer.every(v => ingaNr(v)));
     volymer = volymer || enh.flatMap(e => e.volymer);
     const ut = [], per = new Map(volymer.map(v => [v.id, v]));
     // grupperade per byggnad med en beskrivning (0.16.4, DJ): nya, tillbyggnader och sist befintliga
@@ -858,11 +863,11 @@
   /** Underlaget på ritningen (0.16.1): det som är ikryssat och finns. */
   function underlag(R, u, visa, mm, linje, text) {
     if (visa.kurvor && u.kurvor && u.kurvor.length) {
-      const B = { HOJDKURVA_10M: 0.3, HOJDKURVA_5M: 0.22, HOJDKURVA_1M: 0.13, HOJDKURVA_0_5M: 0.09, HOJDKURVA_0_25M: 0.07 };
+      // HMK (0.17.6, B.1.1): 0,18 mm och 0,35 mm var femte meter, siffrorna med överdelen mot högre höjd
       const harHel = u.kurvor.some(k => k.lager === 'HOJDKURVA_1M' || k.lager === 'HOJDKURVA_5M' || k.lager === 'HOJDKURVA_10M');
       for (const k of u.kurvor) {
         if (!k.pts || k.pts.length < 2) continue;
-        linje('KURVA', k.pts, B[k.lager] || 0.1, { sluten: !!k.sluten, farg: 'kurva' });
+        linje('KURVA', k.pts, HMK().kurvBredd(k.lager, k.h), { sluten: !!k.sluten, farg: 'kurva' });
         // en siffra per hel meter-kurva, där kurvan är tillräckligt lång
         if (k.h == null || (harHel && k.lager !== 'HOJDKURVA_1M' && k.lager !== 'HOJDKURVA_5M' && k.lager !== 'HOJDKURVA_10M')) continue;
         let tot = 0;
@@ -873,7 +878,7 @@
           const a = k.pts[i - 1], b = k.pts[i], l = len(sub(b, a));
           if (acc + l >= tot / 2) {
             const p = add(a, mul(sub(b, a), l ? (tot / 2 - acc) / l : 0));
-            text('KURVTEXT', p, fmt(k.h, k.h % 1 ? 1 : 0), 1.8, { vinkel: lasbar(Math.atan2(b[1] - a[1], b[0] - a[0])), ruta: true, farg: 'kurva' });
+            text('KURVTEXT', p, fmt(k.h, k.h % 1 ? 1 : 0), 1.8, { vinkel: HMK().kurvVinkel(a, b, u.hojd), ruta: true, farg: 'kurvsiffra' });
             break;
           }
           acc += l;
@@ -882,17 +887,29 @@
     }
     if (visa.vagar && u.vagar) {
       const ytor = u.vagar.ytor ? (u.vagar.ytor.bil || []).concat(u.vagar.ytor.gang || []) : [];
-      if (ytor.length) for (const p of ytor) R.ytor.push({ lager: 'VAG', ringar: p.ringar, fyll: 'vag', kant: 0.18 });
-      else for (const l of u.vagar.linjer || []) if (l.pts && l.pts.length >= 2) linje('VAG', l.pts, l.slag === 'gang' ? 0.13 : 0.25, { streck: l.slag === 'gang' ? 'gang' : null, farg: 'vag' });
+      // HMK (0.17.6, B.1.6): vägbana och gång- och cykelbana i grått med svarta kanter 0,18 mm
+      if (ytor.length) {
+        for (const p of u.vagar.ytor.bil || []) R.ytor.push({ lager: 'VAG', ringar: p.ringar, fyll: 'vag', kant: HMK().BREDD.vagkant });
+        for (const p of u.vagar.ytor.gang || []) R.ytor.push({ lager: 'VAG', ringar: p.ringar, fyll: 'vaggang', kant: HMK().BREDD.vagkant });
+      } else for (const l of u.vagar.linjer || []) if (l.pts && l.pts.length >= 2) linje('VAG', l.pts, l.slag === 'gang' ? 0.18 : 0.25, { streck: l.slag === 'gang' ? 'gang' : null, farg: 'vag' });
+      // vägnamnen (0.17.6), läsbara längs vägen
+      if (visa.vagnamn !== false && u.ruta) for (const t of HMK().vagnamn(u.vagar.linjer || [], u.ruta, { minAvst: 150 * mm, minLangd: 25 * mm })) text('VAGNAMN', t.p, t.text, 2.0, { vinkel: t.vinkel, ruta: true, farg: 'vagnamn' });
     }
     if (visa.skydd && u.skydd) {
       const s = u.skydd;
+      // HMK (0.17.6, B.2.3 och B.1.2): gränsen 0,5 mm ljusblå, ytan inom 100 m ljus, strandlinjen 0,25 mm och vattnet
+      // ljusblått; i svartvitt grå streckade linjer utan ytor
+      const sv = HMK().val().svartvitt, B = HMK().BREDD;
       if (s.strand && s.strand.zoner) {
-        for (const p of s.strand.zoner.m100 || []) linje('STRAND', p, 0.3, { farg: 'strand' });
-        for (const p of s.strand.zoner.m300 || []) linje('STRAND', p, 0.25, { streck: 'strand', farg: 'strand' });
+        if (!sv && (s.strand.zoner.yta100 || []).length) R.ytor.push({ lager: 'STRAND', ringar: s.strand.zoner.yta100, fyll: 'strandyta', kant: 0 });
+        for (const p of s.strand.zoner.m100 || []) linje('STRAND', p, sv ? 0.35 : B.strandskydd, { farg: sv ? 'gra' : 'strandskydd', streck: sv ? 'strand' : null });
+        for (const p of s.strand.zoner.m300 || []) linje('STRAND', p, 0.25, { streck: 'strand', farg: sv ? 'gra' : 'strandskydd' });
       }
-      // strandlinjen som avstånden räknas från (0.16.6, BG)
-      if (s.strand && Array.isArray(s.strand.linjer)) for (const l of s.strand.linjer) if (l.pts && l.pts.length >= 2) linje('STRAND', l.pts, 0.35, { sluten: !!l.sluten, farg: 'strand' });
+      // strandlinjen som avstånden räknas från (0.16.6, BG); slutna vatten fylls
+      if (s.strand && Array.isArray(s.strand.linjer)) for (const l of s.strand.linjer) if (l.pts && l.pts.length >= 2) {
+        if (l.sluten && !sv && l.pts.length >= 3) R.ytor.push({ lager: 'STRAND', ringar: [l.pts], fyll: 'vatten', kant: 0 });
+        linje('STRAND', l.pts, B.strandlinje, { sluten: !!l.sluten, farg: sv ? 'blck' : 'strandlinje' });
+      }
       // gränsen streckad och avskuren rakt där området är klippt, ytan svagt fylld under allt annat (0.16.7)
       for (const o of Array.isArray(s.natur) ? s.natur : []) {
         if ((o.ringar || []).length) R.ytor.push({ lager: 'NATUR', ringar: o.ringar, fyll: 'natur', kant: 0 });
@@ -907,7 +924,7 @@
     const TS = g('Tradsymbol');
     if (visa.trad && u.trad) for (const t of u.trad) {
       if (t.dolt || !(t.krona > 0)) continue;
-      R.trad.push({ lager: 'TRAD', p: [t.x, t.y], s: t.krona / 2, sym: TS ? TS.symbolFor(t, u.tradsymbol) : 'ring', b: 0.18 });
+      R.trad.push({ lager: 'TRAD', p: [t.x, t.y], s: t.krona / 2, sym: TS ? TS.symbolFor(t, u.tradsymbol) : 'ring', b: HMK().BREDD.trad });
     }
   }
   function lasbar(a) {
@@ -919,6 +936,7 @@
   // ------------------------------------------------------------------
   // Papperet
   // ------------------------------------------------------------------
+  const HMK = () => g('Hmk') || require('./hmk.js');
   const FORMAT = { a4: [297, 210], a3: [420, 297] };
   const MARG = 10, VMARG = 20;   // vänster marginal för pärm
   const papper = (format, liggande) => { const [a, b] = FORMAT[format] || FORMAT.a3; return liggande ? [a, b] : [b, a]; };
@@ -941,18 +959,26 @@
   const FARG = { blck: [23, 25, 27], gra: [94, 98, 102], grans: [23, 25, 27], lmhus: [222, 220, 216], ny: [205, 205, 205], befintlig: [255, 255, 255], annot: [232, 85, 40],
     // underlaget (0.16.1)
     kurva: [160, 120, 80], vag: [120, 122, 125], vagyta: [236, 234, 229], strand: [40, 105, 170], natur: [40, 125, 70], naturyta: [232, 242, 233], lamning: [140, 60, 130], trad: [70, 125, 65] };
+  // HMK – Kartografi 2025 (0.17.6, FS): färgerna ur Hmk ersätter de egna
+  (function () {
+    const H = (typeof self !== 'undefined' && self.Hmk) || (typeof module === 'object' ? require('./hmk.js') : null);
+    if (!H) return;
+    Object.assign(FARG, { kurva: H.FARG.kurva, kurvsiffra: H.FARG.kurvsiffra, vag: [0, 0, 0], vagyta: H.FARG.vagbana, vaggang: H.FARG.gangbana, strand: H.FARG.strandlinje,
+      strandskydd: H.FARG.strandskydd, strandyta: H.FARG.strandyta, strandlinje: H.FARG.strandlinje, vatten: H.FARG.vatten, trad: H.FARG.trad, lmkant: H.FARG.takkant, vagnamn: [40, 40, 40], gra: H.FARG.gra });
+  }());
   const STRECK = { niva: [1.2, 0.8], grans: [4, 0.8, 0.6, 0.8], rivs: [1.6, 1], gang: [1, 0.8], strand: [3, 1.5], natur: [3, 1, 0.6, 1] };
   const TECKEN = [
     ['ny', 'Ny byggnad'], ['tillbyggnad', 'Tillbyggnad'], ['befintlig', 'Befintlig byggnad'], ['rivs', 'Byggnad som rivs'],
-    ['lmhus', 'Befintlig byggnad (Lantmäteriet)'], ['grans', 'Fastighetsgräns'], ['kryss', 'Huvudbyggnad'], ['nock', 'Komplementbyggnad'], ['skarmtak', 'Skärmtak'],
+    ['lmhus', 'Befintlig byggnad, takkant (Lantmäteriet)'], ['grans', 'Fastighetsgräns'], ['kryss', 'Huvudbyggnad'], ['nock', 'Komplementbyggnad'], ['skarmtak', 'Skärmtak'],
     ['pelare', 'Pelare'], ['entre', 'Entré'], ['matt', 'Mått i meter'],
-    ['kurva', 'Höjdkurva (RH 2000)'], ['vag', 'Väg (OpenStreetMap)'], ['trad', 'Träd (laserdata, ungefärliga)'], ['strand', 'Strandskydd 100 och 300 m (indikation)'],
+    ['kurva', 'Höjdkurva (RH 2000)'], ['vag', 'Väg (OpenStreetMap)'], ['vaggang', 'Gång- och cykelbana (OpenStreetMap)'], ['trad', 'Träd (laserdata, ungefärliga)'], ['strand', 'Strandskydd 100 och 300 m (indikation)'],
+    ['strandlinje', 'Strandlinje'], ['koordkryss', 'Koordinatkryss'],
     ['natur', 'Skyddad natur'], ['lamning', 'Lämning (Kulturmiljöregistret)'], ['ledare', 'Anteckning'],
   ];
   /** Upplysningen om träden (0.17.4): de är hittade automatiskt i laserdatan. */
   const TRAD_NOT = 'Träden är hittade automatiskt i laserdata och är högst ungefärliga: läge, höjd och krona kan vara fel, träd kan saknas och annat kan ha tagits för träd. Mät in träd som har betydelse.';
   /** Lagren som ligger under byggnaderna (0.16.1). */
-  const UNDER = new Set(['KURVA', 'KURVTEXT', 'VAG', 'STRAND', 'NATUR', 'TRAD', 'LAMNING']);
+  const UNDER = new Set(['KURVA', 'KURVTEXT', 'VAG', 'VAGNAMN', 'STRAND', 'NATUR', 'TRAD', 'LAMNING']);
 
   /**
    * Situationsplanen som PDF. opt: { format, liggande, skala, centrum, volymer, granser, hus, ytor, visa,
@@ -992,7 +1018,7 @@
       doc.text(String(s), x, y, Object.assign({ renderingMode: 'fill' }, arg));
     };
     const R = ritning(opt, { skala });
-    const fargAv = n => (n && FARG[n]) || FARG.blck;
+    const fargAv = n => (n === 'tradHmk' ? HMK().tradfarg() : n && FARG[n]) || FARG.blck;
     const ritaLinje = l => {
       doc.setDrawColor(...fargAv(l.farg)); doc.setLineWidth(l.b); doc.setLineDashPattern(l.streck ? STRECK[l.streck] : [], 0);
       L(l.pts, l.sluten); doc.stroke();
@@ -1014,8 +1040,11 @@
     for (const y of R.ytor) if (y.fyll === 'natur') {
       doc.setFillColor(...FARG.naturyta); y.ringar.forEach(r => L(r, true)); doc.fillEvenOdd();
     }
-    for (const y of R.ytor) if (y.fyll === 'vag') {
-      doc.setLineWidth(y.kant); doc.setDrawColor(...FARG.vag); doc.setFillColor(...FARG.vagyta); doc.setLineDashPattern([], 0);
+    for (const y of R.ytor) if (y.fyll === 'strandyta' || y.fyll === 'vatten') {
+      doc.setFillColor(...FARG[y.fyll]); y.ringar.forEach(r => L(r, true)); doc.fillEvenOdd();
+    }
+    for (const y of R.ytor) if (y.fyll === 'vag' || y.fyll === 'vaggang') {
+      doc.setLineWidth(y.kant); doc.setDrawColor(...FARG.vag); doc.setFillColor(...(y.fyll === 'vaggang' ? FARG.vaggang : FARG.vagyta)); doc.setLineDashPattern([], 0);
       y.ringar.forEach(r => L(r, true)); doc.fillStrokeEvenOdd();
     }
     for (const l of R.linjer) if (UNDER.has(l.lager)) ritaLinje(l);
@@ -1026,7 +1055,7 @@
     }
     const TS = g('Tradsymbol');
     if (TS) for (const t of R.trad) {
-      doc.setDrawColor(...FARG.trad); doc.setLineWidth(t.b);
+      doc.setDrawColor(...HMK().tradfarg()); doc.setLineWidth(t.b);
       for (const e of TS.plan(t.sym)) {
         if (e.typ === 'cirkel') { const [x, y] = P([t.p[0] + e.x * t.s, t.p[1] + e.y * t.s]); doc.circle(x, y, Math.max(0.15, e.r * t.s * k), 'S'); continue; }
         L(e.pts.map(q => [t.p[0] + q[0] * t.s, t.p[1] + q[1] * t.s]), !!e.sluten); doc.stroke();
@@ -1035,9 +1064,10 @@
     for (const t of R.texter) if (UNDER.has(t.lager)) ritaText(t);
     // ytorna: hus och byggnader
     for (const y of R.ytor) {
-      if (y.fyll === 'vag' || y.fyll === 'natur') continue;
+      if (['vag', 'vaggang', 'natur', 'strandyta', 'vatten'].includes(y.fyll)) continue;
       const fyll = y.fyll === 'lmhus' ? FARG.lmhus : y.fyll === 'pelare' ? FARG.blck : y.fyll === 'ny' || y.fyll === 'tillbyggnad' || y.fyll === 'befintlig' ? FARG.befintlig : null;
-      doc.setLineWidth(y.kant); doc.setDrawColor(...(y.fyll === 'lmhus' ? FARG.gra : FARG.blck));
+      // Lantmäteriets fotavtryck är takkantskarterade: grå kontur (HMK B.1.3, 0.17.6)
+      doc.setLineWidth(y.kant); doc.setDrawColor(...(y.fyll === 'lmhus' ? (FARG.lmkant || FARG.gra) : FARG.blck));
       doc.setLineDashPattern(y.streck ? STRECK[y.streck] : [], 0);
       y.ringar.forEach(r => L(r, true));
       if (fyll) { doc.setFillColor(...fyll); doc.fillStrokeEvenOdd(); } else doc.stroke();
@@ -1091,6 +1121,7 @@
       }
     }
 
+    R.kryssVisas = visaKryss && kr.xs.length > 0 && kr.ys.length > 0;
     rama(doc, skrift, font, opt, R, rm, skala, format);
     return doc.output('arraybuffer');
   }
@@ -1115,7 +1146,10 @@
       'Fastighetsgränser och byggnader ur Lantmäteriets fastighetsindelning och byggnadsskikt (© Lantmäteriet, CC BY 4.0).',
       'Gränserna är inte juridiskt säkerställda. Kontrollera med kommunen vilket kartunderlag som krävs.',
       `Hörnkoordinater i ${opt.zonNamn || 'arbetszonen'}, höjder i RH 2000. FG = färdigt golv. Mått i meter.${opt.sannNord != null ? ' Norrpilen visar sann nord.' : ''}`,
-    ].concat(R.trad && R.trad.length ? [TRAD_NOT] : [], opt.kallor ? [opt.kallor] : []);
+    ].concat(R.trad && R.trad.length ? [TRAD_NOT] : [], opt.kallor ? [opt.kallor] : [],
+      // kartdeklarationen (0.17.6, HMK 3.4.3): aktualitet, osäkerhet och hänvisningen till handboken
+      HMK().deklaration({ laserDatum: opt.deklaration && opt.deklaration.laserDatum, fastighetDatum: opt.deklaration && opt.deklaration.fastighetDatum,
+        fastigheter: R.linjer.some(l => l.lager === 'GRANS'), byggnader: R.ytor.some(y => y.fyll === 'lmhus') }));
     doc.setFont(font, 'normal'); doc.setFontSize(6.2);
     const uw = Math.max(60, f.w - bw - 12), rader = upp.flatMap(s => doc.splitTextToSize(s, uw - 4));
     const uh = 3.2 + rader.length * 2.8, ux = f.x, uy = f.y + f.h - uh;
@@ -1200,6 +1234,11 @@
       if (R.linjer.some(l => l.lager === lager)) finns.add(id);
     }
     if (R.ytor.some(y => y.fyll === 'vag')) finns.add('vag');
+    // HMK 3.4.1 a (0.17.6): allt som syns står i teckenförklaringen
+    if (R.linjer.some(l => l.lager === 'STRAND' && l.farg === 'strandlinje') || R.linjer.some(l => l.lager === 'STRAND' && l.farg === 'blck')) finns.add('strandlinje');
+    if (R.kryssVisas) finns.add('koordkryss');
+    ['strandyta', 'vatten'].forEach(x => finns.delete(x));
+    if (finns.has('vaggang') && !finns.has('vag')) finns.add('vag');
     if (R.trad.length) finns.add('trad');
     if (R.cirklar.some(c => c.lager === 'LAMNING')) finns.add('lamning');
     if (R.pilar.some(p => p.lager === 'ENTRE')) finns.add('entre');
@@ -1220,22 +1259,25 @@
       if (['ny', 'tillbyggnad', 'befintlig', 'rivs', 'lmhus'].includes(id)) {
         doc.setLineWidth(id === 'ny' || id === 'tillbyggnad' ? 0.5 : id === 'lmhus' ? 0.18 : 0.25);
         if (id === 'rivs') doc.setLineDashPattern(STRECK.rivs, 0);
-        if (id === 'lmhus') doc.setDrawColor(...FARG.gra);
+        if (id === 'lmhus') doc.setDrawColor(...(FARG.lmkant || FARG.gra));
         const fyll = id === 'lmhus' ? FARG.lmhus : id === 'rivs' ? null : FARG.befintlig;
         if (fyll) { doc.setFillColor(...fyll); doc.rect(x, y - 1.3, 8, 2.6, 'FD'); } else doc.rect(x, y - 1.3, 8, 2.6, 'S');
         if (id === 'rivs') { doc.setLineDashPattern([], 0); doc.setLineWidth(0.25); doc.line(x + 2.7, y - 1.3, x + 5.3, y + 1.3); doc.line(x + 2.7, y + 1.3, x + 5.3, y - 1.3); }
         if (id === 'tillbyggnad' || id === 'ny') { doc.setLineWidth(0.13); for (let s = -2; s < 8; s += 1.2) { const a = Math.max(0, -s), b = Math.min(2.6, 8 - s); if (b > a) doc.line(x + s + a, y + 1.3 - a, x + s + b, y + 1.3 - b); } }
         doc.setLineDashPattern([], 0);
       } else if (id === 'pelare') { doc.setFillColor(...FARG.blck); doc.setLineWidth(0.18); doc.rect(x + 2.9, y - 1.1, 2.2, 2.2, 'FD'); }
-      else if (id === 'grans') { doc.setLineWidth(0.35); doc.setLineDashPattern(STRECK.grans, 0); doc.line(x, y, x + 8, y); doc.setLineDashPattern([], 0); }
+      else if (id === 'grans') { doc.setLineWidth(HMK().BREDD.grans); doc.setLineDashPattern(STRECK.grans, 0); doc.line(x, y, x + 8, y); doc.setLineDashPattern([], 0); }
       else if (id === 'kryss') { doc.setLineWidth(0.5); doc.rect(x, y - 1.3, 8, 2.6, 'S'); doc.setLineWidth(0.18); doc.line(x + 0.8, y - 1.0, x + 7.2, y + 1.0); doc.line(x + 0.8, y + 1.0, x + 7.2, y - 1.0); }
       else if (id === 'nock') { doc.setLineWidth(0.5); doc.rect(x, y - 1.3, 8, 2.6, 'S'); doc.setLineWidth(0.18); doc.line(x + 1, y, x + 7, y); }
       else if (id === 'skarmtak') { doc.setLineWidth(0.5); doc.rect(x, y - 1.3, 8, 2.6, 'S'); doc.setLineWidth(0.18); doc.line(x + 0.8, y + 1.0, x + 7.2, y - 1.0); }
       else if (id === 'kurva') { doc.setDrawColor(...FARG.kurva); doc.setLineWidth(0.2); doc.lines([[2, -1], [2, 1], [2, -0.6], [2, 0.4]], x, y); }
       else if (id === 'vag') { doc.setDrawColor(...FARG.vag); doc.setFillColor(...FARG.vagyta); doc.setLineWidth(0.18); doc.rect(x, y - 1.1, 8, 2.2, 'FD'); }
+      else if (id === 'vaggang') { doc.setDrawColor(...FARG.vag); doc.setFillColor(...FARG.vaggang); doc.setLineWidth(0.18); doc.rect(x, y - 1.1, 8, 2.2, 'FD'); }
+      else if (id === 'strandlinje') { doc.setDrawColor(...(HMK().val().svartvitt ? FARG.blck : FARG.strandlinje)); doc.setLineWidth(HMK().BREDD.strandlinje); doc.line(x, y, x + 8, y); }
+      else if (id === 'koordkryss') { doc.setDrawColor(...FARG.blck); doc.setLineWidth(0.18); doc.line(x + 2, y, x + 6, y); doc.line(x + 4, y - 1.6, x + 4, y + 1.6); }
       else if (id === 'trad') {
         // de symboler som finns på ritningen, bredvid varandra (0.17.3)
-        doc.setDrawColor(...FARG.trad); doc.setLineWidth(0.18);
+        doc.setDrawColor(...HMK().tradfarg()); doc.setLineWidth(0.18);
         const TS = g('Tradsymbol'), syms = [...new Set(R.trad.map(t => t.sym))].slice(0, 3);
         syms.forEach((sym, i) => {
           const cx = x + 1.5 + i * 3.1;
@@ -1246,12 +1288,17 @@
           }
         });
       }
-      else if (id === 'strand') { doc.setDrawColor(...FARG.strand); doc.setLineWidth(0.3); doc.line(x, y - 0.6, x + 8, y - 0.6); doc.setLineDashPattern(STRECK.strand, 0); doc.line(x, y + 0.7, x + 8, y + 0.7); doc.setLineDashPattern([], 0); }
+      else if (id === 'strand') {
+        const sv = HMK().val().svartvitt;
+        if (!sv) { doc.setFillColor(...FARG.strandyta); doc.rect(x, y - 1.3, 8, 1.3, 'F'); }
+        doc.setDrawColor(...(sv ? FARG.gra : FARG.strandskydd)); doc.setLineWidth(sv ? 0.35 : HMK().BREDD.strandskydd); if (sv) doc.setLineDashPattern(STRECK.strand, 0); doc.line(x, y - 0.6, x + 8, y - 0.6);
+        doc.setLineWidth(0.25); doc.setLineDashPattern(STRECK.strand, 0); doc.line(x, y + 0.9, x + 8, y + 0.9); doc.setLineDashPattern([], 0);
+      }
       else if (id === 'natur') { doc.setFillColor(...FARG.naturyta); doc.rect(x, y - 1.3, 8, 2.6, 'F'); doc.setDrawColor(...FARG.natur); doc.setLineWidth(0.3); doc.setLineDashPattern(STRECK.natur, 0); doc.line(x, y - 1.3, x + 8, y - 1.3); doc.setLineDashPattern([], 0); }
       else if (id === 'lamning') { doc.setDrawColor(...FARG.lamning); doc.setLineWidth(0.25); doc.circle(x + 4, y, 0.8, 'S'); }
       else if (id === 'ledare') { doc.setLineWidth(0.18); doc.line(x, y + 1, x + 5, y - 0.6); doc.line(x + 5, y - 0.6, x + 8, y - 0.6); doc.setFillColor(23, 25, 27); doc.triangle(x, y + 1, x + 1.5, y + 0.1, x + 1.0, y + 0.95, 'F'); }
       else if (id === 'entre') { doc.setFillColor(23, 25, 27); doc.triangle(x + 4, y - 1.2, x + 2.4, y + 1.6, x + 5.6, y + 1.6, 'F'); }
-      else if (id === 'matt') { doc.setLineWidth(0.13); doc.line(x, y, x + 8, y); doc.setLineWidth(0.25); doc.line(x - 0.6, y + 0.6, x + 0.6, y - 0.6); doc.line(x + 7.4, y + 0.6, x + 8.6, y - 0.6); }
+      else if (id === 'matt') { doc.setLineWidth(HMK().BREDD.matt); doc.line(x, y, x + 8, y); doc.setLineWidth(0.25); doc.line(x - 0.6, y + 0.6, x + 0.6, y - 0.6); doc.line(x + 7.4, y + 0.6, x + 8.6, y - 0.6); }
       skrift(t, x + 11, y, 0, { pt: 6.5 });
       y += 4;
     }
@@ -1314,16 +1361,16 @@
       // 0.16.1
       SITPLAN_KOMPLEMENT: 7, SITPLAN_SKARMTAK: 7, SITPLAN_KOORDINATLISTA: 5, SITPLAN_LEDARE: 7, SITPLAN_HOJDKURVA: 34, SITPLAN_HOJDKURVA_TEXT: 34,
       SITPLAN_VAG: 8, SITPLAN_TRAD: 3, SITPLAN_STRANDSKYDD: 5, SITPLAN_SKYDDAD_NATUR: 3, SITPLAN_LAMNING: 6,
-      SITPLAN_NORRPIL: 7, SITPLAN_PELARE: 7,
+      SITPLAN_NORRPIL: 7, SITPLAN_PELARE: 7, SITPLAN_VAGNAMN: 8,
     };
     const NAMN = { PELARE: 'SITPLAN_PELARE', GRANS: 'SITPLAN_FASTIGHETSGRANS', FASTIGHET: 'SITPLAN_FASTIGHETSBETECKNING', LMHUS: 'SITPLAN_BYGGNAD_LM', NY: 'SITPLAN_NY', TILLBYGGNAD: 'SITPLAN_TILLBYGGNAD',
       SKRAFF: 'SITPLAN_SKRAFFERING', BEFINTLIG: 'SITPLAN_BEFINTLIG', RIVS: 'SITPLAN_RIVS', RIVSKRYSS: 'SITPLAN_RIVS', ETIKETTLEDARE: 'SITPLAN_TEXT', KRYSS: 'SITPLAN_HUVUDBYGGNAD', ENTRE: 'SITPLAN_ENTRE', ENTRETEXT: 'SITPLAN_ENTRE', MATT: 'SITPLAN_MATT',
       MATTEXT: 'SITPLAN_MATTEXT', ETIKETT: 'SITPLAN_TEXT', KOORD: 'SITPLAN_KOORDINATER',
       NIVAGRANS: 'SITPLAN_NIVAGRANS', NOCK: 'SITPLAN_KOMPLEMENT', SKARMTAK: 'SITPLAN_SKARMTAK', KOORDNR: 'SITPLAN_KOORDINATLISTA', LEDARE: 'SITPLAN_LEDARE', LEDARTEXT: 'SITPLAN_LEDARE',
-      KURVA: 'SITPLAN_HOJDKURVA', KURVTEXT: 'SITPLAN_HOJDKURVA_TEXT', VAG: 'SITPLAN_VAG', TRAD: 'SITPLAN_TRAD', STRAND: 'SITPLAN_STRANDSKYDD', NATUR: 'SITPLAN_SKYDDAD_NATUR', LAMNING: 'SITPLAN_LAMNING' };
+      KURVA: 'SITPLAN_HOJDKURVA', KURVTEXT: 'SITPLAN_HOJDKURVA_TEXT', VAG: 'SITPLAN_VAG', VAGNAMN: 'SITPLAN_VAGNAMN', TRAD: 'SITPLAN_TRAD', STRAND: 'SITPLAN_STRANDSKYDD', NATUR: 'SITPLAN_SKYDDAD_NATUR', LAMNING: 'SITPLAN_LAMNING' };
     const obj = [];
     // skyddad natur bara som gränslinjer i DXF:en, inte slutna längs klippningen (0.16.7)
-    R.ytor.forEach(y => { if (y.fyll !== 'natur') y.ringar.forEach(r => obj.push({ typ: 'pl', lager: NAMN[y.lager], pts: r, sluten: true })); });
+    R.ytor.forEach(y => { if (!['natur', 'strandyta', 'vatten'].includes(y.fyll)) y.ringar.forEach(r => obj.push({ typ: 'pl', lager: NAMN[y.lager], pts: r, sluten: true })); });
     R.linjer.forEach(l => obj.push({ typ: 'pl', lager: NAMN[l.lager], pts: l.pts, sluten: !!l.sluten }));
     R.pilar.forEach(a => obj.push({ typ: 'pl', lager: NAMN[a.lager], pts: a.pts, sluten: true }));
     R.cirklar.forEach(c => obj.push({ typ: 'cirkel', lager: NAMN[c.lager], x: c.p[0], y: c.p[1], r: c.r }));

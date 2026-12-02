@@ -227,6 +227,9 @@ details.grupp + details.grupp { border-top: 1px solid var(--rule); }
 .volymlista { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; }
 .volymlista li { padding: 12px 0; border-top: 1px solid var(--rule); display: flex; flex-direction: column; gap: 8px; }
 .volymlista li:last-child { border-bottom: 1px solid var(--rule); }
+.volymlista-ruta { margin-top: 14px; }
+.volymlista-ruta > summary { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font: 13px var(--ui); color: var(--panel-ink); }
+.volymlista-ruta > summary svg { color: var(--brand); }
 .volym-huvud { display: flex; justify-content: space-between; font-size: 14px; }
 .volym-huvud span { font-family: var(--mono); font-size: 12px; color: var(--muted); }
 .volym-falt { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
@@ -827,6 +830,8 @@ body.vy3d-oppen { overflow: hidden; }
 .pv-gmattext { fill: var(--fastighet); font-weight: 600; cursor: pointer; }
 .pv-mattext:hover, .pv-gmattext:hover { fill: var(--pv-hjalp); }
 .pv-grepp { fill: var(--pv-papper); stroke: var(--pv-vald); stroke-width: 1.6; cursor: move; }
+.pv-pelarruta { fill: none; stroke: var(--pv-vald); stroke-width: 1; stroke-dasharray: 3 3; pointer-events: none; }
+.pv-styr { cursor: move; }
 .pv-gummi { stroke: var(--pv-hjalp); stroke-width: 1.5; stroke-dasharray: 6 4; fill: color-mix(in srgb, var(--pv-hjalp) 8%, transparent); }
 .pv-hjalptext { fill: var(--pv-hjalp); }
 .pv-snapp { stroke: var(--pv-hjalp); stroke-width: 2; fill: none; }
@@ -1006,3 +1011,7 @@ body.slapp-fil #karta { outline: 3px dashed var(--brand); outline-offset: -6px; 
 .leaflet-ramPane-pane > svg { pointer-events: none; }
 .las-rad { margin-top: 6px; }
 body.omrade-last .stang-utsnitt { display: none; }
+/* listan över kropparna, hopfälld bakom en listikon (0.17.6) */
+.pv-listruta > summary { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font: 13px var(--ui); color: var(--panel-ink); padding: 4px 0; }
+.pv-listruta > summary svg { color: var(--brand); }
+.pv-listruta[open] > summary { margin-bottom: 6px; }
