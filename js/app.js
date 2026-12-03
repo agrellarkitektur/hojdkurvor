@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   /** Versionen den här filen hör till. Ska vara samma som i version.js (test/version.test.js kontrollerar). */
-  const FILVERSION = '0.17.6';
+  const FILVERSION = '0.17.7';
   const VERSION = window.HOJDKURVOR ? window.HOJDKURVOR.version : FILVERSION;
   /**
    * Säger till när webbläsaren eller webbhotellet har gamla filer kvar, så att sidan blandar versioner.
@@ -2090,6 +2090,9 @@
         delFramsteg('byggnader', 0.85, 'Räknar byggnadshöjder');
         if (kor.laserYta && val.byggnadshojd) ytaFardig = kor.laserYta;
         Byggnad.hojder(byggAlla, ytaFardig || { W: kor.dtmZ.W, H: kor.dtmZ.H, s: kor.dtmZ.s, x0: kor.dtmZ.x0, y1: kor.dtmZ.y1, dtm: kor.dtmZ.z, ndsm: new Float32Array(kor.dtmZ.z.length) });
+        // användarskapade byggnader ur biblioteket (0.17.7), före allt som räknar med husen
+        delFramsteg('byggnader', 0.9, 'Frågar biblioteket');
+        await bibliotekISkapa(kor, byggAlla);
         // hus som användaren har dolt (0.11.0) kommer inte med någonstans
         const { byggnader: byggSynliga, dolda: byggDolda } = Objektval.tillampaHus(byggAlla, husval());
         // hus som har ritats om som byggnadskroppar (0.14.0) ersätts av kropparna
@@ -3154,6 +3157,7 @@
         if (val.fastigheter) kallor.push(Fastighet.VARNING);
         if (val.skydd) kallor.push(...Object.values(Geodata.KALLOR));
         if (val.sol) kallor.push('Solens läge: NOAA:s solalgoritm och Meeus, kontrollerat mot NREL SPA.');
+        if (typeof Bibliotek !== 'undefined' && Bibliotek.kallrad(senaste.volymer)) kallor.push(Bibliotek.kallrad(senaste.volymer));
         kallor.push(`Skapat ${idag()} med Höjdkurvor ${window.HOJDKURVOR ? window.HOJDKURVOR.version : ''}.`);
         filer[`${namn}_platsanalys.pdf`] = Platsanalysblad.skapa({
           fonter, r, kurvor: res.kurvor, markhojd: { lo: res.lo, hi: res.hi },
@@ -3495,6 +3499,8 @@
     $('visa-3d').hidden = !s.rutnat;
     $('skapa').classList.add('gjord');
     if (state.proj) for (const b of s.byggnaderAlla || []) if (b && b.id != null) state.proj.kandaHus.add(String(b.id));
+    // biblioteket (0.17.7): modellerna för platsen, för valet per hus (kropparna finns redan i projektet)
+    if (s.byggnaderAlla) hamtaBibliotek(s.byggnaderAlla, s.epsg, s.r).then(() => { if (tillampaOmgivning()) visaBiblioteksstatus(); }).catch(e => console.warn(e));
     fyllUtskrift();
     sammanfatta();   // knappen säger Uppdatera när utsnittet är detsamma (0.16.8)
     const t = new Date(v.tid || meta.tid);
@@ -3710,7 +3716,8 @@
         titel: { projekt: s.projekt || s.namn, kommun: s.kommun, system: `Koordinatsystem ${T.zon(s.epsg).namn}`, datum: idag(),
           laserDatum: s.laserDatum || '', fastighetDatum: s.fastighetDatum || '',
           ekvidistans: `${String(s.intervall).replace('.', ',')} m`,
-          kallor: ['© Lantmäteriet (CC BY 4.0)', bakgrund ? 'Bakgrund: Topografisk webbkarta' : '', syns('vagar') || syns('gangvagar') ? 'Vägar © OpenStreetMap-bidragsgivare (ODbL)' : '', 'Underlag för tidiga skeden.'].filter(Boolean).join('. ') },
+          kallor: ['© Lantmäteriet (CC BY 4.0)', bakgrund ? 'Bakgrund: Topografisk webbkarta' : '', syns('vagar') || syns('gangvagar') ? 'Vägar © OpenStreetMap-bidragsgivare (ODbL)' : '', 'Underlag för tidiga skeden.'].filter(Boolean).join('. ')
+            + (typeof Bibliotek !== 'undefined' && Bibliotek.kallrad(s.volymer) ? ' ' + Bibliotek.kallrad(s.volymer) : '') },
       });
       const blob = new Blob([pdf], { type: 'application/pdf' });
       if (flik) visaPdfIFlik(flik, blob, filnamn); else await skrivFil(mal, blob, filnamn);
@@ -4101,6 +4108,8 @@
       volymer: d.volymer, granser: und.granser, ytor: und.ytor, visa: d.visa, ledare: d.ledare || [],
       underlag: { kurvor: u.kurvor, trad: d.trad || u.trad, vagar: u.vagar, skydd: u.skydd, tradsymbol: tradsymbol(), hojd: markhojdVid },
       deklaration: kartdeklaration(),
+      // modellerna ur biblioteket (0.17.7): namn, bidragsgivare och licens
+      omgivningKalla: typeof Bibliotek !== 'undefined' ? Bibliotek.kallrad(state.volymer) || null : null,
       kallor: [d.visa.vagar && u.vagar ? 'Vägar © OpenStreetMap-bidragsgivare (ODbL).' : '',
         d.visa.skydd && u.skydd ? `Skydd: ${(u.skydd.natur || []).some(o => o.kalla === 'osm') ? 'Naturvårdsverket och OpenStreetMap' : 'Naturvårdsverket'}, Riksantikvarieämbetet; strandskyddet är en indikation${u.skydd.strand && u.skydd.strand.kalla ? ` (vatten: ${u.skydd.strand.kalla})` : ''}.` : '',
         d.visa.kurvor && u.kurvor ? 'Höjdkurvor ur Lantmäteriets markhöjdmodell.' : ''].filter(Boolean).join(' ') || null,
@@ -4403,6 +4412,7 @@
       sektioner: state.sektioner.map(s => ({ id: s.id, namn: s.namn, a: runda3(ll(s.a)), b: runda3(ll(s.b)), vand: !!s.vand, djup: sektionsDjup(s) })),
       rattelser: samlaRattelser(),
       ledare: (state.ledareTM || []).map(l => ({ id: l.id, text: l.text, pts: l.pts.map(runda3) })),
+      omgivning: { lage: state.omgivning.lage, val: Object.assign({}, state.omgivning.val) },
     };
   }
   /** Projektet som det ser ut nu, med okända fält ur det som lästes in. */
@@ -4558,6 +4568,9 @@
       const f = franTM(state.epsg), ll = tillLatLng(3006), im = d.inmatning;
       state.volymer = im.volymer.map(v => { const n = Projekt.flyttaVolym(v, f); if (n.golv == null) n.golv = NaN; return n; });
       state.volymEpsg = state.epsg;
+      // valet av omgivning (0.17.7)
+      state.omgivning = im.omgivning ? { lage: im.omgivning.lage === 'anvandarskapad' ? 'anvandarskapad' : 'standard', val: Object.assign({}, im.omgivning.val) } : { lage: 'standard', val: {} };
+      $('omgivning-lage').value = state.omgivning.lage;
       state.sektioner = im.sektioner.filter(s => s.a && s.b).map(s => Object.assign({ id: s.id || Utbyte.nyttId(), namn: s.namn, a: ll(s.a), b: ll(s.b), vand: !!s.vand }, typeof s.djup === 'number' ? { djup: s.djup } : {}));
       state.horPunkt = pl.horisontpunkt ? ll(pl.horisontpunkt) : null;
       state.ledareTM = (im.ledare || []).map(l => ({ id: l.id, text: l.text, pts: l.pts.map(q => q.slice()) }));
@@ -5130,6 +5143,7 @@
       vy3d.lyssna(visaLage3d);
       vy3d.lyssnaSkiss(skissFran3d);
       vy3d.lyssnaHus(visaTakpanel);
+      visaAlternativ3d();
       vy3d.lyssnaTrad(visaTradpanel);
       stangTakpanel(); stangTradpanel();
       objektAndrade = false;
@@ -5307,6 +5321,7 @@
     uppdateraTak(false);
     if (utanHojd) $('tak-info').textContent = 'Huset har ingen höjd i laserdatan. Ersätt ger en kropp med 3 m vägghöjd och platt tak, som du ändrar för hand.';
     $('hus-dolj').textContent = vy3d.husDolt(id) ? 'Visa huset' : 'Dölj huset';
+    visaHusModell(b);
     $('vy3d-tak').hidden = false;
   }
   /** Räknar om taket med valen i panelen; spara = valen sparas och taket byts i vyn. */
@@ -5408,6 +5423,218 @@
     return ny;
   }
   $('hus-ersatt').addEventListener('click', () => { if (husVal) ersattHus(husVal.id); });
+  // ------------------------------------------------------------------
+  // Biblioteket (0.17.7, CÅ och CT–CV): användarskapade omgivningsbyggnader ur bibliotek.php. Modellerna
+  // matchas mot husen med en kontrollsumma av fotavtrycket och annars på överlapp (js/bibliotek.js). Valet per
+  // projekt (Omgivning) och per hus sparas i projektet (inmatning.omgivning), och den valda modellen läggs in
+  // som kroppar med en kopia av geometrin (bibl säger varifrån), så att projektet öppnas likadant även om
+  // biblioteket ändras. Analyserna och filerna följer valet eftersom kropparna ersätter husen som andra kroppar.
+  // ------------------------------------------------------------------
+  state.omgivning = { lage: 'standard', val: {} };
+  state.bibl = { status: 'av', modeller: [], traffar: [], fel: '' };
+  const biblUrl = () => window.TERRANG_BIBLIOTEK || KONF.bibliotek || '';
+  /** Nyckeln för valet per hus: det första husets id, eller modellens id när den inte träffar något hus. */
+  const biblNyckel = t => (t.hus.length ? String(t.hus[0]) : 'm:' + t.modell.id);
+  /** Modellerna i utsnittet, matchade mot husen (byggAlla i zonen epsg). Sätter state.bibl. */
+  async function hamtaBibliotek(byggAlla, epsg, r) {
+    const url = biblUrl();
+    if (!url || typeof Bibliotek === 'undefined' || !r || !byggAlla) { state.bibl = { status: 'av', modeller: [], traffar: [], fel: '' }; visaBiblioteksstatus(); return state.bibl; }
+    state.bibl = { status: 'hamtar', modeller: [], traffar: [], fel: '' };
+    try {
+      const tm = tillTM(epsg), M = 60;
+      const hornTM = [[r.xmin - M, r.ymin - M], [r.xmax + M, r.ymin - M], [r.xmax + M, r.ymax + M], [r.xmin - M, r.ymax + M]].map(tm);
+      const ruta = [Math.min(...hornTM.map(p => p[0])), Math.min(...hornTM.map(p => p[1])), Math.max(...hornTM.map(p => p[0])), Math.max(...hornTM.map(p => p[1]))];
+      const { uppsatt, modeller } = await Bibliotek.hamta(url, ruta);
+      // kontrollsummor bara för hus nära någon modell
+      const lador = modeller.map(m => { const f = m.fot || []; return f.length ? [Math.min(...f.map(p => p[0])) - 20, Math.min(...f.map(p => p[1])) - 20, Math.max(...f.map(p => p[0])) + 20, Math.max(...f.map(p => p[1])) + 20] : null; }).filter(Boolean);
+      const hus = [];
+      for (const b of byggAlla) {
+        if (!b || b.id == null || !b.fotavtryck || b.fotavtryck.length < 3) continue;
+        const fotTM = b.fotavtryck.map(tm), xs = fotTM.map(p => p[0]), ys = fotTM.map(p => p[1]);
+        if (!lador.some(l => Math.max(...xs) >= l[0] && Math.min(...xs) <= l[2] && Math.max(...ys) >= l[1] && Math.min(...ys) <= l[3])) continue;
+        hus.push({ id: String(b.id), fotTM, hash: await Bibliotek.kontrollsumma(fotTM) });
+      }
+      state.bibl = { status: uppsatt ? 'klar' : 'ej', modeller, traffar: Bibliotek.matcha(modeller, hus), fel: '', epsg };
+    } catch (e) {
+      console.warn('Biblioteket:', e);
+      state.bibl = { status: 'fel', modeller: [], traffar: [], fel: e.message || String(e) };
+    }
+    visaBiblioteksstatus();
+    return state.bibl;
+  }
+  /** Modellerna per hus (nyckel → [träff]), nyaste först. */
+  function biblPerHus() {
+    const per = new Map();
+    for (const t of state.bibl.traffar || []) { const k = biblNyckel(t); if (!per.has(k)) per.set(k, []); per.get(k).push(t); }
+    for (const l of per.values()) l.sort((a, b) => String(b.modell.datum || '').localeCompare(String(a.modell.datum || '')));
+    return per;
+  }
+  /**
+   * För in valet i skissen: den valda modellen som kroppar, och bort med modeller som inte är valda. Egna
+   * ritade kroppar för huset går före projektets val, men ett val för just huset går före dem. Ger true om
+   * kropparna ändrades.
+   */
+  function tillampaOmgivning({ uppdatera = null } = {}) {
+    if (!state.bibl.traffar || !state.bibl.traffar.length) return false;
+    const epsg = state.epsg, f = franTM(epsg), lage = state.omgivning.lage, val = state.omgivning.val || {};
+    let andrat = false;
+    for (const [k, lista] of biblPerHus()) {
+      const husIds = lista[0].hus, egna = state.volymer.filter(v => !v.bibl && v.kalla && String(v.kalla).split(',').some(id => husIds.includes(id)));
+      const valt = val[k] || (lage === 'anvandarskapad' && !egna.length ? 'bibl:' + lista[0].modell.id : 'standard');
+      const t = valt.startsWith('bibl:') ? lista.find(x => x.modell.id === valt.slice(5)) : null;
+      // bort med de modeller för huset som inte är valda (och den valda om den ska uppdateras)
+      const bort = new Set(lista.map(x => x.modell.id).filter(id => !t || id !== t.modell.id || uppdatera === id));
+      const fore = state.volymer.length;
+      state.volymer = state.volymer.filter(v => !(v.bibl && bort.has(v.bibl.id)));
+      if (state.volymer.length !== fore) andrat = true;
+      if (!t) continue;
+      if (val[k] && egna.length) { const e = new Set(egna.map(v => v.id)); state.volymer = state.volymer.filter(v => !e.has(v.id)); andrat = true; }
+      if (state.volymer.some(v => v.bibl && v.bibl.id === t.modell.id)) continue;
+      const aktivt = state.proj && state.proj.d.inmatning.forslag && (state.proj.d.inmatning.forslag.find(x => x.aktivt) || {}).id;
+      const nya = Bibliotek.iZon(t.modell, husIds, { flytta: Projekt.flyttaVolym, franTM: f, nyttId: Utbyte.nyttId });
+      nya.forEach(v => { if (aktivt) v.forslag = aktivt; if (Volym3D.nyStil(v.primitiv)) Volym3D.uppdatera(v); });
+      state.volymer.push(...nya);
+      andrat = true;
+    }
+    if (andrat) {
+      if (state.senaste) {
+        state.senaste.volymer = state.volymer.filter(v => v.golv === v.golv && v.golv != null && !utanforUtsnittet(v.fotavtryck, state.utsnitt)).map(v => Object.assign({}, v));
+        if (state.senaste.fasadsol) state.senaste.fasadsol.inaktuell = true;
+      }
+      sparaVolymer(); ritaVolymer(); objektAndrat();
+    }
+    return andrat;
+  }
+  /** Raden under Omgivning: hur många modeller biblioteket har för platsen. */
+  function visaBiblioteksstatus() {
+    const el = $('bibliotek-status'), b = state.bibl;
+    if (!el) return;
+    const n = (b.traffar || []).length, anvands = new Set(state.volymer.filter(v => v.bibl).map(v => v.bibl.id)).size;
+    el.textContent = b.status === 'hamtar' ? 'Frågar Höjdkurvors bibliotek …'
+      : b.status === 'fel' ? `Biblioteket gick inte att nå (${b.fel}). Standardhusen används.`
+        : b.status === 'ej' ? 'Biblioteket är inte uppsatt på den här servern. Standardhusen används.'
+          : b.status === 'klar' ? (n ? `${n} ${n === 1 ? 'användarskapad byggnad' : 'användarskapade byggnader'} i biblioteket för platsen${anvands ? `, ${anvands} används` : ''}. Välj per hus i 3D-vyn.` : 'Biblioteket har inga användarskapade byggnader för platsen än.')
+            : 'Användarskapade byggnader ur Höjdkurvors bibliotek ersätter standardhusen där det finns en modell, till exempel för landmärken. Välj per hus i 3D-vyn.';
+    if (vy3d) visaAlternativ3d();
+  }
+  /** Lapparna i 3D-vyn över hus som har modeller och som visas som standardhus (CT). */
+  function visaAlternativ3d() {
+    if (!vy3d || !vy3d.alternativ) return;
+    const ers = Kropp.ersatta(state.volymer), lista = [];
+    for (const [k, l] of biblPerHus()) {
+      const id = l[0].hus[0];
+      if (!id || ers.has(String(id))) continue;
+      const id3 = [...hus3d.keys()].find(x => String((hus3d.get(x) || {}).id) === String(id));
+      const b = id3 && hus3d.get(id3);
+      if (!b) continue;
+      const c = Byggnad.tyngdpunkt(b.fotavtryck);
+      lista.push({ id: id3, punkt: [c[0], c[1], (b.mark || 0) + (b.hojd || 3) + 1.5], text: '◆', tips: `${l.length === 1 ? l[0].modell.namn : l.length + ' modeller'} i biblioteket. Klicka för att välja.` });
+      void k;
+    }
+    vy3d.alternativ(lista);
+  }
+  /** Skapa-steget: modellerna hämtas när husen är lästa, så att analyserna räknar med det valda. */
+  async function bibliotekISkapa(kor, byggAlla) {
+    await hamtaBibliotek(byggAlla, kor.epsg, kor.r);
+    if (tillampaOmgivning()) {
+      kor.volymer.length = 0; kor.volymer.push(...state.volymer.map(v => Object.assign({}, v)));
+      loggaSkapa('Omgivningen: ' + (Bibliotek.kallrad(state.volymer) || 'standardhus.'));
+    }
+    const kr = Bibliotek.kallrad(state.volymer);
+    if (kr) kor.extraInfo.push('', 'OMGIVNING UR BIBLIOTEKET', '  ' + kr,
+      '  Modellerna är ritade av användare och ersätter husen ur laserdatan i 3D, analyserna och filerna. De ligger i skissen som omgivning.');
+  }
+  $('omgivning-lage').addEventListener('change', e => {
+    state.omgivning.lage = e.target.value === 'anvandarskapad' ? 'anvandarskapad' : 'standard';
+    planeraSpara();
+    if (tillampaOmgivning()) { visaBiblioteksstatus(); if (vy3d && !$('vy3d').hidden) visa3d(); }
+    else visaBiblioteksstatus();
+  });
+  /** Valet för ett hus (nyckel k): 'standard' eller 'bibl:<id>'. */
+  function valjModell(k, varde, opt) {
+    state.omgivning.val[k] = varde;
+    planeraSpara();
+    tillampaOmgivning(opt);
+    visaBiblioteksstatus();
+    if (vy3d && !$('vy3d').hidden) visa3d();
+  }
+  /** Raden Modell i husets panel: standard eller en av bibliotekets modeller. */
+  function visaHusModell(b) {
+    const rad = $('hus-modell-rad'), info = $('hus-modell-info');
+    const lista = b && b.id != null ? biblPerHus().get(String(b.id)) : null;
+    rad.hidden = !lista; info.hidden = !lista;
+    if (!lista) return;
+    $('hus-modell').innerHTML = '<option value="standard">Standard (laserdata)</option>' + lista.map(t => `<option value="bibl:${esc(t.modell.id)}">${esc(t.modell.namn)}${t.modell.av ? ' – ' + esc(t.modell.av) : ''} (${esc(t.modell.datum || '')})</option>`).join('');
+    $('hus-modell').value = state.omgivning.val[String(b.id)] || 'standard';
+    info.textContent = 'Användarskapade modeller ur Höjdkurvors bibliotek, CC BY 4.0. Den valda läggs i skissen som omgivning och ersätter huset i analyserna och filerna.';
+  }
+  $('hus-modell').addEventListener('change', e => { if (husVal && husVal.b && husVal.b.id != null) { const k = String(husVal.b.id); stangTakpanel(); valjModell(k, e.target.value); } });
+  /** Rutan i Skissa för en kropp ur biblioteket: varifrån, ny version och tillbaka till standard. */
+  function visaBiblVald(v) {
+    const ruta = $('vald-bibl');
+    ruta.hidden = !(v && v.bibl);
+    if (!v || !v.bibl) return;
+    const b = v.bibl, t = (state.bibl.traffar || []).find(x => x.modell.id === b.id), nyare = t && t.modell.version > b.version;
+    $('vald-bibltext').textContent = `Ur Höjdkurvors bibliotek: ${b.namn}${b.av ? `, av ${b.av}` : ''}, version ${b.version} (${b.licens || 'CC BY 4.0'}).${nyare ? ` Version ${t.modell.version} finns.` : ''}${t && !t.hus.length ? ' Modellen träffar inget hus i Lantmäteriets data och behöver ses över.' : ''}`;
+    $('vald-biblny').hidden = !nyare;
+  }
+  const biblNyckelFor = v => { const t = (state.bibl.traffar || []).find(x => x.modell.id === v.bibl.id); return t ? biblNyckel(t) : (v.kalla ? String(v.kalla).split(',')[0] : 'm:' + v.bibl.id); };
+  $('vald-biblstandard').addEventListener('click', () => { const v = vy3d && vy3d.vald && vy3d.vald(); if (v && v.bibl) valjModell(biblNyckelFor(v), 'standard'); });
+  $('vald-biblny').addEventListener('click', () => { const v = vy3d && vy3d.vald && vy3d.vald(); if (v && v.bibl) valjModell(biblNyckelFor(v), 'bibl:' + v.bibl.id, { uppdatera: v.bibl.id }); });
+
+  // Dela med andra i Höjdkurvor: lägger den valda omgivningsbyggnaden (gruppen) i biblioteket, med nyckeln
+  $('vald-dela').addEventListener('click', () => {
+    const v = vy3d && vy3d.vald && vy3d.vald();
+    if (!v) return;
+    if (!biblUrl()) { $('vy3d-hjalp').textContent = 'Biblioteket finns inte på den här installationen.'; return; }
+    const d = $('bibl-dialog');
+    $('bibl-namn').value = (v.bibl && v.bibl.namn) || (v.namn && !/^(Omgivning|Byggnad|Kropp)/.test(v.namn) ? v.namn : '');
+    $('bibl-av').value = lager.las('localStorage', 'terrang-bibl-av') || '';
+    $('bibl-nyckel').value = lager.las('localStorage', 'terrang-bibl-nyckel') || '';
+    $('bibl-ny-version').hidden = !v.bibl;
+    $('bibl-ny-version').textContent = v.bibl ? `Byggnaden kommer ur biblioteket (${v.bibl.namn}, version ${v.bibl.version}). Den läggs in som version ${v.bibl.version + 1} av samma modell.` : '';
+    $('bibl-status').textContent = '';
+    d.showModal();
+  });
+  document.querySelectorAll('[data-bibl-avbryt]').forEach(b => b.addEventListener('click', () => $('bibl-dialog').close()));
+  $('bibl-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const st = $('bibl-status'), v = vy3d && vy3d.vald && vy3d.vald();
+    if (!v) { $('bibl-dialog').close(); return; }
+    const namn = $('bibl-namn').value.trim();
+    if (!namn) { st.textContent = 'Ge byggnaden ett namn.'; return; }
+    const alla = vy3d.volymer(), grupp = Volym3D.komponent(alla, v.id), kroppar = alla.filter(x => grupp.has(x.id));
+    if (kroppar.some(x => x.roll !== 'omgivning')) { st.textContent = 'Bara omgivningsbyggnader kan delas. Sätt Roll till Omgivning för alla kroppar i byggnaden.'; return; }
+    const s = state.senaste, epsg = state.epsg, tm = tillTM(epsg);
+    const husIds = [...new Set(kroppar.flatMap(x => (x.kalla ? String(x.kalla).split(',') : [])))];
+    const hus = husIds.map(id => ((s && s.byggnaderAlla) || []).find(b => String(b.id) === id)).filter(Boolean);
+    // polygoner som tagit över Lantmäteriets fotavtryck rakt av kan inte delas (beslut 22 november); ett block
+    // som Ersätt lagt i husets omskrivna rektangel är en enkel form och går bra
+    const lika = (a, b) => a.length === b.length && a.every(p => b.some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.05));
+    if (kroppar.some(x => (!x.primitiv || x.primitiv.typ === 'polygon') && (x.fotavtryck || []).length > 4 && hus.some(b => lika(x.fotavtryck, b.fotavtryck)))) { st.textContent = 'En kropp har samma hörn som Lantmäteriets fotavtryck. Rita om den med egna punkter eller med en enkel form först; biblioteket tar bara emot egna ritningar.'; return; }
+    try {
+      $('bibl-skicka').disabled = true; st.textContent = 'Skickar …';
+      const hashar = [];
+      for (const b of hus) hashar.push(await Bibliotek.kontrollsumma(b.fotavtryck.map(tm)));
+      const { kroppar: kb, fot } = Bibliotek.forBibliotek(kroppar, { flytta: Projekt.flyttaVolym, tillTM: tm, union: Kropp.union });
+      const nyckel = $('bibl-nyckel').value, av = $('bibl-av').value.trim();
+      const svar = await Bibliotek.skicka(biblUrl(), { id: v.bibl ? v.bibl.id : undefined, namn, av, hashar, fot, kroppar: kb, app: VERSION }, nyckel);
+      lager.spara('localStorage', 'terrang-bibl-av', av); lager.spara('localStorage', 'terrang-bibl-nyckel', nyckel);
+      const bibl = { id: svar.id, version: svar.version, namn, av, licens: Bibliotek.LICENS, datum: new Date().toISOString().slice(0, 10) };
+      state.volymer.forEach(x => { if (grupp.has(x.id)) x.bibl = Object.assign({}, bibl); });
+      if (state.senaste) state.senaste.volymer = state.volymer.filter(x => x.golv === x.golv && x.golv != null && !utanforUtsnittet(x.fotavtryck, state.utsnitt)).map(x => Object.assign({}, x));
+      sparaVolymer();
+      if (hus.length) state.omgivning.val[String(hus[0].id)] = 'bibl:' + svar.id;
+      planeraSpara();
+      st.textContent = `Byggnaden ligger i biblioteket som ${namn}, version ${svar.version}.`;
+      if (s) hamtaBibliotek(s.byggnaderAlla, s.epsg, s.r);
+      setTimeout(() => { if ($('bibl-dialog').open) $('bibl-dialog').close(); if (vy3d && !$('vy3d').hidden) visa3d(); }, 1200);
+    } catch (err) {
+      st.textContent = err.message || String(err);
+    } finally { $('bibl-skicka').disabled = false; }
+  });
+  if (window.TERRANG_TEST) { window.TERRANG_TEST.bibliotek = () => state.bibl; window.TERRANG_TEST.omgivning = () => state.omgivning; }
+
   if (window.TERRANG_TEST) { window.TERRANG_TEST.husIds3d = () => [...hus3d.keys()]; window.TERRANG_TEST.visaHus3d = id => visaTakpanel(id); }   // testkrokar: Ersätt
 
   // ------------------------------------------------------------------
@@ -5771,6 +5998,7 @@
       state.volymer = ut.volymer.map(v => Object.assign({}, v)).concat(utanfor3d.filter(v => !fran3d.has(v.id)));
       if (state.senaste) { state.senaste.volymer = state.volymer.filter(v => v.golv === v.golv && v.golv != null && !utanforUtsnittet(v.fotavtryck, state.utsnitt)).map(v => Object.assign({}, v)); planeraResultatSpara(); }
       sparaVolymer(); ritaVolymer();
+      visaAlternativ3d();
     }
     $('vy3d-modellera').setAttribute('aria-pressed', String(ut.redigera));
     $('vy3d-toppvy').setAttribute('aria-pressed', String(ut.toppvy));
@@ -5821,10 +6049,11 @@
       $('vald-dolj').disabled = !r || r.nx * r.ny - nd < 2;
     }
     satt('vald-roll', v.roll === 'omgivning' ? 'omgivning' : 'projekt');
-    $('vald-dela').hidden = v.roll !== 'omgivning';
+    $('vald-dela').hidden = v.roll !== 'omgivning' || !biblUrl();
+    visaBiblVald(v);
     satt('vald-b', decimal(p.b)); satt('vald-d', decimal(p.d)); satt('vald-diam', decimal(nyK ? p.b : p.diam)); satt('vald-h', decimal(v.takfot));
     satt('vald-n', p.n >= 3 ? String(p.n) : '');
-    if (p.typ === 'mur') { satt('vald-tjocklek', decimal(p.tjocklek)); satt('vald-topp', p.topp === 'rak' ? 'rak' : 'mark'); }
+    if (p.typ === 'mur') { satt('vald-tjocklek', decimal(p.tjocklek)); satt('vald-topp', (['mark', 'rak', 'segment'].includes(p.topp) ? p.topp : 'mark')); }
     satt('vald-tak', v.takform || 'platt'); satt('vald-lutning', decimal(v.taklutning, 2));
     // det nya taket: takhöjd och lutning med två decimaler (0.17.0)
     const lut = nyK ? Volym3D.lutningFor(v) : null;
@@ -5855,6 +6084,7 @@
     satt('vald-vaningar', v.vaningar > 0 ? String(v.vaningar) : '');
     satt('vald-vrid', decimal(p.vrid, 2)); satt('vald-golv', decimal(v.golv));
     $('vald-golvauto').checked = !!p.golvAuto;
+    satt('vald-sockel', typeof v.sockel === 'number' && isFinite(v.sockel) ? decimal(v.sockel) : '');
     $('vald-golvtext').textContent = p.golvAuto ? (ut.under ? `Står på ${ut.under}` : 'Står på marken') : 'Ställ på marken eller volymen under';
     const sn = ut.snapp && ut.snapp.typ === 'yta' && ut.snapp.avstand != null ? ut.snapp : null;
     $('vald-snapp').hidden = !sn;
@@ -5956,6 +6186,8 @@
     else { const x = tal(el.value); if (!isFinite(x)) return; g[f] = f === 'start' ? x / 100 : x; }
     vy3d.andraVald({ gavel: g });
   })));
+  // sockeln (0.17.7): tomt = ner till marken, annars djupet under FG
+  $('vald-sockel').addEventListener('change', e => { if (!vy3d) return; const x = tal(e.target.value); vy3d.andraVald({ sockel: String(e.target.value).trim() && isFinite(x) ? x : null }); });
   $('vald-golvauto').addEventListener('change', e => { if (vy3d && e.target.checked) vy3d.andraVald({ golvAuto: true }); else if (vy3d) vy3d.andraVald({ golv: tal($('vald-golv').value) }); });
   $('vald-avstand').addEventListener('change', e => { const m = tal(e.target.value); if (vy3d && isFinite(m)) vy3d.avstand(m); });
   // Enter i ett fält ändrar direkt utan att skicka formuläret

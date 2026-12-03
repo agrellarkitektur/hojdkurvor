@@ -145,13 +145,11 @@
       doc.setFont(o.mono ? mono : font, o.mono ? 'normal' : (o.vikt || 'normal')); doc.setFontSize(pt);
       [x, y] = ankare(doc, String(s), x, y, pt, o.ha || 'center', o.va || 'middle', o.vinkel || 0);
       const opt2 = { align: 'left', baseline: 'alphabetic', angle: o.vinkel || 0 };
-      // ingen vit kontur runt texten (0.16.8, ägarens önskan). Över en bakgrundskarta eller ett ortofoto, där
-      // kontrasten annars blir för dålig, en vit ruta bakom hela texten i stället.
+      // över en bakgrundskarta eller ett ortofoto, och för höjdkurvornas värden som ligger på linjen, en tunn vit
+      // kontur runt tecknen (0.17.7, II); den vita rutan såg konstig ut över färgade ytor
       if (g.bakgrund || g.ortofoto || o.ruta) {
-        const ar = (o.vinkel || 0) * Math.PI / 180, dir = [Math.cos(ar), -Math.sin(ar)], upp = [-Math.sin(ar), -Math.cos(ar)];
-        const h = pt * 0.3528, w = doc.getTextWidth(String(s)), m = 0.35, lo = -0.25 * h - m, hi = 0.75 * h + m;
-        const q = (a, b) => [x + dir[0] * a + upp[0] * b, y + dir[1] * a + upp[1] * b], hr = [q(-m, lo), q(w + m, lo), q(w + m, hi), q(-m, hi)];
-        doc.setFillColor(255, 255, 255); doc.moveTo(hr[0][0], hr[0][1]); hr.slice(1).forEach(p => doc.lineTo(p[0], p[1])); doc.close(); doc.fill();
+        doc.setLineJoin('round'); doc.setDrawColor(255, 255, 255); doc.setLineWidth(Math.max(0.25, pt * 0.3528 * 0.22));
+        doc.text(String(s), x, y, Object.assign({ renderingMode: 'stroke' }, opt2));
       }
       doc.setTextColor(...(o.farg || F.blck));
       doc.text(String(s), x, y, Object.assign({ renderingMode: 'fill' }, opt2));
@@ -290,7 +288,8 @@
             acc += d;
             if (acc < 70 || x2 < fx0 + 5 || x2 > fx0 + fw - 5 || y2 < fy0 + 5 || y2 > fy0 + fh - 5) continue;
             const v = HMK().kurvVinkel(vpts[i - 1], vpts[i], g.hojdVid) * 180 / Math.PI;
-            halo(komma(kv.h, kv.h % 1 ? 1 : 0), (x1 + x2) / 2, (y1 + y2) / 2, 5.5, { vinkel: v, farg: HMK().FARG.kurvsiffra, ruta: true });
+            // siffran står på linjen, inte i den (0.17.7, II): foten mot linjen, överdelen mot högre höjd
+            halo(komma(kv.h, kv.h % 1 ? 1 : 0), (x1 + x2) / 2, (y1 + y2) / 2, 5.5, { vinkel: v, va: 'bottom', farg: HMK().FARG.kurvsiffra });
             acc = 0;
           }
         }

@@ -20,6 +20,11 @@ window.TERRANG_KONFIG = {
   // direkt. geodata.php släpper bara igenom de tjänsterna. Kräver PHP.
   geodataProxy: 'geodata.php',
 
+  // Höjdkurvors bibliotek med användarskapade omgivningsbyggnader (0.17.7).
+  // bibliotek.php läser och sparar modellerna; inställningarna i bibliotek-config.php
+  // på servern. Lämna tomt för att bara använda standardhusen.
+  bibliotek: 'bibliotek.php',
+
   // Adress till ritprogrammet cad-apa, för "Rita i cad-apa".
   // Skissen tas bara emot från samma ursprung som adressen.
   cadApaUrl: 'https://cad-apa.danaid.cloud/',

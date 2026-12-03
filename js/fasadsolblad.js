@@ -451,17 +451,23 @@
         return false;
       };
       // de synliga delarna av varje kontur, sammanhängande bitar som en linje
-      const linjer = [];
+      const linjer = [], NUDD = [[0.03, 0, 0], [-0.03, 0, 0], [0, 0.03, 0], [0, -0.03, 0], [0, 0, 0.03], [0, 0, -0.03]];
       for (const st of streck) {
         const a = st.a, b = st.b, n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 0.25));
-        let start = null;
-        for (let j = 0; j <= n; j++) {
-          // en kant i ett inre hörn ligger i två ytor: prövas också en bit närmare betraktaren, så att den inte
-          // skyms av ytan den själv ligger i (0.17.6, HW: små streck saknades i konturerna)
-          const pj = a.map((c, i) => c + (b[i] - c) * (j + 0.5) / n);
-          const syns = j < n && (!skyms(pj) || !skyms(pj, 0.2));
-          if (syns && start == null) start = j;
-          if (!syns && start != null) { linjer.push([a.map((c, i) => c + (b[i] - c) * start / n), a.map((c, i) => c + (b[i] - c) * j / n)]); start = null; }
+        const vid = t => a.map((c, i) => c + (b[i] - c) * t);
+        // en kant i ett inre hörn ligger i två ytor: prövas också en bit närmare betraktaren, så att den inte
+        // skyms av ytan den själv ligger i (0.17.6, HW), och en liten bit åt sidorna (0.17.7, IG)
+        const synsT = t => { const pj = vid(t); return !skyms(pj) || !skyms(pj, 0.2) || NUDD.some(o => !skyms([pj[0] + o[0], pj[1] + o[1], pj[2] + o[2]])); };
+        // gränsen mellan synligt och skymt söks upp mellan två prov (0.17.7, IG): förut föll en hel bit om 0,25 m
+        // bort där en kant gick in bakom en annan kropp, och det blev små luckor i hörnen
+        const grans = (t0, t1, s0) => { for (let k = 0; k < 12; k++) { const m = (t0 + t1) / 2; if (synsT(m) === s0) t0 = m; else t1 = m; } return (t0 + t1) / 2; };
+        const prov = Array.from({ length: n }, (_, j) => (j + 0.5) / n), syn = prov.map(synsT);
+        let start = syn[0] ? 0 : null;
+        for (let j = 1; j <= n; j++) {
+          if (j === n) { if (start != null) linjer.push([vid(start), b.slice()]); break; }
+          if (syn[j] === syn[j - 1]) continue;
+          const tg = grans(prov[j - 1], prov[j], syn[j - 1]);
+          if (syn[j]) start = tg; else { linjer.push([vid(start), vid(tg)]); start = null; }
         }
       }
       enheter.sort((p, q) => q.djup - p.djup);

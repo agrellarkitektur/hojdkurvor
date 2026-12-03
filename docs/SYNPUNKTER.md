@@ -7,7 +7,7 @@ går att hänvisa till. Nya punkter får nästa lediga nummer och läggs i
 den version där de ska byggas. En punkt som är klar stryks och nämns i
 CHANGELOG.md; numret används inte igen.
 
-Senast använda nummer: **IN**.
+Senast använda nummer: **IX**.
 
 ## Inkorg
 
@@ -20,40 +20,47 @@ Det som kan ge fel underlag eller filer, och det som nästa version bygger vidar
 bekvämlighet och kan vänta tills tjänsten har använts mer; det står under *Bra att testa vid tillfälle*. En punkt
 kan flyttas mellan rubrikerna när det visar sig att den behövs (eller inte).
 
-### 0.17.6
+### 0.17.7
 
-HMK – Kartografi 2025 (FS) och svaren på testet av 0.17.5.1 (byggd 2 december). WebKit och en riktig mus med
-mitthjulet saknas i testmiljön.
+Biblioteket (CÅ, CT–CV) och svaren på testet av 0.17.6 (byggd 3 december). IC–IG och II är byggda om och testas som
+IQ–IV; IH godkänd och struken; IJ står under *Bra* (ägaren: vi antar att det fungerar så länge). WebKit och en riktig
+mus med mitthjulet saknas i testmiljön.
 
-- **IC** Flytta och kopiera (efter HR), i 3D-vyn och Rita i plan: välj *Kopiera härifrån* på ett hörn och klicka
-  målet. Står originalet kvar? Välj *Flytta härifrån*, sikta på en mittpunkt på en annan kropp, skriv 1 och Enter: flyttas
-  kroppen 1 m mot den? Håll Shift medan du flyttar eller drar: går den bara längs riktningen där pekaren var? Flytta vyn
-  med mitthjulet medan du flyttar: följer punkterna kroppen? Har det streckade ursprungliga läget taket?
-- **ID** Pelaren (efter HS): välj en rund pelare. Syns rutan med hörnen utanför och sidornas mitt på omkretsen? Klicka en
-  punkt i rutan: *Flytta* och *Kopiera härifrån* från den? Fäster en annan kropp mot rutan och mitten? Klicka på kanten
-  av en fyrkantig pelare: kommer pelarens meny (utan entré)?
-- **IE** Muren (efter HT), i båda vyerna: slut en mur och klicka på en sträcka: *Öppna muren här*, *Ny punkt här*,
-  *Båge* (radien i fältet, *Åt andra hållet*). Klicka på en ände av en öppen mur: *Fortsätt rita muren*. Har muren
-  inga trianglar på ovansidan i 3D, ingen entré och inga hörnnummer i planvyn?
-- **IF** Vrid mot linje i 3D-vyn (efter HU): A, klicka en sida (eller en yta) på kroppen och sedan en sida på en annan
-  kropp eller ett hus. Blir de parallella? Är de dolda linjerna i den valda konturen uttonade?
-- **IG** Sol på fasaderna (efter HW): samma scen som i HO. Är de små strecken i konturerna med nu?
-- **IH** Ersätt i planvyn (efter HX): klicka på ett hus från Lantmäteriet och *Ersätt i omgivningen* respektive *Ersätt
-  som befintlig i projektet*. Blir det samma förenklade kropp som Ersätt i 3D-vyn?
-- **II** HMK (FS): skriv ut situationsplanen, Skriv ut i skala och platsanalysbladet med höjdkurvor, vägar, träd och
-  strandskydd. Står höjdkurvornas siffror med överdelen mot högre höjd? Är linjerna och färgerna rimliga på papper? Står
-  kartdeklarationen i upplysningen? Prova *Genomskinliga ytor*, *Strandskydd och vatten i svartvitt* och trädens färg
-  under REDOVISNING och Träd. Står vägnamnen rätt på situationsplanen?
-- **IJ** IFC (IfcMapConversion): läs in byggnadernas eller skissens lokala IFC i Archicad och Revit. Hamnar den rätt mot
-  SWEREF 99 (Archicad: Survey Point, Revit: Shared Coordinates)?
+- **IP** Biblioteket: lägg först `bibliotek-config.php` på servern (se *Biblioteket på servern* i
+  `docs/OVERLAMNING.md`) och öppna <https://hojdkurvor.se/bibliotek.php>: står det `"uppsatt": true`? Ersätt ett
+  landmärke i 3D-vyn, rätta det, *Dela med andra i Höjdkurvor* med nyckeln. Gör sedan ett utsnitt i ett annat projekt
+  (gärna i en annan zon): har huset en lapp (◆) i 3D-vyn, finns modellen under *Modell* när du klickar på huset, och
+  ersätter den huset i 3D, sol på fasaderna och filerna? Prova *Användarskapade där de finns* under Befintliga
+  byggnader. Står källraden på situationsplanen?
+- **IQ** Kopiera härifrån i Rita i plan (efter IC): fäster kopian mot hörn och mittpunkter, också på originalet? Håll
+  Shift medan du flyttar eller drar: blir den låsta riktningen en orange axel, i båda vyerna?
+- **IR** Pelarraden i Rita i plan (efter ID): dra raden. Syns det ursprungliga läget streckat, och fäster du mot dess
+  pelare? *Flytta härifrån* från en pelares punkt: fäster du mot de andra pelarnas punkter i det ursprungliga läget?
+- **IS** Muren (efter IE), i båda vyerna: dubbelklicka på sista punkten medan du ritar. Slutar muren öppen där? Är
+  trianglarna borta ur den valda murens kontur? Prova Överkant *Rak per sträcka*.
+- **IT** Vrid mot linje i 3D-vyn (efter IF): A, klicka en sida på kroppen och sedan en tomtgräns, en vägg på ett
+  befintligt hus och en annan skissad byggnad. Blir sidan parallell med varje?
+- **IU** Sol på fasaderna (efter IG): samma scen som i HO och IG. Är de små strecken i konturerna med nu?
+- **IV** Situationsplanen (efter II och övriga synpunkter): ligger upplysningen och licenstexterna i slipsen, som går
+  hela vägen upp? Står höjdkurvornas siffror på linjen och oftare? Är den vita rutan bakom vägnamnen borta, och syns
+  de ändå över vägytorna? Samma i Skriv ut i skala med bakgrundskarta.
 
 ## Bra att testa vid tillfälle
 
 Bekvämlighet, utseende, mobilen och sådant som inte ger fel underlag. Grupperat efter den version där
 testbehovet uppstod.
 
+### 0.17.7
+
+- **IW** Sockeln: skriv 0,5 i *Sockel, m* för ett block i lutande terräng. Slutar sockeln 0,5 m under FG, och syns
+  bjälklagslinjen vid FG? Töm fältet: går sockeln ner till marken igen?
+- **IX** Smartmenyn: dra i rubriken (⠿). Flyttar den sig, i båda vyerna?
+
 ### 0.17.6
 
+- **IJ** IFC (IfcMapConversion): läs in byggnadernas eller skissens lokala IFC i Archicad och Revit. Hamnar den rätt mot
+  SWEREF 99 (Archicad: Survey Point, Revit: Shared Coordinates)? *Ägaren 3 december: inte testat, vi antar att det
+  fungerar så länge.*
 - **IK** Ortho i Rita i plan: av från början; slå på och klicka en fasad eller gräns. Följer ritandet den linjen?
 - **IL** Listan över kropparna: hopfälld bakom listikonen i planvyn och under 04, med pelarna som en pelargrupp.
 - **IM** Nocken i 3D-vyn: *Vrid nocken 90°* och *Vänd pulpettaket* i smartmenyn för ett block med sadel- eller
@@ -207,6 +214,45 @@ bara det enklare flödet (markera, skicka till datorn, beställ), inte 3D-vyn.
 ## Inarbetat ur inkorgen
 
 Det som lämnades i inkorgen och byggdes direkt, så som det lämnades. Testas under *Att testa*.
+
+### 3 december 2026 → 0.17.7 (testet av 0.17.6)
+
+IH godkänd och struken; IJ inte testad (flyttad till *Bra*). Ägaren bad om att köra 0.17.7 (biblioteket) med
+rättelserna och publicera: *Jag har inte fått svar än men vi antar att vi antingen får ett positivt besked eller att vi
+kan tweaka det tillräckligt för att inte anses använda Lantmäteriets datamängder.*
+
+- **IC** i 2D snäpper man inte mot hörn eller mittpunkter vid "kopiera härifrån". I 3d funkar det bra, övriga punkter
+  ok. Om man har låst "förflyttningsaxel" med shift borde den axeln byta färg, typ orange eller nått. *Fäster mot
+  originalet, orange axel i båda vyerna (IQ).*
+- **ID** Om man drar-flyttar pelarraden så syns ingen "befintlig/preview i streckat vart man flyttar" utan då bara
+  flyttar man de svarta pelarna. Klickar man "flytta härifrån" på en punkt så kan man inte snappa på nån av de andra
+  pelarnas punkter. *Det ursprungliga läget streckat och att fästa mot (IR).*
+- **IE** dubbelklick när man ritar mur ska avsluta den öppen i den kontrollpunkten. Murarna har fortfarande trianglar i
+  överkant (se bifogat). Välj alternativ att ha rak överkant på muren per segment (+höjd). *Dubbelklick, inga veck i
+  konturen, Rak per sträcka (IS).*
+- **IF** Själva verktyget genererar ett hårkors för att man ska trycka på en linje men man får ingen träff oavsett om man
+  försöker trycka mot en tomtgräns, en befintlig genererad byggnad eller en annan skapad byggnad. Bör funka mot samma
+  saker som i Rita i plan. *Husen vid takfoten, linjer utanför bilden och närmaste vägg eller gräns vid ett klick på
+  huset eller marken (IT).*
+- **IG** Fortfarande små små streck som saknas, se bifogat *(IU: gränsen mellan synligt och skymt söks upp).*
+- **IH** ok *Struken.*
+- **II** Ska höjdsiffrorna verkligen bryta linjen? De brukar ligga över linjen tror jag så att man inte får en trasig
+  linje, se bifogat. De står också på ganska få ställen, typ bara ett ställe per höjdkurva så man måste leta länge efter
+  dem. Hade inte skadat med siffror på fler ställen i sitplanen. *På linjen och var 60:e mm (IV).*
+- **IJ** Orkar jag inte testa nu, vi får anta att det fungerar så länge.
+- Flytta "licenstexter" osv från sitplanens nedre vänstra hörn till att vara en del av slipsen på högersidan. Slipsen
+  kan täcka hela vägen upp till ritningsramen så att man får ett mer kvadratiskt utsnitt från kartan på vänstersidan.
+  *(IV)*
+- Lägg till bjälklagskontur vid FG-nivå. Gör "sockelhöjd" till en valbar parameter, nu verkar den bli en tolkning av
+  vad som krävs för att den ska landa på marken kring hela byggnaden. Ibland vill man kanske kunna sätta 0,5 meter
+  manuellt så att man kan kraga ut och sätta ett par pelare under. *(IW)*
+- Det här med vit bakgrund bakom texter i sitplan/skriv ut till skala ser inte klokt ut när det ligger nått färgat
+  bakom. Byt tillbaka till outline istället eller enligt HMK. *Tunn vit kontur runt tecknen (IV).*
+- Open streetmaps vägar lämnar ju en hel del att önska. Undrar om vi kunde lägga in en funktion för att skapa ett
+  edit-lager av vägarna så att man kan justera dem så att de ligger mer rätt efter ortofoto och tomtgränser. Men det
+  kräver nog en egen separat utredning med mockup. *Önskemål IO.*
+- Möjligt att dra och flytta kontextmeny/smartmeny (som vi kallar det i cad-apa) om den råkar hamna i vägen för det man
+  arbetar med. *(IX)*
 
 ### 2 december 2026 → 0.17.6 (testet av 0.17.5.1)
 
@@ -622,9 +668,9 @@ platsanalysens kartor och DXF:erna, inte kartan i appen om inget annat står.
 
 ### 0.17.7 – användarskapad omgivning, etapp 3: biblioteket (CÅ)
 
-Före 0.18.0 (beslut 1 december), men beror på svaret från Lantmäteriet (BÅ, CF): om användare får rita efter ögonmått
-ovanpå fotavtryck och ortofoto och dela modellerna. Se CÅ under *Version inte bestämd*, och CT–CV under 0.17.5.
-Källraden i utskrifterna: modellnamn, bidragsgivare och licens.
+Byggd 3 december (testas som IP). Ägaren 3 december: vi antar att svaret från Lantmäteriet (BÅ, CF) blir positivt,
+eller att det går att anpassa så att det inte räknas som att använda deras datamängder. CÅ och CT–CV stryks när IP är
+testad. Inskicket är bara öppet med bibliotekets nyckel; öppet inskick med villkor är etapp 4 (CÄ).
 
 ### 0.17.0 – Skissa i 3D, med användarskapad omgivning etapp 1 (`docs/SKISSA-I-3D.md`)
 
@@ -726,6 +772,10 @@ AO (punkt och radie sparas i projektet) är klar och struken. Kvar, i planens or
 
 ### Version inte bestämd
 
+- **IO** (3 december) Redigerbart lager för vägarna: OpenStreetMaps vägar ligger ofta fel. Skapa en egen kopia av
+  vägarna i projektet och justera linjerna och bredderna efter ortofotot och tomtgränserna, så att vägytorna,
+  vägnamnen och situationsplanen stämmer. *Kräver en egen utredning med mockup (ägaren). Hänger ihop med de beräknade
+  vägytorna (0.12.0, 0.14.3) och den strukna punkten att rätta vägytor för hand (1 december).*
 - **FQ** Sol på fasaderna: parametrar per träd (kronans underkant, form och täthet) i 3D-vyn och planvyn, i stället för antagandena per art (ägarens önskan 30 november, *så småningom*).
 - **FR** Sol på fasaderna: solskydd och andra åtgärder (markiser, utkragningar, skärmtak framför fönster) i versionen med åtgärder, som träden i 0.16.8. Hänger ihop med pagodan (CW).
 - **ED steg 2** (ägaren 1 december: hellre ett eget Höjdkurvor-tillägg till Archicad som fixar allt, planeras i en annan session) Byta trädobjekten mot Enscape-proxies (eller andra) automatiskt: ett Dynamo-skript i Revit som placerar en vald familj på punkterna i `_trad.csv`, och i Archicad ett skript eller Sök och välj. Steg 1 (IFC och CSV med art) är byggt i 0.17.3.

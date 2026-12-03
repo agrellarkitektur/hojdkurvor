@@ -683,7 +683,7 @@
     const p = { typ, x, y, vrid: +m.vrid || 0, lankar: [], golvAuto: true, pa: null };
     if (medPunkter) {
       p.pts = m.pts.map(q => [avrunda(q[0] - x), avrunda(q[1] - y)]);
-      if (typ === 'mur') { p.tjocklek = Math.max(0.02, +m.tjocklek || 0.2); p.topp = m.topp === 'rak' ? 'rak' : 'mark'; p.tak = 'platt'; }
+      if (typ === 'mur') { p.tjocklek = Math.max(0.02, +m.tjocklek || 0.2); p.topp = (['mark', 'rak', 'segment'].includes(m.topp) ? m.topp : 'mark'); p.tak = 'platt'; }
       if (typ === 'yta') { p.tak = 'platt'; p.th = 0; }
       if (typ === 'polygon') { p.nock0 = null; p.golvAuto = true; }
     } else {

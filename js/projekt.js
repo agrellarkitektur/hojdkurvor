@@ -111,7 +111,7 @@
       ut.gard = g;
     }
     if (Array.isArray(p.pts)) ut.pts = p.pts.filter(arPunkt).slice(0, 500).map(q => [q[0], q[1]]);
-    if (p.topp === 'rak' || p.topp === 'mark') ut.topp = p.topp;
+    if (['rak', 'mark', 'segment'].includes(p.topp)) ut.topp = p.topp;
     if (p.sluten === true) ut.sluten = true;
     if (Array.isArray(p.lankar)) ut.lankar = p.lankar.filter(x => typeof x === 'string').slice(0, 100).map(x => x.slice(0, 80));
     else ut.lankar = [];
@@ -171,6 +171,12 @@
       if ('lastForm' in v && typeof v.lastForm !== 'boolean') v.lastForm = false;
       // hel i planen vid gränsen mellan golvnivåer (0.17.2)
       if ('nivaHel' in v && typeof v.nivaHel !== 'boolean') delete v.nivaHel;
+      // modellen ur biblioteket (0.17.7): en kopia av geometrin finns i kroppen, bibl säger var den kom ifrån
+      if ('bibl' in v) {
+        const b = v.bibl;
+        if (!arObjekt(b) || typeof b.id !== 'string' || !/^[a-z0-9-]{1,40}$/.test(b.id)) delete v.bibl;
+        else v.bibl = { id: b.id, version: Math.max(1, Math.round(tal(b.version, 1))), namn: text(b.namn, 80), av: text(b.av, 80), licens: text(b.licens, 40), datum: text(b.datum, 10) };
+      }
       // pelarraden (0.17.5.1): rader, kolumner, avstånd och dolda platser
       if ('rad' in v) {
         const r = v.rad, hel = (x, a, b) => (typeof x === 'number' && isFinite(x) ? Math.min(b, Math.max(a, Math.round(x))) : null);
@@ -179,6 +185,13 @@
           dolda: Array.isArray(r.dolda) ? r.dolda.filter(k => typeof k === 'string' && /^\d+,\d+$/.test(k)).slice(0, 2500) : [] };
       }
     });
+    // valet av omgivning (0.17.7, CT–CU): standardhusen eller användarskapade där de finns, och per hus
+    // (nyckeln är husets id i Lantmäteriets data eller modellens id: 'standard' | 'bibl:<id>')
+    if ('omgivning' in ut.inmatning) {
+      const o = ut.inmatning.omgivning, val = {};
+      if (arObjekt(o) && arObjekt(o.val)) for (const [k, x] of Object.entries(o.val).slice(0, 5000)) if (typeof x === 'string' && /^(standard|bibl:[a-z0-9-]{1,40})$/.test(x)) val[String(k).slice(0, 80)] = x;
+      ut.inmatning.omgivning = { lage: arObjekt(o) && o.lage === 'anvandarskapad' ? 'anvandarskapad' : 'standard', val };
+    }
     ut.inmatning.sektioner.forEach(s => {
       s.namn = text(s.namn, 40);
       // siktdjupet i meter (0.17.3); saknas det gäller förvalet

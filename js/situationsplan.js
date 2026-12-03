@@ -873,13 +873,19 @@
         let tot = 0;
         for (let i = 1; i < k.pts.length; i++) tot += len(sub(k.pts[i], k.pts[i - 1]));
         if (tot < 40 * mm) continue;
-        let acc = 0;
-        for (let i = 1; i < k.pts.length; i++) {
+        // fler siffror (0.17.7, II): ungefär var 60:e mm på papperet längs kurvan, jämnt fördelade, minst en
+        const antal = Math.max(1, Math.round(tot / (60 * mm))), lagen = Array.from({ length: antal }, (_, j) => tot * (j + 0.5) / antal);
+        let acc = 0, nasta = 0;
+        for (let i = 1; i < k.pts.length && nasta < lagen.length; i++) {
           const a = k.pts[i - 1], b = k.pts[i], l = len(sub(b, a));
-          if (acc + l >= tot / 2) {
-            const p = add(a, mul(sub(b, a), l ? (tot / 2 - acc) / l : 0));
-            text('KURVTEXT', p, fmt(k.h, k.h % 1 ? 1 : 0), 1.8, { vinkel: HMK().kurvVinkel(a, b, u.hojd), ruta: true, farg: 'kurvsiffra' });
-            break;
+          while (nasta < lagen.length && acc + l >= lagen[nasta]) {
+            const p = add(a, mul(sub(b, a), l ? (lagen[nasta] - acc) / l : 0));
+            // siffran står på linjen, inte i den (0.17.7, II): linjen går hel, och siffrans fot ligger mot linjen
+            // på den högre sidan, med överdelen mot högre höjd
+            const vk = HMK().kurvVinkel(a, b, u.hojd), upp = [-Math.sin(vk), Math.cos(vk)], q = add(p, mul(upp, 0.3 * mm));
+            if (!u.ruta || (p[0] > u.ruta.xmin + 4 * mm && p[0] < u.ruta.xmax - 4 * mm && p[1] > u.ruta.ymin + 4 * mm && p[1] < u.ruta.ymax - 4 * mm))
+              text('KURVTEXT', q, fmt(k.h, k.h % 1 ? 1 : 0), 1.8, { vinkel: vk, va: 'bottom', farg: 'kurvsiffra' });
+            nasta++;
           }
           acc += l;
         }
@@ -940,13 +946,19 @@
   const FORMAT = { a4: [297, 210], a3: [420, 297] };
   const MARG = 10, VMARG = 20;   // vänster marginal för pärm
   const papper = (format, liggande) => { const [a, b] = FORMAT[format] || FORMAT.a3; return liggande ? [a, b] : [b, a]; };
-  /** Kartfältet på papperet (mm) och i zonen. centrum hamnar mitt i fältet ovanför ritningshuvudet. */
+  /**
+   * Kartfältet på papperet (mm) och i zonen, och slipsen (0.17.7): en spalt till höger hela vägen från ramens
+   * överkant till underkant med norrpil, upplysning, koordinatlista, teckenförklaring och ritningshuvud. Kartan
+   * till vänster blir mer kvadratisk, och centrum hamnar mitt i den.
+   */
   function ram({ format = 'a3', liggande = true, skala = 400, centrum }) {
     const [PW, PH] = papper(format, liggande), k = 1000 / skala;
-    const f = { x: VMARG, y: MARG, w: PW - VMARG - MARG, h: PH - 2 * MARG };
-    const c = centrum || [0, 0], my = f.y + f.h / 2 - 12;   // lite ovanför mitten: ritningshuvudet ligger nere till höger
-    const x0 = c[0] - (f.x + f.w / 2 - f.x) / k, y1 = c[1] + (my - f.y) / k;
-    return { papper: [PW, PH], falt: f, k, zon: { xmin: x0, xmax: x0 + f.w / k, ymax: y1, ymin: y1 - f.h / k } };
+    const hel = { x: VMARG, y: MARG, w: PW - VMARG - MARG, h: PH - 2 * MARG };
+    const bw = Math.round(Math.min(118, hel.w * (liggande ? 0.32 : 0.42)));
+    const f = { x: hel.x, y: hel.y, w: hel.w - bw, h: hel.h }, slips = { x: hel.x + hel.w - bw, y: hel.y, w: bw, h: hel.h };
+    const c = centrum || [0, 0];
+    const x0 = c[0] - f.w / 2 / k, y1 = c[1] + f.h / 2 / k;
+    return { papper: [PW, PH], falt: f, slips, hel, k, zon: { xmin: x0, xmax: x0 + f.w / k, ymax: y1, ymin: y1 - f.h / k } };
   }
   /** Mitten av byggnaderna (eller utsnittets mitt). */
   function mitt(volymer, utsnitt) {
@@ -1007,12 +1019,11 @@
       const va = o.va || 'middle', dy = va === 'middle' ? -0.34 * hmm : va === 'top' ? -0.72 * hmm : va === 'bottom' ? 0.22 * hmm : 0;
       x += dir[0] * dx + upp[0] * dy; y += dir[1] * dx + upp[1] * dy;
       const arg = { align: 'left', baseline: 'alphabetic', angle: o.vinkel || 0 };
-      // ingen vit kontur runt texten (0.16.8, ägarens önskan); där kontrasten är för dålig (höjdkurvornas
-      // värden, som ligger på linjen) en vit ruta bakom hela texten i stället
+      // höjdkurvornas värden och vägnamnen ligger på linjen: en tunn vit kontur runt tecknen (0.17.7, II), inte en
+      // vit ruta, som såg konstig ut över färgade ytor (vägar, strandskydd); linjen går hel under siffran
       if (o.ruta) {
-        const m = 0.35, lo = -0.25 * hmm - m, hi = 0.75 * hmm + m, q = (a, b) => [x + dir[0] * a + upp[0] * b, y + dir[1] * a + upp[1] * b];
-        const hr = [q(-m, lo), q(w + m, lo), q(w + m, hi), q(-m, hi)];
-        doc.setFillColor(255, 255, 255); doc.moveTo(hr[0][0], hr[0][1]); hr.slice(1).forEach(p => doc.lineTo(p[0], p[1])); doc.close(); doc.fill();
+        doc.setLineJoin('round'); doc.setDrawColor(255, 255, 255); doc.setLineWidth(Math.max(0.25, hmm * 0.22));
+        doc.text(String(s), x, y, Object.assign({ renderingMode: 'stroke' }, arg));
       }
       doc.setTextColor(...(o.farg || FARG.blck));
       doc.text(String(s), x, y, Object.assign({ renderingMode: 'fill' }, arg));
@@ -1100,7 +1111,7 @@
       const PT = 5.5, hmm = PT * 0.3528, upptaget = [];
       doc.setFont(mono, 'normal'); doc.setFontSize(PT);
       const bredd = t => doc.getTextWidth(t);
-      const norrpil = { x: f.x + f.w - 18, y: f.y, w: 18, h: 22 };
+      const norrpil = { x: -1e4, y: -1e4, w: 0, h: 0 };   // norrpilen ligger i slipsen sedan 0.17.7
       const krock = (r, q) => r.x < q.x + q.w && q.x < r.x + r.w && r.y < q.y + q.h && q.y < r.y + r.h;
       for (const x of kr.xs) {
         const a = P([x, z.ymax])[0], t = 'E ' + fmt(x, 0), ruta = { x: a, y: f.y + 0.8, w: hmm + 0.8, h: bredd(t) };
@@ -1127,21 +1138,32 @@
   }
   /** Ramen runt planen (0.16.4 utbruten ur pdf): norrpil, ritningshuvud, teckenförklaring, koordinatlista, upplysning, skalstock. */
   function rama(doc, skrift, font, opt, R, rm, skala, format) {
-    const [, PH] = rm.papper, f = rm.falt, k = rm.k;
-    // norrpil: sann nord, vriden med meridiankonvergensen i planens mitt (0.16.6; förut rutnätets nord).
+    const [, PH] = rm.papper, f = rm.falt, k = rm.k, S = rm.slips;
+    const bx = S.x, bw = S.w;
+    // slipsen (0.17.7): vit spalt med ram, hela vägen upp
+    doc.setFillColor(255, 255, 255); doc.setDrawColor(23, 25, 27); doc.setLineWidth(0.35); doc.rect(S.x, S.y, S.w, S.h, 'FD');
+    // norrpil överst i slipsen: sann nord, vriden med meridiankonvergensen i planens mitt (0.16.6; förut rutnätets nord).
     // opt.sannNord = vinkeln i grader medurs från rutnätets nord.
-    const nx = f.x + f.w - 12, ny = f.y + 18, a = (opt.sannNord || 0) * RAD, c0 = [nx, ny - 4];
+    const nx = bx + 12, ny = S.y + 18, a = (opt.sannNord || 0) * RAD, c0 = [nx, ny - 4];
     const R2 = (x, y) => { const dx = x - c0[0], dy = y - c0[1]; return [c0[0] + dx * Math.cos(a) - dy * Math.sin(a), c0[1] + dx * Math.sin(a) + dy * Math.cos(a)]; };
     const [t1, v1, m1, h1, n1] = [R2(nx, ny - 10), R2(nx - 3.2, ny + 2), R2(nx, ny), R2(nx + 3.2, ny + 2), R2(nx, ny - 13.6)];
     doc.setFillColor(...FARG.blck); doc.setDrawColor(...FARG.blck); doc.setLineWidth(0.25);
     doc.triangle(t1[0], t1[1], v1[0], v1[1], m1[0], m1[1], 'F'); doc.triangle(t1[0], t1[1], h1[0], h1[1], m1[0], m1[1], 'S');
     skrift('N', n1[0], n1[1] + 1.1, 0, { pt: 10, fet: true, ha: 'center' });
+    // skalstocken bredvid norrpilen: 4 delar à 2, 5 eller 10 m
+    const steg = [2, 5, 10, 20].find(s2 => s2 * 4 * k >= 30 && s2 * 4 * k <= bw - 34) || [2, 5, 10, 20].find(s2 => s2 * 4 * k >= 20) || 20;
+    const sx = bx + 26, sy = S.y + 16;
+    doc.setLineWidth(0.2); doc.setDrawColor(...FARG.blck);
+    for (let i = 0; i < 4; i++) { doc.setFillColor(...(i % 2 ? [255, 255, 255] : FARG.blck)); doc.rect(sx + i * steg * k, sy, steg * k, 1.4, 'FD'); }
+    for (const i of [0, 2, 4]) skrift(String(i * steg), sx + i * steg * k, sy - 1.2, 0, { pt: 6, mono: true, ha: 'center', va: 'bottom' });
+    skrift('m', sx + 4 * steg * k + 2, sy - 1.2, 0, { pt: 6, mono: true, va: 'bottom' });
+    skrift(`Skala 1:${skala} (${format.toUpperCase()})`, sx, sy + 5.2, 0, { pt: 6, mono: true, va: 'bottom' });
+    doc.setLineWidth(0.15); doc.setDrawColor(23, 25, 27); doc.line(bx, S.y + 26, bx + bw, S.y + 26);
 
-    // ritningshuvudet nere till höger, teckenförklaringen ovanför
-    const bw = Math.min(118, f.w * 0.45), bx = f.x + f.w - bw;
+    // ritningshuvudet nederst i slipsen, teckenförklaringen och koordinatlistan ovanför
     const tOvre = tecken(doc, skrift, R, bx, bw, ritningshuvud(doc, skrift, font, opt, bx, bw, f, skala, format));
-    koordinatlista(doc, skrift, R.koordlista, bx, bw, tOvre, f, opt.zonNamn);
-    // upplysningen och skalstocken nere till vänster
+    const kOvre = koordinatlista(doc, skrift, R.koordlista, bx, bw, tOvre, f, opt.zonNamn);
+    // upplysningen och licenstexterna under norrpilen (0.17.7: förut nere till vänster på kartan)
     const upp = [
       'Fastighetsgränser och byggnader ur Lantmäteriets fastighetsindelning och byggnadsskikt (© Lantmäteriet, CC BY 4.0).',
       'Gränserna är inte juridiskt säkerställda. Kontrollera med kommunen vilket kartunderlag som krävs.',
@@ -1149,20 +1171,19 @@
     ].concat(R.trad && R.trad.length ? [TRAD_NOT] : [], opt.kallor ? [opt.kallor] : [],
       // kartdeklarationen (0.17.6, HMK 3.4.3): aktualitet, osäkerhet och hänvisningen till handboken
       HMK().deklaration({ laserDatum: opt.deklaration && opt.deklaration.laserDatum, fastighetDatum: opt.deklaration && opt.deklaration.fastighetDatum,
-        fastigheter: R.linjer.some(l => l.lager === 'GRANS'), byggnader: R.ytor.some(y => y.fyll === 'lmhus') }));
-    doc.setFont(font, 'normal'); doc.setFontSize(6.2);
-    const uw = Math.max(60, f.w - bw - 12), rader = upp.flatMap(s => doc.splitTextToSize(s, uw - 4));
-    const uh = 3.2 + rader.length * 2.8, ux = f.x, uy = f.y + f.h - uh;
-    doc.setFillColor(255, 255, 255); doc.setDrawColor(...FARG.blck); doc.setLineWidth(0.25); doc.rect(ux, uy, uw, uh, 'FD');
-    rader.forEach((r, i) => skrift(r, ux + 2, uy + 2.6 + i * 2.8, 0, { pt: 6.2, farg: FARG.gra }));
-    // skalstock: 4 delar à 2, 5 eller 10 m
-    const steg = [2, 5, 10, 20].find(s => s * 4 * k >= 30) || 20, sx = ux + 4, sy = uy - 7;
-    doc.setFillColor(255, 255, 255); doc.rect(sx - 3, sy - 4.5, 4 * steg * k + 12, 10.5, 'F');
-    doc.setLineWidth(0.2); doc.setDrawColor(...FARG.blck);
-    for (let i = 0; i < 4; i++) { doc.setFillColor(...(i % 2 ? [255, 255, 255] : FARG.blck)); doc.rect(sx + i * steg * k, sy, steg * k, 1.4, 'FD'); }
-    for (const i of [0, 2, 4]) skrift(String(i * steg), sx + i * steg * k, sy - 1.2, 0, { pt: 6, mono: true, ha: 'center', va: 'bottom' });
-    skrift(`m   Skala 1:${skala} (${format.toUpperCase()})`, sx + 4 * steg * k + 3, sy - 1.2, 0, { pt: 6, mono: true, va: 'bottom' });
-    skrift('Skriv ut i verklig storlek (100 %). Kontrollera skalan med skalstocken.', f.x, PH - MARG + 4.5, 0, { pt: 6, farg: FARG.gra });
+        fastigheter: R.linjer.some(l => l.lager === 'GRANS'), byggnader: R.ytor.some(y => y.fyll === 'lmhus') }),
+      opt.omgivningKalla ? [opt.omgivningKalla] : [],
+      ['Skriv ut i verklig storlek (100 %). Kontrollera skalan med skalstocken.']);
+    const uy0 = S.y + 29, ledigt = (kOvre != null ? kOvre : tOvre) - 2 - uy0;
+    let pt = 6.2, rader;
+    // texten krymper lite om slipsen blir trång, men inte under 5 pt
+    for (;;) {
+      doc.setFont(font, 'normal'); doc.setFontSize(pt);
+      rader = upp.flatMap(s2 => doc.splitTextToSize(s2, bw - 6));
+      if (rader.length * pt * 0.45 <= ledigt || pt <= 5) break;
+      pt -= 0.3;
+    }
+    rader.forEach((r, i) => skrift(r, bx + 3, uy0 + 1.6 + i * pt * 0.45, 0, { pt, farg: FARG.gra }));
   }
   /**
    * Rutorna på papperet som döljer planen (0.16.4, DF): ritningshuvudet, teckenförklaringen, koordinatlistan,
@@ -1194,8 +1215,8 @@
     const skrift = () => {};
     rama(doc, skrift, 'x', opt, ritning(opt, { skala }), rm, skala, format);
     const f = rm.falt;
-    ut.push({ x: f.x + f.w - 18, y: f.y + 3, w: 12, h: 18 });   // norrpilen
-    return { ram: rm, rutor: ut.filter(r => r.x >= f.x - 0.01 && r.y >= f.y - 0.01 && r.w > 0 && r.h > 0) };
+    // allt utom kartan ligger i slipsen sedan 0.17.7, så inget döljer planen längre
+    return { ram: rm, rutor: ut.filter(r => r.x >= f.x - 0.01 && r.x + r.w <= f.x + f.w + 0.01 && r.y >= f.y - 0.01 && r.w > 0 && r.h > 0) };
   }
   /** Ritningshuvudet. Ger överkanten (mm). */
   function ritningshuvud(doc, skrift, font, opt, bx, bw, f, skala, format) {
@@ -1311,11 +1332,12 @@
    */
   function koordinatlista(doc, skrift, lista, bx, bw, botten, f, zonNamn) {
     if (!lista || !lista.length) return botten;
-    // en rubrik per byggnad (0.16.4, DJ), sedan hörnen; i spalter om 56 mm så att listan inte blir högre än 14 rader
+    // en rubrik per byggnad (0.16.4, DJ), sedan hörnen; i spalter om 56 mm så att listan inte blir högre än 22 rader
+    // (14 före 0.17.7, då slipsen inte gick hela vägen upp)
     const rader = [];
     lista.forEach((p, i) => { if (p.grupp && (i === 0 || lista[i - 1].grupp !== p.grupp)) rader.push({ rubrik: p.grupp }); rader.push(p); });
     const radH = 3.0, SW = 56, maxSp = Math.max(1, Math.floor(bw / SW));
-    const sp = Math.min(maxSp, Math.max(1, Math.ceil(rader.length / 14)));
+    const sp = Math.min(maxSp, Math.max(1, Math.ceil(rader.length / 22)));
     // spalterna delas så att en rubrik inte hamnar sist i en spalt
     const spalter = [];
     let kvar = rader.slice();
@@ -1381,7 +1403,9 @@
       if (!block[bn]) block[bn] = { objekt: TS.plan(t.sym) };
       obj.push({ typ: 'insert', lager: NAMN[t.lager], block: bn, x: t.p[0], y: t.p[1], s: t.s });
     });
-    R.texter.forEach(t => obj.push({ typ: 'text', lager: NAMN[t.lager], x: t.p[0], y: t.p[1], h: t.h * mm * 0.75, text: t.text, vinkel: t.vinkel / RAD, centrerad: !t.ha || t.ha === 'center', just: t.ha }));
+    // texter med foten mot punkten (höjdkurvornas siffror, 0.17.7) flyttas upp en halv texthöjd: DXF:en centrerar
+    const upp = t => (t.va === 'bottom' ? [-Math.sin(t.vinkel) * t.h * mm * 0.45, Math.cos(t.vinkel) * t.h * mm * 0.45] : [0, 0]);
+    R.texter.forEach(t => obj.push({ typ: 'text', lager: NAMN[t.lager], x: t.p[0] + upp(t)[0], y: t.p[1] + upp(t)[1], h: t.h * mm * 0.75, text: t.text, vinkel: t.vinkel / RAD, centrerad: !t.ha || t.ha === 'center', just: t.ha }));
     // utbredningen med en slinga: med höjdkurvorna blir det hundratusentals punkter, och Math.min(...pts)
     // sprängde stacken (0.16.4, DF: filen blev 0 kB)
     let ext = null;

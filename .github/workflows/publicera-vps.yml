@@ -123,7 +123,7 @@ jobs:
               echo "::error::$f stämmer inte på servern"; fel=1
             fi
           done < <(find . -type f -print0)
-          for f in stac.php geodata.php synpunkter.php; do
+          for f in stac.php geodata.php synpunkter.php bibliotek.php; do
             echo "$f svarar $(curl -s -o /dev/null -w '%{http_code}' "${SIDA}$f")"
           done
           [ $fel = 0 ] && echo "Alla filer stämmer på ${SIDA}"

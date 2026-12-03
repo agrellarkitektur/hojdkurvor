@@ -1,9 +1,27 @@
 # Överlämning
 
 Läget när en session slutar, så att nästa kan ta vid. Skrivs om vid varje
-överlämning; historiken finns i git. Senast: 2 december 2026, 0.17.6.
+överlämning; historiken finns i git. Senast: 3 december 2026, 0.17.7.
 
 ## Läget
+
+- **0.17.7** 3 december (grenen `v0.17.7`): **biblioteket med användarskapade omgivningsbyggnader** (CÅ, CT–CV) och
+  **svaren på ägarens test av 0.17.6** (IH godkänd; IC, ID, IE, IF, IG, II och fem övriga synpunkter). Ägaren bad om
+  att köra 0.17.7 och publicera, och att anta att svaret från Lantmäteriet (BÅ, CF) blir positivt eller går att
+  anpassa. Byggt: `bibliotek.php` och `js/bibliotek.js`, valet Omgivning per projekt och Modell per hus, lapparna i
+  3D-vyn, kropparna ur biblioteket i skissen med en kopia av geometrin, Dela med andra i Höjdkurvor med nyckeln,
+  källraden på ritningarna; Kopiera härifrån som fäster mot originalet och Shift i orange (IC), spöket och snäpp mot
+  ursprunget när man drar i planvyn (ID), dubbelklick som avslutar muren, inga veck i murens kontur och överkanten Rak
+  per sträcka (IE), Vrid mot linje mot hus och gränser (IF), gränsen mellan synligt och skymt i sol på fasaderna (IG),
+  kurvsiffrorna på linjen och oftare (II), slipsen hela vägen upp med licenstexterna, sockeln som val och
+  FG-linjen, ingen vit ruta bakom texter, flyttbar smartmeny. Testpunkter IP–IV (Måste) och IW–IX (Bra); IO
+  (redigerbara vägar) är ett önskemål. Se *0.17.7* nedan. Körda: alla 28 enhetstester (nya `bibliotek.test.js`, som
+  också startar `bibliotek.php` med `php -S` om PHP finns), nya `bibliotek_0177_test.py` och gränssnittstesterna i
+  listan under *0.17.7*, i temat ritning. Situationsplanen och fasadsolbladet är renderade och granskade.
+  **Ägaren måste göra**: lägga `bibliotek-config.php` på VPS:en (se *Biblioteket på servern*). Utan den svarar
+  biblioteket med en tom lista och appen använder standardhusen. **Inte provat**: `bibliotek.php` på VPS:en (PHP:s
+  pdo_sqlite och att Caddy släpper igenom filen; reserven är en JSON-fil, provad med `php -n`), iPhone, riktig mus,
+  modeller i en annan zon än där de ritades (prövat i Node med en förskjutning, inte med en riktig zon).
 
 - **0.17.6** 2 december (grenen `v0.17.6`): **HMK – Kartografi 2025 (FS) och svaren på ägarens test av 0.17.5.1** (HV
   godkänd; HR, HS, HT, HU, HW, HX och åtta övriga synpunkter). Ägaren bad om att köra 0.17.6 tillsammans med rättelserna
@@ -549,6 +567,62 @@ Läget när en session slutar, så att nästa kan ta vid. Skrivs om vid varje
   generellt bra ut.
 - **0.8.1** godkänd på Windows 27 oktober. iPhone (två fingrar i 3D) är
   fortfarande inte testad.
+
+## 0.17.7
+
+- **Biblioteket på servern**: `bibliotek.php` läser `bibliotek-config.php` i mappen ovanför appen (`/srv/apps/www/`)
+  eller i appens mapp (`/srv/apps/www/hojdkurvor/`); publiceringen skickar aldrig `*-config.php` och tar aldrig bort
+  den. Filen: `<?php return ['nyckel' => '…', 'mapp' => '/srv/apps/data/hojdkurvor'];`. Mappen ska vara skrivbar för
+  PHP-processen och ligga utanför appens mapp (rsync `--delete` tar annars bort databasen). SQLite om pdo_sqlite finns
+  (`bibliotek.sqlite`), annars `bibliotek.json` med `flock`. `kort()` i stället för `mb_substr` om mbstring saknas.
+  Kontroll: `GET bibliotek.php` ger `{ uppsatt, lagring, antal, fel }`. Skriva kräver samma värdnamn i
+  `Origin`/`Referer` som `Host` (som `synpunkter.php`), JSON och `X-Bibliotek-Nyckel`. Rimlighet: läge i Sverige,
+  högst 1,5 km, 200 kroppar, 1,5 MB. Svar på `?bbox=` cachas 60 s. **Om Caddy bara släpper igenom vissa PHP-filer**
+  måste `bibliotek.php` läggas till i `drift/apps.caddy` (agrellarkitektur/apps); inte kontrollerat (repot är privat).
+- **Klienten** (`js/bibliotek.js`, `Bibliotek`): `normFot` (decimeter, moturs, från minsta hörnet), `kontrollsumma`
+  (SHA-256 av `hk1:` + hörnen, 32 tecken, `crypto.subtle`), `overlapp` (rutnät 60 × 60 över det gemensamma),
+  `matcha(modeller, hus)` (summa, annars överlapp ≥ 0,5 åt båda hållen eller huset ≥ 0,9 under modellen), `forBibliotek`
+  (kropparna till SWEREF 99 TM med `Projekt.flyttaVolym`, utan förslag, lås, mått, entréer, kalla, bibl; fotavtrycket
+  ur `Kropp.union`, den största ringen), `iZon` (nya id med länkarna och `pa` omskrivna, `roll: 'omgivning'`,
+  `status: 'befintlig'`, `bibl`, `kalla` = husens id med komma), `kallrad`, `hamta`, `skicka`.
+- **`kalla` med komma** (en modell kan ersätta flera hus): `Kropp.ersatta` delar på komma. Andra ställen jämför bara
+  `kalla != null`.
+- **app.js**, blocket *Biblioteket* efter Ersätt: `state.omgivning = { lage, val }` (sparas som
+  `inmatning.omgivning`, läses i `oppnaProjekt`, rensas i `Projekt.las`), `state.bibl = { status, modeller, traffar }`.
+  `hamtaBibliotek(byggAlla, epsg, r)` räknar kontrollsummor bara för hus nära en modell. `tillampaOmgivning()` lägger
+  in eller tar bort kropparna efter valet (valet per hus går före projektets; en egen kropp med `kalla` på huset går
+  före `anvandarskapad`, men ett val för huset tar bort den). Skapa: `bibliotekISkapa` i `skapaByggnader` efter
+  `Byggnad.hojder`, före `Kropp.ersatta`, så att analyserna räknar med det valda; `kor.volymer` byts. Inläst resultat:
+  `hamtaBibliotek` i `visaInlastResultat`. `visaAlternativ3d` (lapparna, `vy3d.alternativ`), `visaHusModell` (raden
+  Modell i husets panel), `visaBiblVald` (rutan i Skissa), dialogen `#bibl-dialog` (namnet och nyckeln i localStorage).
+  Källraden: `omgivningKalla` till `Situationsplan.pdf` (raden i slipsen), `kallor` i Skriv ut i skala och
+  platsanalysbladet, `OMGIVNING UR BIBLIOTEKET` i info-filen. Testkrokar `TERRANG_TEST.bibliotek()`, `.omgivning()`,
+  `window.TERRANG_BIBLIOTEK`; testservern svarar som `bibliotek.php` med nyckeln `bibl-test`.
+- **Projektfilen**: `bibl` på kroppen (`{ id, version, namn, av, licens, datum }`) och `inmatning.omgivning`
+  (`{ lage, val: { husid: 'standard' | 'bibl:<id>' } }`). Inget i formatet tas bort, så `Projekt.VERSION` är kvar på 2.
+- **Planvyn**: `hittaSnapp` fäster mot `S.spok` (det ursprungliga läget när man drar, `drag.orig`), ritat med
+  `.pv-ursprung`; Flytta/Kopiera i steg `mal` utesluter inte den egna gruppen (originalet står kvar). `.pv-axellas` och
+  `.pv-opband.pv-las` (orange) när riktningen är låst; `S.spokLas` när man drar. Muren: ett klick inom 6 px från den
+  senaste punkten avslutar (`klarLinje`), dubbletter tas bort.
+- **3D-vyn**: `lasMat` (orange) i `malLapp`; `ritKlick` avslutar på den senaste punkten inom 7 px; `kantNara` provar
+  husen vid marken och takfoten (`fastaMal[].z`), linjer som går utanför bilden (`framfor`), och vid ett klick på ett hus
+  (`husLager`) eller marken närmaste vägg eller gräns inom 3 respektive 2 m. Murens och skivans konturer med
+  `V3.kanter(mesh, { vinkel: 40 })` (förut 1°, därav trianglarna i den valda konturen). `andraVald({ sockel })`,
+  FG-linjen i våningsslingan (`k = 0`). `alternativ(lista)` och `markhojd(x, y)` i API:t.
+- **Kroppgeo**: `topp: 'segment'` (vågrät per sträcka, högsta marken längs sträckan + höjden).
+- **Sol på fasaderna** (`fasadsolblad.js`): `synsT` med `NUDD` (3 cm åt sidorna) och `grans` (bisektion, 12 steg)
+  mellan proven, så att en kontur slutar där den går in bakom en kropp.
+- **Situationsplanen**: `ram()` ger `falt` (kartan), `slips` och `hel`; centrum mitt i kartan. `rama` ritar slipsen med
+  norrpil och skalstock överst, upplysningen (krymper ned till 5 pt om det blir trångt), koordinatlistan (högst 22 rader
+  per spalt), teckenförklaringen och ritningshuvudet. `rutor()` ger inga rutor längre. Kurvsiffrorna: `va: 'bottom'`,
+  0,3 mm upp på den högre sidan, ungefär var 60:e mm (`antal = round(tot / 60 mm)`), inte inom 4 mm från ramen; i DXF:en
+  flyttade upp en halv texthöjd. `ruta: true` (vägnamnen) ger en vit kontur runt tecknen (`renderingMode: 'stroke'`),
+  inte en vit ruta; samma i `Utskrift` över bakgrundskarta och ortofoto.
+- **Smartmenyn**: drag i `.pv-sm-rubrik` (pekarhändelser på `el`, inom behållaren).
+- Gränssnittstester körda för 0.17.7: `bibliotek_0177_test.py` (nytt), `rattelser_0176_test.py`, `skissa_01751_test.py`,
+  `smartmeny_test.py`, `planverktyg_test.py`, `situationsplan_test.py`, `planvy_test.py`, `skissa_0175_test.py`,
+  `projekt_test.py`, `fasadsol_test.py`, `ui_test.py`, `mobil_test.py`, `rattelser_0172_test.py`, `skissa3d_test.py`,
+  `export_0173_test.py` (temat ritning).
 
 ## 0.17.6
 
@@ -1814,8 +1888,8 @@ november). Besluten 1 december står under *Besked 1 december 2026* i `docs/SYNP
 | 0.17.5 | Resten av Skissa i 3D, första delen: smartmenyn och palett gemensamma i 2D och 3D (HF, HG), mur, polygon, skiva, pelare, Vrid i tre klick, hus utan laserhöjd, texten om enkelheten (byggd 1 december; testas som HH–HN) |
 | 0.17.5.1 | Resten av Skissa i 3D och svaren på testet av 0.17.5: punkterna att fästa mot, konturen, Vrid mot linje, pelarraden, sluten mur, spikfiltret, vinklarna, gården i skalet, gavelspetsarna, snäpp mot laserdatan (byggd 2 december; testas som HR–HÄ) |
 | 0.17.6 | Redovisning enligt HMK – Kartografi 2025 (FS), fältet anteckning, ortofoto i platsanalysbladet, IfcMapConversion, och svaren på testet av 0.17.5.1 (byggd 2 december; testas som IC–IN) |
-| 0.17.6.x | Rättelser efter testet av 0.17.6 vid behov |
-| 0.17.7 | Omgivningen etapp 3, biblioteket (CÅ, CT–CV); beror på svaret från Lantmäteriet (BÅ, CF) |
+| 0.17.7 | Omgivningen etapp 3, biblioteket (CÅ, CT–CV), och svaren på testet av 0.17.6 (byggd 3 december; testas som IP–IX) |
+| 0.17.7.x | Rättelser efter testet av 0.17.7 vid behov |
 | 0.18.0 | Arbetsgången (CD, CC, BK; Skapa delas i Hämta underlag och Skapa analys) och ikonbaserat gränssnitt (BL); förslag 2 december: omtaget av gränssnittet (HÖ, IA, IB) i samma version |
 | 0.19.0 | Bedömning med regelbok för befintliga analyser |
 | 0.20.0 | Förslag och sparade vyer (projektfilen etapp 3); förslagen jämförs också på bedömningen; IFC-import som förslag (EB) |
@@ -1823,10 +1897,11 @@ november). Besluten 1 december står under *Besked 1 december 2026* i `docs/SYNP
 | 0.22.0 → | Geologi (etapp 0–4), bilagor (AM, AN, DS) och resten; nya analyser omgång 2 |
 | ej bestämd | Omgivningen etapp 4 (CÄ, efter juristgranskning); sol på fasaderna: pagoda, STRÅNG, reflexer, krökta ytor, parametrar per träd, åtgärder (CW–CY, GS, FQ, FR; inte prioriterat) |
 
-1. För in ägarens svar på 0.17.6 (IC–IJ under *Måste testas före nästa version* i `docs/SYNPUNKTER.md`; IK–IN och de
-   äldre under *Bra*). Rättelserna blir nästa version.
-2. 0.17.7 (biblioteket): fråga ägaren om Lantmäteriet har svarat (BÅ, CF) innan den börjar. Annars nästa steg i planen
-   för 0.18.0 (`plan-0.18.0.md` i claude.ai-projektet): glasmockupen ritas om först och godkänns före bygget.
+1. För in ägarens svar på 0.17.7 (IP–IV under *Måste testas före nästa version* i `docs/SYNPUNKTER.md`; IW–IX och de
+   äldre under *Bra*). Rättelserna blir 0.17.7.x. Fråga om `bibliotek-config.php` ligger på servern och om
+   `https://hojdkurvor.se/bibliotek.php` säger `"uppsatt": true`.
+2. Nästa steg i planen för 0.18.0 (`plan-0.18.0.md` i claude.ai-projektet): glasmockupen ritas om först och godkänns
+   före bygget. Svaret från Lantmäteriet (BÅ, CF) kan ändra biblioteket.
 3. Kvar av Skissa i 3D (ägaren avgör): handtagen för nockände, var lutningen börjar och gering, Ersätt som växer ut ur
    ytmodellen.
 4. Vägnamnen finns bara på situationsplanen (PDF och DXF), inte i planvyns förhandsvisning.

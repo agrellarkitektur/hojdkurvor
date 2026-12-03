@@ -58,8 +58,8 @@ textfilerna, som inte behövs men inte heller skadar) till en webbserver, till
 exempel som `public_html/hojdkurvor/` på ett webbhotell med Apache (`.htaccess`
 sätter då cache och teckenkodning). WordPress påverkas inte, eftersom riktiga
 mappar går före WordPress omskrivningar. Ingen databas behövs. PHP behövs bara för reservvägarna
-`stac.php` och `geodata.php` och för formuläret Skicka synpunkter
-(`synpunkter.php`), se nedan.
+`stac.php` och `geodata.php`, för formuläret Skicka synpunkter
+(`synpunkter.php`) och för biblioteket (`bibliotek.php`), se nedan.
 
 Lantmäteriets servrar (dl1.lantmateriet.se och api.lantmateriet.se) tillåter
 anrop från webbläsaren oavsett webbplats: de svarar med det ursprung som
@@ -94,6 +94,8 @@ Internt heter temana `ritning`, `lugn` och `mork`.
 - `geodataProxy` – reserv om webbläsaren inte får fråga Naturvårdsverket,
   Riksantikvarieämbetet eller Myndigheten för civilt försvar direkt. Standard
   `geodata.php`.
+- `bibliotek` – Höjdkurvors bibliotek med användarskapade omgivningsbyggnader (0.17.7). Standard `bibliotek.php`.
+  Tomt värde: bara standardhusen.
 - `cadApaUrl` – adress till cad-apa. Standard `https://cad-apa.danaid.cloud/`.
 - `visaCadApa` – visar knapparna som skickar platsen till cad-apa (*Rita i cad-apa*, *Fortsätt rita i cad-apa*, *Spara platsfil för cad-apa*). `false` sedan 0.16.6, tills cad-apa är i beta.
   Skissen tillbaka tas bara emot från samma ursprung.
@@ -132,6 +134,26 @@ Formuläret tas bara emot som JSON från en sida på samma värdnamn som skripte
 (`Origin`, annars `Referer`, och `Sec-Fetch-Site`), så att en annan webbplats
 inte kan få sina besökare att skicka det. Ligger appen bakom en proxy som
 byter värdnamn måste proxyn skicka med det ursprungliga `Host`.
+
+## Biblioteket (bibliotek.php)
+
+Användarskapade omgivningsbyggnader (0.17.7), till exempel landmärken som standardhusen ur laserdatan gör fel. Alla
+kan läsa (`GET bibliotek.php?bbox=E1,N1,E2,N2` i SWEREF 99 TM, `?id=` för en modell med versioner); bara den som har
+bibliotekets nyckel kan lägga in modeller och ändra status (POST, rubriken `X-Bibliotek-Nyckel`). Öppet inskick med
+villkor kommer senare. Biblioteket sparar inget ur Lantmäteriets byggnadsskikt: modellen har en kontrollsumma av
+husets fotavtryck och sitt eget fotavtryck för matchningen (`js/bibliotek.js`).
+
+Inställningarna står i `bibliotek-config.php` på servern, i mappen ovanför appen eller i appens mapp (publiceringen
+skickar aldrig `*-config.php` och tar aldrig bort den):
+
+```php
+<?php return ['nyckel' => 'en lång slumpad nyckel', 'mapp' => '/srv/apps/data/hojdkurvor'];
+```
+
+`mapp` ska vara skrivbar för PHP och ligga utanför appens mapp, som publiceringen speglar. Databasen är SQLite
+(`bibliotek.sqlite`) om PHP har pdo_sqlite, annars en JSON-fil (`bibliotek.json`). Öppna
+<https://hojdkurvor.se/bibliotek.php> för att se om biblioteket är uppsatt. Utan inställningar svarar läsningen med
+en tom lista, och appen använder standardhusen.
 
 ## stac.php och geodata.php
 
@@ -205,6 +227,7 @@ Vanlig JavaScript utan byggsteg. Varje fil lägger ett globalt objekt på `windo
 - `js/trad3d.js` (`Trad3D`) – trädmodellerna i 3D (gran, tall, lövträd och björk; enkla och detaljerade i flera varianter), också till cad-apa; laddas med sidan
 - `js/volym3d.js` (`Volym3D`) – volymerna att modellera i 3D: primitiver, takytor, snäpp, kontakter, länkar och konturer; laddas med sidan (takytorna används också i skissens DXF); från 0.16.5 också kropparna i den nya modellen (`nyStil`, `nyForm`, `harledd`, `behallForm`); från 0.17.0 `nyKropp` (paletten), `tillNyStil`, `takFor`, `satTak`, `lutningFor`, `satLutning` och `vaningar`; från 0.17.1 `kanter` (konturerna ur meshen) och valm som tak; från 0.17.5.1 pelarraden (`pelarrad`, `doldaPelare`, `likaPelare`) och vinklarna i hörnen (`hornVinklar`)
 - `js/kroppgeo.js` (`Kroppgeo`, 0.16.5) – geometrin för kropparna i Skissa i 3D, flyttad ur prototypen: basformer, takformer, ändar, gård, mur, yta och sfär som fotavtryck med hål och sluten mesh (från 0.16.5, i bruk från 0.17.0; ren geometri, testas i Node); från 0.17.1 krökta ytor (`mesh.mjuk`), konturerna (`kanter`) och skärmtak
+- `js/bibliotek.js` (`Bibliotek`, 0.17.7) – biblioteket med användarskapade omgivningsbyggnader: kontrollsumman av ett fotavtryck, överlappet, matchningen mot husen, kropparna till och från biblioteket i SWEREF 99 TM och källraden (ren geometri, testas i Node)
 - `js/kropp.js` (`Kropp`, 0.14.0) – byggnadskropparna: status, huvudbyggnad, källa och entré ovanpå volymerna, inmatningsraden, mått till tomtgräns, yttermått, mått mellan kroppar, FG-text och BYA (från 0.16.3 med Lantmäteriets hus på fastigheten, `byaMedHus`); från 0.16.0 union och yttre skal; från 0.16.4 markering på polygoner, `rivsKryss`, `dockning` och `beskrivning`; från 0.17.0 rollen omgivning (`omgivning`, `harFasader`) och BTA våning för våning (`bta`); från 0.17.5 pelaren (`pelare`) och det som inte är byggnader (`ejByggnad`: mur, skiva, pelare); från 0.17.5.1 punkterna i mur, skiva och polygon (`punkter`, `satPunkt`), hus med innergård som block med gård (`gardForm`) och gårdarna som hål i skalet och BYA (ren geometri, testas i Node)
 - `js/planvy.js` (`Planvy`, 0.14.0) – planvyn *Rita i plan*: SVG-vyn, verktygen, snäpp, panelen och hörnlistan; från 0.16.0 byggnaderna som yttre skal, dolda och flyttade mått, ramen och panelen *Situationsplan*; från 0.16.1 underlaget (ortofoto, höjdkurvor, träd, vägar, skydd), verktygen Vrid mot, Ledare, Träd och Fastighet, koordinatlistan och takanslutningen; från 0.16.4 texter och mått i ritningens storlek, ramen att flytta med det som ritningshuvudet täcker, gränsmått att dra till en annan gräns och dockning av tillbyggnader; från 0.16.6 verktygen Flytta och Rotera, smartmenyn, Lås form och Lås placering, texter och hörnnummer att dra, egna mått, träd och hus att ändra och dölja, och Se dolda; från 0.16.7 hela måttlinjen att dra med snäpp till en måttkedja, träd att dra (och följa med till 3D-vyn), entrépilen att dra med tillfälliga mått och namn, och koordinatkryssen på situationsplanen; från 0.17.5 paletten *Ny kropp* som i 3D-vyn
 - `js/hmk.js` (`Hmk`, 0.17.6) – redovisningen enligt Lantmäteriets HMK – Kartografi 2025: färger, linjebredder, höjdkurvornas siffror mot högre höjd, kartdeklarationen, vägnamnen och valen (transparens, svartvitt strandskydd, trädens färg, `terrang-hmk` i localStorage) för situationsplanen, Skriv ut i skala och platsanalysens kartor (ren, testas i Node)
@@ -273,9 +296,9 @@ webbkarta Nedladdning, raster. Platsanalysens kapitel Skydd kräver ingen inlogg
 - Avvaktar: knapparna till cad-apa (Rita i cad-apa, Fortsätt rita i cad-apa) tills cad-apa är i beta (beslut 28 november 2026).
 - Skissa i 3D, det som återstår efter 0.17.5 (se `docs/SKISSA-I-3D.md`): snäpp mot laserdatan, gavelspetsar per hörn
   på innergården, handtagen för nockände, halvvalm och gering, gården i situationsplanens skal, kropparna i den nya
-  modellen att ändra med hörnen i planvyn, och biblioteket med användarskapade hus (val mellan standardhus och egna,
-  0.17.7).
-- Redovisning enligt HMK – Kartografi 2025 (0.17.6).
+  modellen att ändra med hörnen i planvyn.
+- Biblioteket: öppet inskick utan konto, med villkor, hantera-länk och rapportering, efter juristgranskning (CÄ).
+- Redigerbart lager för vägarna, efter en utredning med mockup (IO).
 - Planerat (se `docs/SYNPUNKTER.md`): förslag och sparade vyer i projektet, utkragning per våning
   och verkligt väder (SMHI STRÅNG) i sol på fasaderna, eget bildunderlag som överlagring (projektfilens bilagor), skissvolymer ur
   inskannat underlag, en html-visare i nedladdningsmappen och DXF med inlänkade filer (xref)
@@ -293,7 +316,8 @@ webbkarta Nedladdning, raster. Platsanalysens kapitel Skydd kräver ingen inlogg
   när något som resultatet bygger på ändras. Under 02 Underlag, "Sparat i
   webbläsaren", kan man ta bort enstaka filer och projekt (med resultatet) eller tömma filerna.
 - localStorage: tema, bakgrund, dolda lager, utskriftens inställningar, situationsplanens format och skala (`terrang-situationsplan`), 3D-vyns färger, konturer, takformer och trädnivå, egna takformer per hus (`terrang-takval`), dolda och rättade träd (`terrang-tradval`) och dolda hus (`terrang-husval`),
-  formulärets val, senaste utsnittet (för sidan Beställ), mobil- eller helvy, mobilramens format (`terrang-mobil-format`) och,
+  formulärets val, senaste utsnittet (för sidan Beställ), mobil- eller helvy, mobilramens format (`terrang-mobil-format`),
+  namnet och nyckeln i Dela med andra i Höjdkurvor (`terrang-bibl-av`, `terrang-bibl-nyckel`) och,
   om användaren väljer det, inloggningen.
 - sessionStorage: aktivt steg, vilket projekt fliken har öppet (`terrang-projekt-aktivt`),
   dolda lager (följer också med i projektet), skuggor och soltid i 3D-vyn, bara så länge fliken är öppen.

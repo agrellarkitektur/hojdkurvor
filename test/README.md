@@ -125,6 +125,16 @@ node test/hmk.test.js
 `hmk.test.js` (0.17.6) prövar redovisningen enligt HMK: höjdkurvornas bredder, siffrorna mot högre höjd, valen,
 kartdeklarationen och vägnamnen.
 
+```
+node test/bibliotek.test.js
+```
+
+`bibliotek.test.js` (0.17.7) prövar biblioteket (`js/bibliotek.js`): att kontrollsumman inte beror på startpunkt,
+riktning eller millimetrar, överlappet (också i en L-form), matchningen (summan först, sedan överlapp, flera hus under en
+modell, ingen träff), kropparna till biblioteket och tillbaka med nya id, stapling och länkar, källraden, `bibl` och
+`omgivning` i projektfilen, och `bibliotek.php` med `php -S` om PHP finns: tom lista utan inställningar, fel nyckel,
+ny modell och ny version, läge utanför Sverige, rutan, dölja och anrop från en annan webbplats.
+
 `resultat.test.js` (0.13.6) prövar omvandlingen av det sparade resultatet (`js/resultat.js`) till
 något IndexedDB kan spara och tillbaka: typade arrayer, delade objekt, husens tak (inte
 uppräkningsbart), Map, Set och fel följer med, funktioner tas bort och canvas blir Blob och
@@ -251,6 +261,10 @@ python3 test/skissa_01751_test.py test/ut ritning
 python3 test/rattelser_0176_test.py test/ut ritning
 ```
 
+```
+python3 test/bibliotek_0177_test.py test/ut ritning
+```
+
 `export_0173_test.py` (0.17.3) prövar träd och sektioner i exporterna: trädsymbolen och blocken med attribut i
 DXF:en, träden som IFC och CSV:n med art, en sektion ritad på kartan med siktdjupet draget och inskrivet (och sparat
 i projektet), snittet genom huset och en skissad kropp, solitärträdet bakom snittet, PDF:en och DXF-lagren, och fler
@@ -275,6 +289,14 @@ mittpunkt och Shift som låser riktningen, pelarens kontrollpunkter, muren (slut
 ny punkt, en båge och fortsatt från en ände), *Vrid nocken 90°*, att dubbelklick inte flyttar vyn, och i planvyn Ortho
 av som förval, pelarens meny och kontrollpunkter med *Kopiera härifrån*, murens meny utan entré, den hopfällda listan
 och Ersätt av testhuset som ett block.
+
+`bibliotek_0177_test.py` (0.17.7) prövar biblioteket och svaren på testet av 0.17.6: Omgivning under Befintliga
+byggnader, Ersätt testhuset och *Dela med andra i Höjdkurvor* (fel nyckel, sedan rätt; testserverns nyckel är
+`bibl-test`, och biblioteket töms i början med `?atgard=tom`), lappen över huset, modellen vald per hus och dess ruta i
+Skissa, *Standardhus i stället*, *Användarskapade där de finns* med Skapa (huset ersatt i analyserna), Vrid mot linje
+mot husets vägg, sockeln, smartmenyn som dras, muren som avslutas med dubbelklick och *Rak per sträcka*, och i planvyn
+*Kopiera härifrån* mot originalets hörn, spöket och den orange axeln när man drar med Shift, muren med dubbelklick och
+situationsplanen med källraden.
 
 `rattelser_test.py` (0.16.3) prövar rättelserna efter granskningen 26 november: panelen är inert
 och ramen saknar handtag under Skapa, och ett ändrat hörn låser inte upp Skapa (C1, C2); Tab når inte

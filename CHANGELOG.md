@@ -3,6 +3,75 @@
 Versionsnumret står i `js/version.js` och visas i felrapporten och i
 platsanalysbladet. En kortare version av listan finns under Ändringar på `om.html`.
 
+## 0.17.7 – 2026-12-03
+
+Biblioteket med användarskapade omgivningsbyggnader (CÅ, CT–CV; etapp 3 av den användarskapade omgivningen) och svaren
+på ägarens test av 0.17.6 (IH godkänd; IC, ID, IE, IF, IG, II och fem övriga synpunkter). Ägaren bad om att köra 0.17.7
+och publicera, och att anta att svaret från Lantmäteriet (BÅ, CF) blir positivt eller att det går att anpassa.
+
+**Biblioteket (CÅ, CT–CV)**
+
+- **Omgivning** under Befintliga byggnader i 02 Underlag: *Standardhus (laserdata)* eller *Användarskapade där de finns*.
+  Valet sparas i projektet (`inmatning.omgivning`). Standardhusen är förval.
+- **Per hus i 3D-vyn**: hus som har modeller i biblioteket har en liten lapp (◆). Klicka på huset: raden *Modell* har
+  *Standard (laserdata)* och bibliotekets modeller (namn, bidragsgivare, datum). Valet för huset går före projektets,
+  och en egen ritad kropp för huset går före *Användarskapade där de finns*.
+- **Den valda modellen** läggs in i skissen som omgivning (befintligt, räknas inte i BYA) med en kopia av geometrin, så
+  att projektet öppnas likadant även om modellen ändras. Analyserna (skugga, sol på fasaderna, horisont, skyfall) och
+  filerna (DXF, IFC, mesh) följer valet, eftersom kropparna ersätter husen som andra kroppar. En kropp ur biblioteket
+  visar varifrån den kommer, *Uppdatera till nya versionen* när det finns en nyare och *Standardhus i stället*.
+- **Matchningen** (beslut 27 november): biblioteket sparar inget ur Lantmäteriets byggnadsskikt. Modellen har en
+  kontrollsumma (SHA-256) av fotavtrycket på huset den ersätter; stämmer den ersätts huset. Annars ersätts de hus som
+  täcker minst halva modellen och vars halva yta ligger under den (flera hus under en modell går). Utan träff visas
+  modellen ändå och markeras för översyn.
+- **Dela med andra i Höjdkurvor** på en omgivningskropp: namn, ditt namn (frivilligt) och bibliotekets nyckel. Bara den
+  som har nyckeln kan lägga in modeller i den här versionen (ägaren lägger in de första landmärkena); öppet inskick med
+  villkor är etapp 4 (CÄ). En byggnad ur biblioteket läggs in som en ny version av samma modell. Polygoner som tagit
+  över Lantmäteriets fotavtryck rakt av kan inte delas.
+- **Källraden** i upplysningen på situationsplanen, Skriv ut i skala och platsanalysbladet, och i info-filen:
+  *Omgivning ur Höjdkurvors bibliotek, CC BY 4.0: modellnamn (bidragsgivare)*.
+- **`bibliotek.php`** (nytt): läser modellerna i en ruta (`?bbox=`), en modell med versioner (`?id=`) och tar emot nya
+  modeller och statusändringar med nyckeln. SQLite när PHP har pdo_sqlite, annars en JSON-fil med lås.
+  Inställningarna i `bibliotek-config.php` på servern (nyckel och en skrivbar mapp utanför appen); utan den svarar
+  läsningen med en tom lista och appen använder standardhusen. `bibliotek` i `config.js`.
+- `js/bibliotek.js` (nytt): kontrollsumman, överlappet, matchningen och kropparna till och från biblioteket.
+
+**Skissa i 3D och Rita i plan**
+
+- **Kopiera härifrån fäster i planvyn (IC)**: mot hörn och mittpunkter också på originalet, som står kvar. Flytta
+  härifrån fäster också mot kroppens ursprungliga läge.
+- **Shift i orange (IC)**: den låsta riktningen ritas som en orange axel, i båda vyerna, också när man drar i planvyn.
+- **Pelarraden (ID)**: när man drar en kropp eller en pelarrad i planvyn syns det ursprungliga läget streckat, och man
+  fäster mot dess hörn, mittpunkter och pelarnas kontrollpunkter.
+- **Muren (IE)**: ett dubbelklick (ett klick till på den senaste punkten) avslutar muren öppen där, i båda vyerna. Inga
+  triangelkanter i konturen på ovansidan. Ny överkant *Rak per sträcka*: vågrät på varje sträcka, höjden över den
+  högsta marken längs sträckan.
+- **Vrid mot linje i 3D-vyn (IF)**: träffar fastighetsgränser, Lantmäteriets hus (också väggen, inte bara kanten vid
+  marken) och andra kroppar, också när linjen går utanför bilden. Ett klick på ett hus eller marken tar närmaste vägg
+  eller gräns inom 2–3 m.
+- **Sockeln**: fältet *Sockel, m* för block, cylinder och polygon. Tomt = ner till marken under hela kroppen (som
+  förut); ett värde, till exempel 0,5, ger en sockel så långt under FG, så att man kan kraga ut och ställa pelare under.
+- **Bjälklagskontur vid FG**: en tunn linje runt kroppen vid golvet, som våningslinjerna.
+- **Smartmenyn går att flytta**: dra i rubriken om den hamnar i vägen, i båda vyerna.
+
+**Ritningarna**
+
+- **Slipsen (situationsplanen)**: en spalt till höger hela vägen från ramens överkant till underkant, med norrpil och
+  skalstock överst, upplysningen och licenstexterna (förut nere till vänster på kartan), koordinatlistan,
+  teckenförklaringen och ritningshuvudet. Kartan till vänster blir mer kvadratisk och centreras i sin del, och inget i
+  ramen döljer längre planen.
+- **Höjdkurvornas siffror (II)**: står på linjen med foten mot den, på den högre sidan, i stället för att bryta den.
+  Situationsplanen har en siffra ungefär var 60:e mm längs kurvan, minst en per kurva.
+- **Ingen vit ruta bakom texter (II)**: vägnamn och texter över bakgrundskartan eller ortofotot får en tunn vit kontur
+  runt tecknen i stället, på situationsplanen och i Skriv ut i skala.
+- **Sol på fasaderna (IG)**: gränsen mellan synligt och skymt söks upp längs varje kontur, i stället för att en hel bit
+  om 0,25 m föll bort; inga små luckor där en kant går in bakom en annan kropp.
+
+**Övrigt**
+
+- IO i inkorgen: redigerbart lager för vägarna (rätta OpenStreetMaps vägar efter ortofoto och tomtgränser), en egen
+  utredning med mockup.
+
 ## 0.17.6 – 2026-12-02
 
 Redovisning enligt Lantmäteriets HMK – Kartografi 2025 (FS) och svaren på ägarens test av 0.17.5.1 (HV godkänd; HR, HS,

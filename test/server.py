@@ -64,6 +64,8 @@ NATUR = {'type': 'FeatureCollection', 'features': [{'type': 'Feature', 'id': 'Sk
 # Natura 2000 med tjänstens egna fältnamn. Ligger 400 m söder om testtomten, så att den bara kommer med i större utsnitt.
 N2000 = {'type': 'Feature', 'id': 'N2000.7', 'properties': {'OMRADESNAMN': 'Starens ängar', 'OMRADESKOD': 'SE0230999', 'OMRADESTYP': 'SCI'},
     'geometry': {'type': 'MultiPolygon', 'coordinates': [[[[539500, 6427100], [539700, 6427100], [539700, 6427200], [539500, 6427200], [539500, 6427100]]]]}}
+BIBLIOTEK = []   # modellerna i testbiblioteket (0.17.7)
+BIBLIOTEK_NYCKEL = 'bibl-test'
 OVERPASS_FRAGOR = {}
 
 
@@ -166,6 +168,8 @@ class H(BaseHTTPRequestHandler):
             if OVERPASS_FRAGOR[slag] % 2 == 1:
                 return self.svara_json({'fel': 'Bad Gateway'}, 502, alla=True)
             return self.svara_json(VATTEN if slag == 'vatten' else OVERPASS, alla=True)
+        if path == '/bibliotek.php':
+            return self.bibliotek_post(raw, params)
         body = json.loads(raw or b'null')
         if not path.startswith('/distribution/produkter/stompunkt-direkt/v1.1/'):
             return self.svara_json({'code': 404, 'reason': 'Not Found'}, 404)
@@ -187,6 +191,40 @@ class H(BaseHTTPRequestHandler):
             traff = [p for p in STOMPUNKTER if p['id'] in ids]
             return self.svara_json({'type': 'FeatureCollection', 'features': [feature(p, srid, True) for p in traff]})
         return self.svara_json({'code': 404, 'reason': 'Not Found'}, 404)
+
+    # Biblioteket (0.17.7): som bibliotek.php, med modellerna i minnet och nyckeln BIBLIOTEK_NYCKEL
+    def bibliotek_post(self, raw, params):
+        if self.headers.get('X-Bibliotek-Nyckel') != BIBLIOTEK_NYCKEL:
+            return self.svara_json({'ok': False, 'fel': 'Fel nyckel.'}, 403)
+        d = json.loads(raw or b'null')
+        if params.get('atgard') == 'tom':   # bara i testservern: töm biblioteket före ett test
+            BIBLIOTEK.clear()
+            return self.svara_json({'ok': True})
+        if params.get('atgard') == 'status':
+            n = 0
+            for m in BIBLIOTEK:
+                if m['id'] == d.get('id'): m['_status'] = d.get('status'); n += 1
+            return self.svara_json({'ok': bool(n), 'andrade': n})
+        if not d.get('namn') or not d.get('kroppar') or len(d.get('fot') or []) < 3:
+            return self.svara_json({'ok': False, 'fel': 'Modellen saknar namn, kroppar eller fotavtryck.'}, 400)
+        mid = d.get('id') or ('m%04d' % (len(BIBLIOTEK) + 1))
+        version = 1 + max([m['version'] for m in BIBLIOTEK if m['id'] == mid] or [0])
+        e = [p[0] for p in d['fot']]; n = [p[1] for p in d['fot']]
+        m = {'id': mid, 'version': version, 'namn': d['namn'], 'av': d.get('av', ''), 'licens': 'CC BY 4.0', 'datum': '2026-12-03',
+             'hashar': d.get('hashar') or [], 'fot': d['fot'], 'ruta': [min(e), min(n), max(e), max(n)], 'kroppar': d['kroppar'], '_status': 'publicerad'}
+        BIBLIOTEK.append(m)
+        return self.svara_json({'ok': True, 'id': mid, 'version': version})
+
+    def bibliotek_get(self, q):
+        if 'bbox' not in q:
+            return self.svara_json({'ok': True, 'uppsatt': True, 'antal': len({m['id'] for m in BIBLIOTEK})})
+        b = [float(v) for v in unquote(q['bbox']).split(',')]
+        senast = {}
+        for m in BIBLIOTEK:
+            if m['ruta'][2] >= b[0] and m['ruta'][0] <= b[2] and m['ruta'][3] >= b[1] and m['ruta'][1] <= b[3]:
+                if m['id'] not in senast or m['version'] > senast[m['id']]['version']: senast[m['id']] = m
+        ut = [{k: v for k, v in m.items() if not k.startswith('_')} for m in senast.values() if m['_status'] == 'publicerad']
+        return self.svara_json({'ok': True, 'uppsatt': True, 'licens': 'CC BY 4.0', 'modeller': ut})
 
     def statisk(self, sokvag, head):
         p = os.path.join(APP, sokvag.lstrip('/').split('?')[0] or 'index.html')
@@ -215,6 +253,8 @@ class H(BaseHTTPRequestHandler):
             if path == '/n2k/wfs':
                 return self.svara_json({'type': 'FeatureCollection', 'features': [N2000] if nord_forst and ruta_berors(N2000, b) else []}, alla=True)
             return self.svara_json({'type': 'FeatureCollection', 'features': NATUR['features'] if nord_forst and ruta_berors(NATUR['features'][0], b) else []}, alla=True)
+        if path == '/bibliotek.php':
+            return self.bibliotek_get(q)
         if path == '/raa/wms':
             return self.svara_json(LAMNINGAR, alla=True)
         if path == '/mcf/wms':

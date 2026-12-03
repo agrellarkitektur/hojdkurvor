@@ -421,7 +421,7 @@
       }
       g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = mat !== spokMat; o.userData.volym = v.id; } });
       // konturerna ur meshen (0.17.1, FU): alla veck i taken, också flacka valmar, men inte fasetterna på krökta ytor
-      g.userData.kanter = V3.kanter(h.mesh);
+      g.userData.kanter = V3.kanter(h.mesh, v.primitiv && ['mur', 'yta'].includes(v.primitiv.typ) ? { vinkel: 40 } : undefined);
       // krökta ytor (0.17.2, GC): silhuetten mot luften räknas efter kamerans läge, se ritaSilhuett
       if ((h.mesh.mjuk || []).some(Boolean)) g.userData.mjukMesh = h.mesh;
       return g;
@@ -558,13 +558,13 @@
         skiss.add(g);
         if (kanter || !redigera) alla.push(...kanterAv(g));
       }
-      // våningarna (0.17.1): en tunn linje runt fasaderna vid varje bjälklag
+      // våningarna (0.17.1): en tunn linje runt fasaderna vid varje bjälklag, och vid FG (0.17.7) där sockeln börjar
       const vp = [];
       for (const v of volymer) {
         const p = v.primitiv || {}, n = V3.vaningar(v);
-        if (n < 2 || ['sfar', 'mur', 'yta'].includes(p.typ) || v.slag === 'skarmtak' || p.skarmtak) continue;
+        if (['sfar', 'mur', 'yta'].includes(p.typ) || v.slag === 'skarmtak' || p.skarmtak || V3.arPelare(v)) continue;
         const ringar = V3.nyForm(v) ? V3.harledd(v).ringar.flat() : [v.fotavtryck];
-        for (let k = 1; k < n; k++) {
+        for (let k = 0; k < Math.max(1, n); k++) {
           const z = v.golv + v.takfot * k / n - zmin;
           for (const r of ringar) r.forEach((q, i) => { const w = r[(i + 1) % r.length]; vp.push(q[0] - cx, z, -(q[1] - cy), w[0] - cx, z, -(w[1] - cy)); });
         }
@@ -1024,7 +1024,7 @@
     const sparaHistorik = () => { historik.push(JSON.stringify(volymer)); if (historik.length > 80) historik.shift(); framat = []; };
     // mål att snäppa mot: befintliga hus, fastighetsgränser och de andra volymerna
     const fastaMal = [];
-    (data.befintliga || []).forEach(v => fastaMal.push({ pts: v.fotavtryck, sluten: true, mot: 'befintligt hus', prio: 1 }));
+    (data.befintliga || []).forEach(v => fastaMal.push({ pts: v.fotavtryck, sluten: true, mot: 'befintligt hus', prio: 1, z: isFinite(v.golv) && isFinite(v.takfot) ? [v.golv, v.golv + v.takfot] : null }));
     (data.fotavtryck || []).forEach(f => fastaMal.push({ pts: f, sluten: true, mot: 'befintligt hus', prio: 1 }));
     (data.fastigheter || []).forEach(f => fastaMal.push({ pts: f, sluten: false, mot: 'fastighetsgräns', prio: 2 }));
     fastaMal.forEach(m => { const xs = m.pts.map(p => p[0]), ys = m.pts.map(p => p[1]); m.box = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]; });
@@ -1209,13 +1209,14 @@
     const KEDJA = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
     const VRID = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     let ikoner = [];   // { el, punkt: [x, y, z] (zon) }
+    let altIkoner = [];   // hus med modeller i biblioteket (0.17.7): { el, id, punkt }
     const tillSkarm = q => {
       const w = iScen(q[0], q[1], q[2]); w.y *= faktor;
       // kamerans matris uppdateras annars först när scenen ritas, så ikonerna och handtagen låg en bild
       // efter kameran och darrade när vyn rörde sig (0.17.1, FT)
       const k = aktivKam(); k.updateMatrixWorld();
       w.project(k);
-      return { x: (w.x + 1) / 2 * el.clientWidth, y: (1 - w.y) / 2 * el.clientHeight, syns: w.z < 1 && w.z > -1 && Math.abs(w.x) < 1.05 && Math.abs(w.y) < 1.05 };
+      return { x: (w.x + 1) / 2 * el.clientWidth, y: (1 - w.y) / 2 * el.clientHeight, syns: w.z < 1 && w.z > -1 && Math.abs(w.x) < 1.05 && Math.abs(w.y) < 1.05, framfor: w.z < 1 && w.z > -1 };
     };
     const scenPunkt = q => { const w2 = iScen(q[0], q[1], q[2]); w2.y *= faktor; return w2; };
     uppdateraOverlagg = () => {
@@ -1224,6 +1225,12 @@
         const s2 = tillSkarm(ik.punkt);
         ik.el.hidden = !s2.syns || !!skissDrag;
         ik.el.style.transform = `translate(${s2.x}px, ${s2.y}px)`;
+      }
+      // hus med användarskapade modeller i biblioteket (0.17.7, CT): en diskret lapp över huset
+      for (const ak of altIkoner) {
+        const s2 = tillSkarm(ak.punkt);
+        ak.el.hidden = !s2.syns || !!skissDrag || doldaHus.has(ak.id);
+        ak.el.style.left = s2.x + 'px'; ak.el.style.top = s2.y + 'px';
       }
       placeraHandtag();
       if (typeof placeraMat === 'function') placeraMat();
@@ -1789,11 +1796,13 @@
       } else if (tal(f.vrid) != null) V3.vrid(v, tal(f.vrid) - (p.vrid || 0), p.x, p.y);
       if (f.golvAuto === true) p.golvAuto = true;
       if (tal(f.golv) != null) { p.golvAuto = false; p.pa = null; v.golv = tal(f.golv); }
+      // sockeln (0.17.7): djupet under golvet i meter, eller automatiskt ner till marken (null)
+      if ('sockel' in f) { if (tal(f.sockel) != null) v.sockel = Math.min(50, Math.max(0, Math.round(tal(f.sockel) * 1000) / 1000)); else delete v.sockel; }
       // Skissa i 3D (0.17.0): takformerna, lutningen, ändarna, gården, roll och våningar
       if (f.roll === 'projekt' || f.roll === 'omgivning') v.roll = f.roll;
       // muren (0.17.5): tjocklek och överkant
       if (p.typ === 'mur' && tal(f.tjocklek) > 0) p.tjocklek = Math.min(5, Math.max(0.02, tal(f.tjocklek)));
-      if (p.typ === 'mur' && (f.topp === 'mark' || f.topp === 'rak')) p.topp = f.topp;
+      if (p.typ === 'mur' && ['mark', 'rak', 'segment'].includes(f.topp)) p.topp = f.topp;
       // skärmtak (0.17.1): taket på stolpar, utan väggar; samma som Redovisas i plan: Skärmtak
       if (typeof f.skarmtak === 'boolean') { if (f.skarmtak) { v.slag = 'skarmtak'; v.huvudbyggnad = false; } else if (v.slag === 'skarmtak') delete v.slag; }
       if ('vaningar' in f) { if (tal(f.vaningar) > 0) v.vaningar = Math.min(200, Math.round(tal(f.vaningar))); else delete v.vaningar; }
@@ -1936,7 +1945,7 @@
       if (!urklipp) return null;
       sparaHistorik();
       const k = kopia(urklipp), p = V3.franVolym(k).primitiv;
-      k.id = nyttId(); k.namn = nyttNamn(); p.lankar = []; delete k.last; delete k.kalla; delete k.rad;
+      k.id = nyttId(); k.namn = nyttNamn(); p.lankar = []; delete k.last; delete k.kalla; delete k.rad; delete k.bibl;
       // två meter snett ut från originalet, så att kopian syns
       V3.flytta(k, 2, -2);
       volymer.push(k); valdId = k.id; senasteSnapp = null;
@@ -2012,6 +2021,8 @@
     const hjalpGrupp = new THREE.Group(); hjalpGrupp.renderOrder = 9; grupp.add(hjalpGrupp);
     const hjalpMat = new THREE.LineBasicMaterial({ color: '#2f6fd6', depthTest: false, transparent: true });
     const ledMat = new THREE.LineDashedMaterial({ color: '#2f6fd6', depthTest: false, transparent: true, opacity: 0.6, dashSize: 0.6, gapSize: 0.4 });
+    // den låsta riktningen (Shift) i orange (0.17.7, IC)
+    const lasMat = new THREE.LineDashedMaterial({ color: '#f08a00', depthTest: false, transparent: true, opacity: 0.95, dashSize: 1, gapSize: 0.4 });
     const ritLapp = document.createElement('div');
     ritLapp.className = 'vy3d-mattlapp'; ritLapp.hidden = true; ritLapp.setAttribute('aria-live', 'polite');
     yta.append(ritLapp);
@@ -2019,7 +2030,7 @@
     const hjalpLinje = (pts, mat = hjalpMat) => {
       if (pts.length < 2) return;
       const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.map(q => scenPunkt([q[0], q[1], (q[2] != null ? q[2] : markZ(q[0], q[1])) + 0.15]))), mat);
-      if (mat === ledMat) l.computeLineDistances();
+      if (mat === ledMat || mat === lasMat) l.computeLineDistances();
       l.renderOrder = 10; hjalpGrupp.add(l);
     };
     let senasteLapp = null;
@@ -2227,7 +2238,12 @@
       if (!q) return;
       if (q.stang) { klarRitning({ sluten: ritning.ritas === 'linje' }); return; }
       const sist = R.pts[R.pts.length - 1], nu = performance.now();
-      if (sist && Math.hypot(q.p[0] - sist[0], q.p[1] - sist[1]) < 0.05) { if (nu - R.t < 450) klarRitning(); return; }
+      // ett klick till på den senaste punkten (dubbelklick) avslutar muren öppen där (0.17.7, IE)
+      if (sist) {
+        const s0 = tillSkarm([sist[0], sist[1], q.p[2] != null ? q.p[2] : markZ(sist[0], sist[1])]), [px0, py0] = pixel(e);
+        const nara = Math.hypot(q.p[0] - sist[0], q.p[1] - sist[1]) < 0.05 || Math.hypot(s0.x - px0, s0.y - py0) < 7;
+        if (nara) { if (R.pts.length >= (R.ritas === 'linje' ? 2 : 3) || nu - R.t < 450) klarRitning(); return; }
+      }
       ritLagg(q.p);
     }
     /** Lägger nästa punkt längd meter bort i pekarens riktning (inskrivet mått). */
@@ -2313,8 +2329,10 @@
       const [px, py] = pixel(e);
       let bast = null;
       const prova = (a, b, z, namn, id) => {
+        if (!isFinite(z)) z = markZ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+        // också långa gränser och sidor som går utanför bilden (0.17.7, IF): bara framför kameran
         const A = tillSkarm([a[0], a[1], z]), B = tillSkarm([b[0], b[1], z]);
-        if (!A.syns && !B.syns) return;
+        if (!isFinite(A.x) || !isFinite(B.x) || (!A.syns && !B.syns && !(A.framfor && B.framfor))) return;
         const dx = B.x - A.x, dy = B.y - A.y, L2 = dx * dx + dy * dy;
         if (L2 < 9) return;
         const t = Math.max(0, Math.min(1, ((px - A.x) * dx + (py - A.y) * dy) / L2)), d = Math.hypot(A.x + dx * t - px, A.y + dy * t - py);
@@ -2329,9 +2347,33 @@
       }
       if (!bara) for (const m of fastaMal) {
         const pts = m.pts;
-        for (let i = 0; i + 1 < pts.length || (m.sluten && i < pts.length); i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; prova(a, b, markZ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), m.mot, null); }
+        for (let i = 0; i + 1 < pts.length || (m.sluten && i < pts.length); i++) {
+          const a = pts[i], b = pts[(i + 1) % pts.length];
+          // husen vid marken och vid takfoten, så att man kan klicka på väggen (0.17.7, IF)
+          for (const z of m.z || [markZ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)]) prova(a, b, z, m.mot, null);
+        }
       }
       if (bast) return bast;
+      // ett klick på ett hus eller marken (0.17.7, IF): den närmaste husväggen eller gränsen i planet, inom 2 m
+      if (!bara) {
+        const th = husLager ? traffA(e.clientX, e.clientY, [husLager], 'hus') : null;
+        let h = th ? [th.punkt.x + cx, -th.punkt.z + cy] : null;
+        if (!h) { const pm = traffMark(e.clientX, e.clientY); if (pm) h = [pm.x + cx, -pm.z + cy]; }
+        if (h) {
+          let b2 = null;
+          for (const m of fastaMal) {
+            if (m.box && (h[0] < m.box[0] - 3 || h[0] > m.box[1] + 3 || h[1] < m.box[2] - 3 || h[1] > m.box[3] + 3)) continue;
+            const pts = m.pts;
+            for (let i = 0; i + 1 < pts.length || (m.sluten && i < pts.length); i++) {
+              const a = pts[i], b = pts[(i + 1) % pts.length], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy;
+              if (L2 < 1e-6) continue;
+              const tt = Math.max(0, Math.min(1, ((h[0] - a[0]) * dx + (h[1] - a[1]) * dy) / L2)), d = Math.hypot(a[0] + dx * tt - h[0], a[1] + dy * tt - h[1]);
+              if (d < (th ? 3 : 2) && (!b2 || d < b2.dm)) b2 = { d: 99, dm: d, a, b, z: m.z ? m.z[0] : markZ(h[0], h[1]), namn: m.mot, id: null };
+            }
+          }
+          if (b2) return b2;
+        }
+      }
       // ett klick på en yta (0.17.6, HU): den närmaste sidan på kroppen som träffas, så att man inte måste pricka kanten
       const t = traffA(e.clientX, e.clientY, skiss.children, 'volym');
       if (t && (bara ? t.id === bara : !utom.has(t.id))) {
@@ -2468,7 +2510,7 @@
         let forsta = null;
         M.start.forEach((s0, id) => {
           const k = kopia(perId(id) || s0);
-          k.id = nya.get(id); k.namn = nyttNamn(); delete k.rad; delete k.last; delete k.lastForm;
+          k.id = nya.get(id); k.namn = nyttNamn(); delete k.rad; delete k.last; delete k.lastForm; delete k.kalla; delete k.bibl;
           if (k.primitiv) k.primitiv.lankar = (k.primitiv.lankar || []).filter(l => nya.has(l)).map(l => nya.get(l));
           V3.flytta(k, dx, dy);
           volymer.push(k); if (!forsta) forsta = k.id;
@@ -2480,7 +2522,9 @@
     };
     const malLapp = q => {
       const M = malFlytt;
-      rensaHjalp(); hjalpLinje([M.bas, q.p], ledMat);
+      rensaHjalp();
+      if (M.las) { const L = 400, z = M.bas[2]; hjalpLinje([[M.bas[0] - M.las[0] * L, M.bas[1] - M.las[1] * L, z], [M.bas[0] + M.las[0] * L, M.bas[1] + M.las[1] * L, z]], lasMat); }
+      hjalpLinje([M.bas, q.p], M.las ? lasMat : ledMat);
       const d = Math.hypot(q.p[0] - M.bas[0], q.p[1] - M.bas[1]);
       visaLapp(q.p, M.skriv ? `${M.kopiera ? 'Kopiera' : 'Flytta'} ${M.skriv} ▍m` : `${tal2(d)} m${q.namn ? ' · ' + q.namn : ''}`);
     };
@@ -3031,6 +3075,23 @@
       lyssnaHus(fn) { husLyssnare.push(fn); },
       /** Markerar ett hus (null tar bort markeringen). */
       markeraHus(id) { markeraHus(id); },
+      /**
+       * Hus som har användarskapade modeller i biblioteket (0.17.7, CT): [{ id, punkt: [x, y, z], text, tips }].
+       * Ett klick på lappen är som ett klick på huset. Tom lista tar bort lapparna.
+       */
+      alternativ(lista) {
+        for (const ak of altIkoner) ak.el.remove();
+        altIkoner = (lista || []).map(a => {
+          const b = document.createElement('button');
+          b.type = 'button'; b.className = 'vy3d-alternativ'; b.textContent = a.text || '◆'; if (a.tips) b.title = a.tips;
+          b.addEventListener('pointerdown', e => e.stopPropagation());
+          b.addEventListener('click', e => { e.stopPropagation(); markeraHus(a.id); for (const fn of husLyssnare) fn(a.id); });
+          overlagg.append(b);
+          return { el: b, id: a.id, punkt: a.punkt };
+        });
+        uppdateraOverlagg();
+        return altIkoner.length;
+      },
       /** Byter takformen på ett hus: t ur Byggnad.takmodell, null = ingen takform. Slår på takformerna. */
       bytTak(id, t) {
         const ok = bytTak(id, t);
@@ -3204,6 +3265,8 @@
       /** Riktar kameran mot punkten (x, y) i zonen på avståndet avstand (för testerna och bilderna). */
       tittaPa(x, y, avstand) { mal.set(x - cx, (markZ(x, y) - zmin) * faktor, -(y - cy)); if (avstand > 0) avst = avstand; placera(); placeraTrad(); },
       /** Var en punkt i zonen (x, y, z i RH 2000) hamnar på skärmen (för testerna). */
+      /** Markhöjden i punkten (RH 2000), för testerna (0.17.7). */
+      markhojd(x, y) { return markZ(x, y); },
       skarmpunkt(x, y, z) { const b = el.getBoundingClientRect(), q = tillSkarm([x, y, z]); return { x: b.left + q.x, y: b.top + q.y, syns: q.syns }; },
       /** Anropas med { typ, volymer, vald, … } när skissen eller valet ändras. */
       lyssnaSkiss(fn) { skissLyssnare.push(fn); },
@@ -3243,5 +3306,5 @@
     };
   }
   /** version: ska vara samma som i version.js (test/version.test.js kontrollerar). */
-  window.Vy3D = { visa, version: '0.17.6' };
+  window.Vy3D = { visa, version: '0.17.7' };
 }());

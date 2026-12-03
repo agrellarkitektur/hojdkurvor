@@ -7,14 +7,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Höjdkurvor – kartan</title>
   <meta name="description" content="Höjdkurvor, markmodell, punktmoln och annat projekteringsunderlag ur Lantmäteriets öppna data, för Archicad, Revit och AutoCAD.">
-  <script src="js/version.js?v=0.17.6"></script>
-  <script src="js/kalla.js?v=0.17.6" defer></script>
-  <script src="js/tema.js?v=0.17.6"></script>
-  <script src="js/synpunkter.js?v=0.17.6" defer></script>
-  <script src="js/stod.js?v=0.17.6" defer></script>
+  <script src="js/version.js?v=0.17.7"></script>
+  <script src="js/kalla.js?v=0.17.7" defer></script>
+  <script src="js/tema.js?v=0.17.7"></script>
+  <script src="js/synpunkter.js?v=0.17.7" defer></script>
+  <script src="js/stod.js?v=0.17.7" defer></script>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=0.17.6">
-  <link rel="stylesheet" href="app.css?v=0.17.6">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=0.17.7">
+  <link rel="stylesheet" href="app.css?v=0.17.7">
 </head>
 <body class="kartsida">
   <header class="toppmeny">
@@ -332,6 +332,10 @@
                 <label class="kryss"><input type="checkbox" name="tillval" value="byggnadshojd" checked> Höjd ur laserdatan</label>
                 <p class="hjalp">Höjd över mark för varje byggnad, så att husen får tak i DXF, syns i 3D och kommer med som 3D-modell i IFC. Hämtar laserdata.</p>
               </div>
+              <div class="underval" id="omgivning-rad">
+                <label class="falt">Omgivning <select id="omgivning-lage"><option value="standard">Standardhus (laserdata)</option><option value="anvandarskapad">Användarskapade där de finns</option></select></label>
+                <p class="hjalp" id="bibliotek-status">Användarskapade byggnader ur Höjdkurvors bibliotek ersätter standardhusen där det finns en modell, till exempel för landmärken. Välj per hus i 3D-vyn.</p>
+              </div>
             </div>
             <div class="tillval">
               <label class="kryss"><input type="checkbox" name="tillval" value="fastigheter"> Fastighetsgränser</label>
@@ -559,7 +563,8 @@
       <form class="vy3d-form" id="vy3d-valdform" hidden>
         <div class="vy3d-rad"><label class="vy3d-falt vy3d-bred">Namn <input id="vald-namn" maxlength="60"></label></div>
         <p class="vy3d-not" id="vald-typ"></p>
-        <div class="vy3d-rad"><label class="vy3d-falt">Roll <select id="vald-roll"><option value="projekt">Projektet</option><option value="omgivning">Omgivning</option></select></label><button type="button" class="knapp liten" id="vald-dela" disabled title="Kommer senare: andra i Höjdkurvor ser din rättade byggnad">Dela med andra i Höjdkurvor</button></div>
+        <div class="vy3d-rad"><label class="vy3d-falt">Roll <select id="vald-roll"><option value="projekt">Projektet</option><option value="omgivning">Omgivning</option></select></label><button type="button" class="knapp liten" id="vald-dela" title="Lägg byggnaden i Höjdkurvors bibliotek, så att andra ser den rättade byggnaden. Än så länge bara med bibliotekets nyckel.">Dela med andra i Höjdkurvor</button></div>
+        <div class="vy3d-bibl" id="vald-bibl" hidden><p class="vy3d-not" id="vald-bibltext"></p><div class="vy3d-verktyg"><button type="button" class="knapp liten" id="vald-biblny" hidden>Uppdatera till nya versionen</button><button type="button" class="knapp liten" id="vald-biblstandard" title="Huset visas som standardhus ur laserdatan igen">Standardhus i stället</button></div></div>
         <div class="vy3d-rad"><label class="vy3d-falt" data-for="block prisma kblock kpelf">Bredd, m <input id="vald-b" inputmode="decimal"></label><label class="vy3d-falt" data-for="block prisma kblock kpelf">Djup, m <input id="vald-d" inputmode="decimal"></label><label class="vy3d-falt" data-for="cylinder kcyl ksfar kpel">Diameter, m <input id="vald-diam" inputmode="decimal"></label><label class="vy3d-falt" data-for="kcyl">Hörn <input id="vald-n" inputmode="numeric" placeholder="rund"></label><label class="vy3d-falt"><span data-for="block cylinder polygon">Höjd, m</span><span data-for="prisma kblock kcyl">Vägghöjd, m</span><span data-for="ksfar">Synlig höjd, m</span><span data-for="kmur kpel kpelf">Höjd, m</span><span data-for="kyta">Tjocklek, m</span> <input id="vald-h" inputmode="decimal"></label></div>
         <div class="vy3d-rad" data-for="kpel kpelf"><label class="vy3d-falt" title="Pelarens form. Mitten är pelarens fästpunkt.">Form <select id="vald-pform"><option value="rund">Rund</option><option value="fyrkant">Rektangulär</option></select></label></div>
         <fieldset class="vy3d-andar" id="vald-pelarrad" data-for="kpel kpelf"><legend>Pelarrad</legend>
@@ -568,7 +573,7 @@
           <p class="vy3d-not" id="vald-raddold" hidden></p>
           <div class="vy3d-verktyg"><button type="button" class="knapp liten" id="vald-dolj" title="Pelaren tas bort ur raden men kan visas igen; raden står kvar">Dölj pelaren</button><button type="button" class="knapp liten" id="vald-visaalla" hidden>Visa alla</button></div>
         </fieldset>
-        <div class="vy3d-rad" data-for="kmur"><label class="vy3d-falt">Tjocklek, m <input id="vald-tjocklek" inputmode="decimal"></label><label class="vy3d-falt" title="Om murens överkant följer marken eller går rakt mellan punkterna">Överkant <select id="vald-topp"><option value="mark">Följer marken</option><option value="rak">Rak</option></select></label></div>
+        <div class="vy3d-rad" data-for="kmur"><label class="vy3d-falt">Tjocklek, m <input id="vald-tjocklek" inputmode="decimal"></label><label class="vy3d-falt" title="Om murens överkant följer marken, går rakt mellan punkterna eller är vågrät på varje sträcka (höjden över den högsta marken längs sträckan)">Överkant <select id="vald-topp"><option value="mark">Följer marken</option><option value="rak">Rak</option><option value="segment">Rak per sträcka</option></select></label></div>
         <div class="vy3d-rad" data-for="prisma polygon"><label class="vy3d-falt">Tak <select id="vald-tak"><option value="platt" data-for="polygon">Platt</option><option value="sadel">Sadeltak</option><option value="valm">Valmat</option><option value="pulpet">Pulpettak</option></select></label><label class="vy3d-falt">Lutning, ° <input id="vald-lutning" inputmode="decimal"></label></div>
         <div class="vy3d-rad" id="vald-takrad" data-for="kblock kcyl"><label class="vy3d-falt">Takhöjd, m <input id="vald-th" inputmode="decimal"></label><label class="vy3d-falt">Lutning, ° <input id="vald-klutning" inputmode="decimal"></label></div>
         <div class="vy3d-rad" id="vald-mansard" data-for="kblock" hidden><label class="vy3d-falt">Nedre lutning, ° <input id="vald-ml" inputmode="decimal"></label><label class="vy3d-falt">Nedre bredd, m <input id="vald-mb" inputmode="decimal"></label></div>
@@ -580,6 +585,7 @@
         <div class="vy3d-rad" data-for="block prisma polygon kblock kcyl"><label class="vy3d-falt">Våningar <input id="vald-vaningar" inputmode="numeric"></label></div>
         <div class="vy3d-rad"><label class="vy3d-falt">Vridning, ° <input id="vald-vrid" inputmode="decimal"></label><label class="vy3d-falt">Golv, RH 2000 <input id="vald-golv" inputmode="decimal"></label></div>
         <label class="vy3d-kryss"><input type="checkbox" id="vald-golvauto"> <span id="vald-golvtext">Golvet följer marken</span></label>
+        <div class="vy3d-rad" data-for="kblock kcyl polygon"><label class="vy3d-falt" title="Hur långt sockeln går ner under golvet (FG). Tomt: ner till marken under hela kroppen. Till exempel 0,5 för att kraga ut över marken och ställa pelare under.">Sockel, m <input id="vald-sockel" inputmode="decimal" placeholder="till marken"></label></div>
         <div class="vy3d-rad" id="vald-snapp" hidden><label class="vy3d-falt vy3d-bred"><span id="vald-snapptext">Avstånd</span> <input id="vald-avstand" inputmode="decimal"></label></div>
         <p class="vy3d-not" id="vald-grupp" hidden></p>
       </form>
@@ -593,8 +599,26 @@
       <div class="vy3d-rad"><label class="vy3d-falt">Takform <select id="tak-form"><option value="">Ur laserdatan</option><option value="sadeltak">Sadeltak</option><option value="valmat">Valmat</option><option value="pulpettak">Pulpettak</option><option value="platt">Platt</option></select></label><label class="vy3d-falt">Lutning, ° <input id="tak-lutning" inputmode="decimal" placeholder="ur laserdatan"></label></div>
       <div class="vy3d-rad"><label class="vy3d-falt">Nock <select id="tak-riktning"><option value="">Längs huset</option><option value="tvars">Tvärs huset</option></select></label><label class="vy3d-falt">Nockhöjd, RH 2000 <input id="tak-nock" inputmode="decimal" placeholder="ur laserdatan"></label></div>
       <label class="vy3d-kryss" id="tak-vand-rad" hidden><input type="checkbox" id="tak-vand"> Höga sidan åt andra hållet</label>
+      <div class="vy3d-rad" id="hus-modell-rad" hidden><label class="vy3d-falt vy3d-bred" title="Höjdkurvors bibliotek har användarskapade modeller av huset">Modell <select id="hus-modell"></select></label></div>
+      <p class="vy3d-not" id="hus-modell-info" hidden></p>
       <div class="vy3d-verktyg"><button type="button" class="knapp liten" id="tak-aterstall">Ur laserdatan</button><button type="button" class="knapp liten" id="hus-dolj" title="Huset tas bort ur 3D-vyn, skuggorna och filerna">Dölj huset</button><button type="button" class="knapp liten" id="hus-ersatt" title="En kropp med husets form och höjd ur laserdatan, som du kan rätta. Huset tonas bort.">Ersätt</button></div>
     </aside>
+    <dialog class="bibl-dialog" id="bibl-dialog" aria-labelledby="bibl-rubrik">
+      <form method="dialog" id="bibl-form" novalidate>
+        <div class="sp-huvud"><h2 id="bibl-rubrik">Dela med andra i Höjdkurvor</h2><button type="button" class="sp-stang" data-bibl-avbryt aria-label="Stäng">×</button></div>
+        <p class="hjalp">Byggnaden läggs i Höjdkurvors bibliotek, så att andra som gör ett utsnitt här kan välja den i stället för standardhuset. Biblioteket sparar dina kroppar och en kontrollsumma av husets fotavtryck, inget ur Lantmäteriets data. Modellerna delas under CC BY 4.0.</p>
+        <p class="hjalp" id="bibl-ny-version" hidden></p>
+        <label for="bibl-namn">Byggnadens namn</label>
+        <input id="bibl-namn" maxlength="80" required placeholder="Stockholms stadshus">
+        <label for="bibl-av">Ditt namn, visas med modellen (frivilligt)</label>
+        <input id="bibl-av" maxlength="80" autocomplete="name">
+        <label for="bibl-nyckel">Bibliotekets nyckel</label>
+        <input id="bibl-nyckel" type="password" autocomplete="off">
+        <p class="hjalp">Inskick för alla, med villkor, kommer senare. Nu kan bara den som har bibliotekets nyckel lägga in modeller.</p>
+        <p class="hjalp bibl-status" id="bibl-status" role="status" aria-live="polite"></p>
+        <div class="knapprad sp-knappar"><button type="button" class="knapp liten" data-bibl-avbryt>Avbryt</button><button type="submit" class="knapp liten bibl-skicka" id="bibl-skicka">Lägg i biblioteket</button></div>
+      </form>
+    </dialog>
     <aside class="vy3d-panel vy3d-takpanel" id="vy3d-lassopanel" hidden aria-label="Träd inom lassot">
       <div class="vy3d-panelhuvud"><strong>Lasso</strong><button type="button" class="sp-stang" id="lasso-stang" aria-label="Stäng">×</button></div>
       <p class="vy3d-not" id="lasso-info">Dra en slinga runt träden som ska döljas, eller Shift-klicka på dem ett och ett.</p>
@@ -609,48 +633,49 @@
     </aside>
   </div>
 
-  <script src="config.js?v=0.17.6"></script>
-  <script src="vendor/leaflet/leaflet.js?v=0.17.6"></script>
-  <script src="vendor/proj4.js?v=0.17.6"></script>
-  <script src="vendor/geotiff.js?v=0.17.6"></script>
-  <script src="vendor/jszip.min.js?v=0.17.6"></script>
-  <script src="js/hmk.js?v=0.17.6"></script>
-  <script src="js/karna.js?v=0.17.6"></script>
-  <script src="js/dxf.js?v=0.17.6"></script>
-  <script src="js/sol.js?v=0.17.6"></script>
-  <script src="js/laser.js?v=0.17.6"></script>
-  <script src="js/ortofoto.js?v=0.17.6"></script>
-  <script src="js/kommunfil.js?v=0.17.6"></script>
-  <script src="js/marktacke.js?v=0.17.6"></script>
-  <script src="js/byggnad.js?v=0.17.6"></script>
-  <script src="js/ifc.js?v=0.17.6"></script>
-  <script src="js/fastighet.js?v=0.17.6"></script>
-  <script src="js/stompunkt.js?v=0.17.6"></script>
-  <script src="js/analys.js?v=0.17.6"></script>
-  <script src="js/vagar.js?v=0.17.6"></script>
-  <script src="js/platsanalys.js?v=0.17.6"></script>
-  <script src="js/geodata.js?v=0.17.6"></script>
-  <script src="js/trad3d.js?v=0.17.6"></script>
-  <script src="js/tradsymbol.js?v=0.17.6"></script>
-  <script src="js/sektionsvy.js?v=0.17.6"></script>
-  <script src="js/objektval.js?v=0.17.6"></script>
-  <script src="js/kroppgeo.js?v=0.17.6"></script>
-  <script src="js/volym3d.js?v=0.17.6"></script>
-  <script src="js/palett.js?v=0.17.6"></script>
-  <script src="js/smartmeny.js?v=0.17.6"></script>
-  <script src="js/kropp.js?v=0.17.6"></script>
-  <script src="js/fasadsol.js?v=0.17.6"></script>
-  <script src="js/situationsplan.js?v=0.17.6"></script>
-  <script src="js/planvy.js?v=0.17.6"></script>
-  <script src="js/projekt.js?v=0.17.6"></script>
-  <script src="js/resultat.js?v=0.17.6"></script>
-  <script src="js/hamtminne.js?v=0.17.6"></script>
-  <script src="js/utbyte.js?v=0.17.6"></script>
-  <script src="js/topowebb.js?v=0.17.6"></script>
-  <script src="js/utskrift.js?v=0.17.6"></script>
-  <script src="js/platsanalysblad.js?v=0.17.6"></script>
-  <script src="js/fasadsolblad.js?v=0.17.6"></script>
-  <script src="js/sektionsblad.js?v=0.17.6"></script>
-  <script src="js/app.js?v=0.17.6"></script>
+  <script src="config.js?v=0.17.7"></script>
+  <script src="vendor/leaflet/leaflet.js?v=0.17.7"></script>
+  <script src="vendor/proj4.js?v=0.17.7"></script>
+  <script src="vendor/geotiff.js?v=0.17.7"></script>
+  <script src="vendor/jszip.min.js?v=0.17.7"></script>
+  <script src="js/hmk.js?v=0.17.7"></script>
+  <script src="js/karna.js?v=0.17.7"></script>
+  <script src="js/dxf.js?v=0.17.7"></script>
+  <script src="js/sol.js?v=0.17.7"></script>
+  <script src="js/laser.js?v=0.17.7"></script>
+  <script src="js/ortofoto.js?v=0.17.7"></script>
+  <script src="js/kommunfil.js?v=0.17.7"></script>
+  <script src="js/marktacke.js?v=0.17.7"></script>
+  <script src="js/byggnad.js?v=0.17.7"></script>
+  <script src="js/ifc.js?v=0.17.7"></script>
+  <script src="js/fastighet.js?v=0.17.7"></script>
+  <script src="js/stompunkt.js?v=0.17.7"></script>
+  <script src="js/analys.js?v=0.17.7"></script>
+  <script src="js/vagar.js?v=0.17.7"></script>
+  <script src="js/platsanalys.js?v=0.17.7"></script>
+  <script src="js/geodata.js?v=0.17.7"></script>
+  <script src="js/trad3d.js?v=0.17.7"></script>
+  <script src="js/tradsymbol.js?v=0.17.7"></script>
+  <script src="js/sektionsvy.js?v=0.17.7"></script>
+  <script src="js/objektval.js?v=0.17.7"></script>
+  <script src="js/kroppgeo.js?v=0.17.7"></script>
+  <script src="js/volym3d.js?v=0.17.7"></script>
+  <script src="js/palett.js?v=0.17.7"></script>
+  <script src="js/smartmeny.js?v=0.17.7"></script>
+  <script src="js/kropp.js?v=0.17.7"></script>
+  <script src="js/bibliotek.js?v=0.17.7"></script>
+  <script src="js/fasadsol.js?v=0.17.7"></script>
+  <script src="js/situationsplan.js?v=0.17.7"></script>
+  <script src="js/planvy.js?v=0.17.7"></script>
+  <script src="js/projekt.js?v=0.17.7"></script>
+  <script src="js/resultat.js?v=0.17.7"></script>
+  <script src="js/hamtminne.js?v=0.17.7"></script>
+  <script src="js/utbyte.js?v=0.17.7"></script>
+  <script src="js/topowebb.js?v=0.17.7"></script>
+  <script src="js/utskrift.js?v=0.17.7"></script>
+  <script src="js/platsanalysblad.js?v=0.17.7"></script>
+  <script src="js/fasadsolblad.js?v=0.17.7"></script>
+  <script src="js/sektionsblad.js?v=0.17.7"></script>
+  <script src="js/app.js?v=0.17.7"></script>
 </body>
 </html>

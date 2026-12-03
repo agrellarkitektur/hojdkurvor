@@ -257,8 +257,11 @@
       E.forEach(e => { if (e.pel) return; pröva(e.a, 'hörn', tolP); pröva(e.b, 'hörn', tolP); });
       S.volymer.forEach(v => { if ((utom && utom.has(v.id)) || !Kr.pelare(v)) return; Kr.styrpunkter(v).forEach(q => pröva(q.p, q.typ === 'mittpunkt' ? 'mitt' : 'hörn', tolP)); });
       S.ritar.forEach(p => pröva(p, 'hörn', tolP));
+      // det ursprungliga läget när man drar (0.17.7, ID): hörnen, pelarnas ruta och mitten
+      if (utom && S.spok) S.spok.forEach(v => (Kr.pelare(v) ? Kr.styrpunkter(v).map(q => q.p) : v.fotavtryck).forEach(p => pröva(p, 'ursprungligt läge', tolP)));
       if (bast) return bast;
       E.forEach(e => { if (!e.pel) pröva(mul(add(e.a, e.b), 0.5), 'mitt', tolP); });
+      if (utom && S.spok) S.spok.forEach(v => { if (Kr.pelare(v)) return; const f = v.fotavtryck; f.forEach((a, i) => pröva(mul(add(a, f[(i + 1) % f.length]), 0.5), 'ursprungligt läge', tolP)); });
       if (bast) return bast;
       if (bas) E.forEach(e => { const f = fotpunkt(bas, e.a, e.b); if (f.t > 0 && f.t < 1) pröva(f.f, 'vinkelrätt', tolP); });
       if (bast) return bast;
@@ -576,6 +579,9 @@
         if (l > 0.01) { const a = ((Math.atan2(d[1], d[0]) / RAD - S.riktning) % 360 + 360) % 360; o += text(add(S.markor, [px(12), px(-12)]), `${fmt(l, 2)} m  ${fmt(a, 1)}°`, 11, 'pv-hjalptext', 0, 'start'); }
       }
       o += ritaOp();
+      // det ursprungliga läget streckat medan man drar (0.17.7, ID), också för en pelarrad
+      if (S.spok) S.spok.forEach(v => { o += poly(v.fotavtryck, 'pv-spoke pv-ursprung'); });
+      if (S.spokLas) o += linje(sub(S.spokLas.p, mul(S.spokLas.u, px(4000))), add(S.spokLas.p, mul(S.spokLas.u, px(4000))), 'pv-axellas');
       if (S.hovKant) o += linje(S.hovKant.a, S.hovKant.b, 'pv-hovkant');
       if (S.traff) {
         const s = w2s(S.traff.p), q = 6, t = S.traff.typ;
@@ -635,7 +641,9 @@
       if (op.typ === 'flytta' && op.steg === 'mal') {
         const d = sub(S.markor, op.bas);
         f = p => add(p, d);
-        o += linje(op.bas, S.markor, 'pv-opband');
+        // låst riktning (Shift) i orange längs hela axeln (0.17.7, IC)
+        if (op.las) o += linje(sub(op.bas, mul(op.las, px(4000))), add(op.bas, mul(op.las, px(4000))), 'pv-axellas');
+        o += linje(op.bas, S.markor, 'pv-opband' + (op.las ? ' pv-las' : ''));
         o += text(add(S.markor, [px(12), px(-12)]), `${fmt(len(d), 2)} m`, 11, 'pv-hjalptext', 0, 'start');
       }
       if (op.typ === 'rotera') {
@@ -678,7 +686,7 @@
       }
       if (op.typ === 'flytta') {
         if (op.steg === 'bas') { op.bas = plocka(sx, sy, null); op.steg = 'mal'; S.markor = op.bas; allt(); return; }
-        slutFlytta(op.las ? S.markor : plocka(sx, sy, op.bas, opGrupp()));
+        slutFlytta(op.las ? S.markor : plocka(sx, sy, op.bas, null));
         return;
       }
       if (op.steg === 'centrum') {
@@ -714,7 +722,7 @@
           let forsta = null;
           S.volymer.filter(v => g.has(v.id)).forEach(v => {
             const c = kopia(v);
-            c.id = nya.get(v.id); c.namn = Kr.pelare(v) ? `Pelare ${S.volymer.filter(x => Kr.pelare(x)).length + 1}` : (v.namn || 'Byggnad') + ' (kopia)'; c.kalla = null;
+            c.id = nya.get(v.id); c.namn = Kr.pelare(v) ? `Pelare ${S.volymer.filter(x => Kr.pelare(x)).length + 1}` : (v.namn || 'Byggnad') + ' (kopia)'; c.kalla = null; delete c.bibl;
             delete c.last; delete c.lastForm; delete c.matt; delete c.rad;
             if (c.status === 'befintlig' || c.status === 'rivs') c.status = 'ny';
             if (c.primitiv) c.primitiv.lankar = (c.primitiv.lankar || []).filter(l => nya.has(l)).map(l => nya.get(l));
@@ -1071,7 +1079,7 @@
     function kopieraKropp(k) {
       andra(() => {
         const c = kopia(k), [ax] = axlar(), sd = Kr.sidor(k.fotavtryck), bredd = Math.max(...sd.map(s => Math.abs(dot(s.u, ax)) * s.l)) || 5;
-        c.id = opt.nyttId(); c.namn = (k.namn || 'Byggnad') + ' (kopia)'; c.kalla = null;
+        c.id = opt.nyttId(); c.namn = (k.namn || 'Byggnad') + ' (kopia)'; c.kalla = null; delete c.bibl;
         delete c.last; delete c.lastForm; delete c.matt; delete c.rad;
         if (c.status === 'befintlig' || c.status === 'rivs') c.status = 'ny';
         if (c.golv == null) c.golv = NaN;
@@ -1142,6 +1150,8 @@
     }
     function klarLinje(sluten = false) {
       const min = S.bas === 'mur' ? 2 : 3;
+      // inga punkter två gånger på samma ställe (dubbelklick)
+      S.ritar = S.ritar.filter((p, i, a) => i === 0 || len(sub(p, a[i - 1])) > 0.01);
       if (S.ritar.length < min) { besked(S.bas === 'mur' ? 'Minst två punkter.' : 'Minst tre hörn.'); return; }
       const F = S.fortsatt, gammal = F && S.volymer.find(v => v.id === F.k);
       S.fortsatt = null;
@@ -1625,6 +1635,8 @@
       if (S.verktyg === 'form') { klarForm(plocka(sx, sy, null)); return; }
       if (S.verktyg === 'linje') {
         if (S.ritar.length >= 3) { const s0 = w2s(S.ritar[0]); if (Math.hypot(s0[0] - sx, s0[1] - sy) < 11) { klarLinje(S.bas === 'mur'); return; } }
+        // ett klick till på den senaste punkten (dubbelklick) avslutar muren öppen där (0.17.7, IE)
+        if (S.ritar.length >= 2) { const sn = w2s(S.ritar[S.ritar.length - 1]); if (Math.hypot(sn[0] - sx, sn[1] - sy) < 6) { klarLinje(); return; } }
         S.ritar.push(plocka(sx, sy, S.ritar[S.ritar.length - 1])); rita(); prompt(); return;
       }
       if (S.verktyg === 'riktn') {
@@ -1741,7 +1753,9 @@
         drag.bas = drag.grepp;
         const mal = lasRiktning(drag, plocka(sx, sy, null, drag.grupp), e.shiftKey), d = sub(mal, drag.grepp);
         if (len(d) * S.vy.z > 2 || drag.flyttad) {
+          if (!drag.flyttad) S.spok = [...drag.orig.values()].map(t => JSON.parse(t));
           drag.flyttad = true;
+          S.spokLas = drag.las ? { p: drag.grepp, u: drag.las } : null;
           // från läget vid starten varje gång, så att avrundningen inte växer
           S.volymer = S.volymer.map(v => {
             if (!drag.grupp.has(v.id)) return v;
@@ -1797,7 +1811,8 @@
       const op = S.op;
       if (S.pilVal) S.markor = plocka(sx, sy, null);
       else if (op && op.steg !== 'valj' && (op.typ === 'flytta' || op.typ === 'rotera')) {
-        if (op.typ === 'flytta') S.markor = op.steg === 'mal' ? lasRiktning(op, plocka(sx, sy, op.bas, opGrupp()), e.shiftKey) : plocka(sx, sy, null);
+        // originalet står kvar tills målet är klickat, så man fäster också mot det (0.17.7, IC, ID)
+        if (op.typ === 'flytta') S.markor = op.steg === 'mal' ? lasRiktning(op, plocka(sx, sy, op.bas, null), e.shiftKey) : plocka(sx, sy, null);
         else if (op.steg === 'centrum') S.markor = plocka(sx, sy, null);
         else {
           const ri = riktningVid(sx, sy, op.c);
@@ -1858,7 +1873,7 @@
       }
       if (!drag) return;
       const d = drag;
-      drag = null;
+      drag = null; S.spok = null; S.spokLas = null;
       if (d.typ === 'klick') { allt(); oppnaMeny(d.kontext, d.sx, d.sy); return; }
       if (d.typ === 'trad') {
         if (!d.flyttad || !d.p) { allt(); oppnaMeny(d.kontext, d.sx, d.sy); return; }

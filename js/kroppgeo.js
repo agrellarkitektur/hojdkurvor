@@ -66,7 +66,7 @@
       b.gard = { hd: Math.max(1, tal(p.gard.husdjup, 10)), gavlar };
     }
     if (Array.isArray(p.pts)) b.pts = bagUt(p.pts.filter(q => Array.isArray(q) && isFinite(q[0]) && isFinite(q[1])), typ === 'mur' ? p.bagar : null, !!p.sluten).map(q => [q[0], -q[1]]);
-    if (typ === 'mur') { b.t = Math.max(0.02, tal(p.tjocklek, 0.2)); b.topp = p.topp === 'rak' ? 'rak' : 'mark'; b.sluten = !!p.sluten && !!b.pts && b.pts.length >= 3; }
+    if (typ === 'mur') { b.t = Math.max(0.02, tal(p.tjocklek, 0.2)); b.topp = (['mark', 'rak', 'segment'].includes(p.topp) ? p.topp : 'mark'); b.sluten = !!p.sluten && !!b.pts && b.pts.length >= 3; }
     if (typ === 'yta') b.tr = -tal(p.lutningsriktning, 0) * RAD;
     if (v.slag === 'skarmtak' && (typ === 'block' || typ === 'cylinder')) b.skarm = true;
     if (!(TAK[b.gard ? 'blockGard' : typ] || ['platt']).includes(b.tak)) b.tak = 'platt';
@@ -392,9 +392,12 @@
         const i1 = (i + 1) % N;
         const len = Math.hypot(P[i1][0] - P[i][0], P[i1][1] - P[i][1]), n = b.topp === 'rak' ? 1 : Math.max(1, Math.ceil(len));
         const ta = m(...P[i]) + b.h, tb = m(...P[i1]) + b.h;
+        // rak per sträcka (0.17.7, IE): vågrät överkant, höjden över den högsta marken längs sträckan
+        let tSeg = -Infinity;
+        if (b.topp === 'segment') for (let j = 0; j <= n; j++) { const f = j / n; tSeg = Math.max(tSeg, m(...[P[i][0] + f * (P[i1][0] - P[i][0]), P[i][1] + f * (P[i1][1] - P[i][1])]) + b.h); }
         for (let j = i ? 1 : 0; j <= n; j++) {
           const f = j / n, ip = (A, C) => [A[0] + f * (C[0] - A[0]), A[1] + f * (C[1] - A[1])];
-          const l = ip(L[i], L[i1]), r = ip(R[i], R[i1]), top = q => (b.topp === 'rak' ? ta + f * (tb - ta) : m(...q) + b.h);
+          const l = ip(L[i], L[i1]), r = ip(R[i], R[i1]), top = q => (b.topp === 'rak' ? ta + f * (tb - ta) : b.topp === 'segment' ? tSeg : m(...q) + b.h);
           snitt.push({ l: [l[0], m(...l), l[1]], lt: [l[0], top(l), l[1]], r: [r[0], m(...r), r[1]], rt: [r[0], top(r), r[1]] });
         }
       }

@@ -306,7 +306,8 @@
   /** Volymerna som analyserna räknar med: allt utom det som ska rivas. */
   const forAnalys = volymer => (volymer || []).filter(v => status(v) !== 'rivs');
   /** Lantmäteriets id för husen som ersatts av en kropp. */
-  const ersatta = volymer => new Set((volymer || []).filter(v => v.kalla != null && v.kalla !== '').map(v => String(v.kalla)));
+  // en modell ur biblioteket kan ersätta flera hus (0.17.7): kalla är då id:n med komma emellan
+  const ersatta = volymer => new Set((volymer || []).filter(v => v.kalla != null && v.kalla !== '').flatMap(v => String(v.kalla).split(',')));
 
   /** Entrépilens standardmått i mm på papperet (0.16.8): längd, bredd och avstånd från fasaden. */
   const ENTRE_PIL = { l: 3.9, b: 3.6, d: 0.6 };

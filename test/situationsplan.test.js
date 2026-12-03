@@ -91,7 +91,10 @@ prov('skraffering och ram', () => {
   assert(sk.length > 10);
   sk.forEach(([a, b]) => { [a, b].forEach(p => assert(p[0] > -1e-9 && p[0] < 4 + 1e-9 && p[1] > -1e-9 && p[1] < 4 + 1e-9)); nara(Math.abs((b[1] - a[1]) / (b[0] - a[0])), 1, 1e-9); });
   const r = S.ram({ format: 'a3', liggande: true, skala: 400, centrum: [100, 200] });
-  nara(r.zon.xmax - r.zon.xmin, (420 - 30) * 0.4, 1e-9, 'fältets bredd i meter');
+  // kartan till vänster om slipsen (0.17.7), som går hela vägen upp
+  nara(r.zon.xmax - r.zon.xmin, (420 - 30 - r.slips.w) * 0.4, 1e-9, 'fältets bredd i meter');
+  assert.strictEqual(r.slips.h, 297 - 20, 'slipsen hela vägen upp');
+  assert.strictEqual(r.slips.x, r.falt.x + r.falt.w, 'slipsen till höger om kartan');
   nara(r.zon.ymax - r.zon.ymin, (297 - 20) * 0.4, 1e-9);
   nara((r.zon.xmin + r.zon.xmax) / 2, 100, 1e-9);
   assert.deepStrictEqual(S.mitt(L()), [12, 15]);
@@ -131,7 +134,11 @@ prov('0.16.1: underlag, gränser ovanpå, mått av, koordinatlista, ledare, skra
   const ledare = [{ id: 'l1', pts: [[10, 12], [30, 20]], text: 'Ny infart' }];
   let R = S.ritning({ volymer: v, granser: TOMT, underlag, ledare, visa: { kurvor: true, trad: true, vagar: true, skydd: true, koordlista: true } });
   assert.strictEqual(R.linjer.filter(l => l.lager === 'KURVA').length, 2);
-  assert.deepStrictEqual(R.texter.filter(t => t.lager === 'KURVTEXT').map(t => t.text), ['33'], 'siffror bara på hela meter');
+  const kt = R.texter.filter(t => t.lager === 'KURVTEXT').map(t => t.text);
+  assert(kt.length >= 1 && kt.every(t => t === '33'), 'siffror bara på hela meter');
+  // fler siffror längs långa kurvor (0.17.7, II): ungefär var 60:e mm på papperet
+  const lang = S.ritning({ volymer: v, granser: TOMT, underlag: Object.assign({}, underlag, { kurvor: [{ h: 40, lager: 'HOJDKURVA_1M', pts: [[0, 0], [300, 0]] }] }), visa: { kurvor: true }, skala: 400 });
+  assert(lang.texter.filter(t => t.lager === 'KURVTEXT').length >= 4, 'flera siffror på en lång kurva');
   assert.strictEqual(R.trad.length, 1, 'dolda träd ritas inte (0.17.3: som symbol)');
   assert.strictEqual(R.linjer.filter(l => l.lager === 'VAG').length, 1);
   assert.strictEqual(R.linjer.filter(l => l.lager === 'STRAND').length, 1);
@@ -167,6 +174,7 @@ prov('0.16.1: underlag, gränser ovanpå, mått av, koordinatlista, ledare, skra
   assert.strictEqual(R.linjer.filter(l => l.lager === 'MATT').length, 0);
   // PDF och DXF med allt
   const buf = S.pdf({ volymer: v, granser: TOMT, underlag, ledare, visa: { kurvor: true, trad: true, vagar: true, skydd: true, koordlista: true }, zonNamn: 'SWEREF 99 15 00' });
+  if (process.env.SITPLAN_UT) require('fs').writeFileSync(process.env.SITPLAN_UT, Buffer.from(buf));
   assert(buf.byteLength > 5000);
   const dxf = S.dxf({ volymer: v, granser: TOMT, underlag, ledare, visa: { kurvor: true, trad: true, koordlista: true } });
   for (const l of ['SITPLAN_HOJDKURVA', 'SITPLAN_TRAD', 'SITPLAN_LEDARE', 'SITPLAN_KOORDINATLISTA']) assert(dxf.includes(l), l);
@@ -213,9 +221,9 @@ prov('0.16.4: texter utanför små byggnader, gränsmått mot en annan gräns, b
     if (g.mot) { assert.deepStrictEqual(g.mot, [0, si]); if (Math.abs(g.d - g0.d) > 1e-6) andra++; }
   }
   assert(andra >= 1, 'måttet går till en annan gräns');
-  // rutorna som ritningshuvudet m.m. täcker, på papperet
+  // rutorna som ritningshuvudet m.m. täcker på kartan: inga sedan 0.17.7, allt ligger i slipsen
   const ru = S.rutor({ volymer: ny, granser: TOMT, format: 'a3', liggande: true, skala: 400, uppgifter: { fastighet: 'X 1' } });
-  assert(ru.rutor.length >= 3 && ru.rutor.every(q => q.x >= ru.ram.falt.x - 0.01 && q.x + q.w <= ru.ram.falt.x + ru.ram.falt.w + 0.01));
+  assert.strictEqual(ru.rutor.length, 0, 'slipsen döljer inget av kartan');
   // DXF med många kurvpunkter (DF: Math.min(...) sprängde stacken och filen blev 0 kB)
   const kurvor = [];
   for (let k = 0; k < 200; k++) { const pts = []; for (let i = 0; i < 1000; i++) pts.push([i * 0.05, k * 0.2]); kurvor.push({ lager: 'HOJDKURVA_1M', h: 100 + k, pts }); }
