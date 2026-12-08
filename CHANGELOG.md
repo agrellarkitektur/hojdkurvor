@@ -3,6 +3,24 @@
 Versionsnumret står i `js/version.js` och visas i felrapporten och i
 platsanalysbladet. En kortare version av listan finns under Ändringar på `om.html`.
 
+## 0.17.9 – 2026-12-08
+
+Proxybytet för Archicad (steg 3 i `plan-archicad-tillagg.md`, först som eget skript; paletten kommer sedan).
+Ägaren bad om det samma dag.
+
+- **Nytt skript `archicad/Hojdkurvor_byt_till_proxies.py`**: läser de enkla träden (`HK Trad` på *HK Träd*, med
+  sort och höjd ur GDL-parametrarna) och proxyerna på *HK Proxies* (en per biblioteksdel, med höjden i 3D och
+  Enscapes `enscapeAssetId`), och visar en ruta (tkinter) med en rad per proxy och en kolumn per trädsort. Varje
+  träd får en proxy på *HK Träd proxy*, på trädets läge och våning, skalad så att höjden i 3D blir trädets (A, B och
+  höjd med samma faktor, sätt 1 i steg 0), slumpvis vriden. Flera proxies per sort fördelas slumpvis med trädets läge
+  som frö, så samma träd får samma proxy och vridning efter en ny inläsning. Sorter utan vald proxy står kvar som
+  enkla träd. Kopplingen sparas i projektdata (`hojdkurvor/proxykoppling`) och är förvald nästa gång; sorter som inte
+  finns i platsen behåller sitt val.
+- En ny körning tar bort skriptets egna proxies (Höjdkurvor-id `proxy:…`) och lägger nya; egna objekt på *HK Träd
+  proxy* står kvar. Inläsningen av platsen rör fortfarande inte *HK Proxies* och *HK Träd proxy*.
+- `LAS_MIG.txt`, `archicad/README.md` och instruktionerna beskriver bytet. Prov: nya `test/archicad_proxy_test.py`
+  mot låtsas-Archicad; `GetGDLParametersOfElements` och `GetProjectData` tillagda i schemautdraget.
+
 ## 0.17.8.1 – 2026-12-08
 
 Rättelse efter ägarens första prov av skriptet för Archicad (JB).

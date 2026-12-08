@@ -1,10 +1,23 @@
 # Överlämning
 
 Läget när en session slutar, så att nästa kan ta vid. Skrivs om vid varje
-överlämning; historiken finns i git. Senast: 8 december 2026, 0.17.8.1.
+överlämning; historiken finns i git. Senast: 8 december 2026, 0.17.9.
 
 ## Läget
 
+- **0.17.9** 8 december (på `main`): **proxybytet** som eget skript, `archicad/Hojdkurvor_byt_till_proxies.py`
+  (ägaren bad om det direkt). Läser `HK Trad` på *HK Träd* (`GetDetailsOfElements` med `floorIndex` och `details`:
+  `origin` med absolut z, `dimensions`, `libPart.name`; sort och höjd med `GetGDLParametersOfElements`
+  `parameterNames`), proxyerna på *HK Proxies* (en per biblioteksdel, höjden ur `Get3DBoundingBoxes`, utan 3D-höjd
+  hoppas över), kopplingen ur `GetProjectData` (`hojdkurvor/proxykoppling`, `{sort: [biblioteksdel]}`, samma format
+  som steg 0). Rutan är tkinter (kryssrutor proxy × sort), med `--ingen-dialog`/`--koppling` för testerna. Nya objekt
+  med `CreateObjects` på *HK Träd proxy* (skapas av skriptet), dimensions = proxyns × (trädets höjd / proxyns 3D-höjd),
+  vridning och val med `random.Random` och trädets läge på decimetern som frö, Höjdkurvor-id `proxy:x:y`. En ny körning
+  tar bort de egna `proxy:`-objekten. Rapporten i Dokument (`--rapport`). Prov: `archicad_proxy_test.py` (låtsas-
+  Archicad i `archicad_test.py`, utökad med objektens detaljer, GDL-parametrar, projektdata och en 3D-höjdfaktor per
+  biblioteksdel). Rutan är renderad under Xvfb med uv:s Python 3.12 (har tkinter, som Tapir). **Inte provat**: i
+  riktig Archicad, Enscape-proxies med mer än ZZYZX (t.ex. `useFixSize`), och om tkinter-rutan hamnar framför
+  Archicad (`-topmost`). Testas som JC.
 - **0.17.8.1** 8 december (på `main`): rättelse efter ägarens första prov i Archicad 29 (JB). Ägarens projekt hade
   våning 0 på 4 m och ingen våning på Z 0; marken och husen hamnade fel mot varandra. Orsaken: skriptet räknade höjderna
   från våning 0, men Tapir 2.2.0 tar bara meshens `level` relativt hemvåningen; objektens z och plattornas `level` är
@@ -1968,6 +1981,7 @@ november). Besluten 1 december står under *Besked 1 december 2026* i `docs/SYNP
 | 0.17.7.x | Rättelser efter testet av 0.17.7 vid behov |
 | 0.17.8 | Platsen för Archicad, steg 1–2 i `plan-archicad-tillagg.md`: paketet och skriptet i `archicad/` (byggd 8 december; testas som IY–JA) |
 | 0.17.8.1 | Våningen på Z 0 och marken utan kjol (JB, byggd 8 december) |
+| 0.17.9 | Proxybytet som eget skript (JC, byggd 8 december) |
 | 0.18.0 | Arbetsgången (CD, CC, BK; Skapa delas i Hämta underlag och Skapa analys) och ikonbaserat gränssnitt (BL); förslag 2 december: omtaget av gränssnittet (HÖ, IA, IB) i samma version |
 | 0.19.0 | Bedömning med regelbok för befintliga analyser |
 | 0.20.0 | Förslag och sparade vyer (projektfilen etapp 3); förslagen jämförs också på bedömningen; IFC-import som förslag (EB) |
@@ -1975,10 +1989,9 @@ november). Besluten 1 december står under *Besked 1 december 2026* i `docs/SYNP
 | 0.22.0 → | Geologi (etapp 0–4), bilagor (AM, AN, DS) och resten; nya analyser omgång 2 |
 | ej bestämd | Omgivningen etapp 4 (CÄ, efter juristgranskning); sol på fasaderna: pagoda, STRÅNG, reflexer, krökta ytor, parametrar per träd, åtgärder (CW–CY, GS, FQ, FR; inte prioriterat) |
 
-1. För in ägarens svar på 0.17.8 och 0.17.8.1 (IY–JB, skriptet i Archicad; rapporten `hojdkurvor_archicad_rapport.txt`).
-   Rättelserna blir 0.17.8.x. Nästa steg i Archicad-planen är proxybytet (steg 3, `plan-archicad-tillagg.md`). Föreslaget
-   8 december, väntar på ägarens besked: proxybytet först som ett eget skript (`Hojdkurvor_byt_till_proxies.py`, enkel
-   tkinter-dialog: kategori → proxyer på `HK Proxies`), paletten (`ShowScriptUI`) sedan.
+1. För in ägarens svar på 0.17.8–0.17.9 (IY–JC, skripten i Archicad; rapporterna `hojdkurvor_archicad_rapport.txt` och
+   `hojdkurvor_proxies_rapport.txt`). Rättelserna blir 0.17.9.x. Sedan i Archicad-planen: paletten (`ShowScriptUI`)
+   med importen, vad som ska med och proxybytet, lagerkombinationerna, vägarna.
 2. För in ägarens svar på 0.17.7 (IP–IV under *Måste testas före nästa version* i `docs/SYNPUNKTER.md`; IW–IX och de
    äldre under *Bra*). Rättelserna blir 0.17.7.x. Fråga om `bibliotek-config.php` ligger på servern och om
    `https://hojdkurvor.se/bibliotek.php` säger `"uppsatt": true`.

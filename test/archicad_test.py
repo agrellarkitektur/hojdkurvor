@@ -56,6 +56,7 @@ class Archicad:
         self.plats = None
         self.projektdata = {}
         self.bibliotek = []
+        self.hojdfaktor = {}      # biblioteksdel -> 3D-höjd / ZZYZX
         # som ägarens projekt 8 december: ingen våning på Z 0, våning 0 på 4 m
         self.vaningar = [{'index': -1, 'floorId': 1, 'level': 3.0, 'name': 'GRUNDPLAN'}, {'index': 0, 'floorId': 2, 'level': 4.0, 'name': 'PLAN 01'},
                          {'index': 1, 'floorId': 3, 'level': 7.0, 'name': 'PLAN 02'}, {'index': 2, 'floorId': 4, 'level': 10.0, 'name': 'TAKPLAN'}]
@@ -97,7 +98,32 @@ class Archicad:
             return {'attributeIds': ut}
         if kommando == 'GetDetailsOfElements':
             li = set(p['filter']['layerIndices'])
-            return {'detailsOfElements': [{'elementId': {'elementId': {'guid': g}}, 'type': e['typ']} for g, e in self.element.items() if e['lager'] in li]}
+            falt = set(p.get('fields') or [])
+            ut = []
+            for g, e in self.element.items():
+                if e['lager'] not in li:
+                    continue
+                d = {'elementId': {'elementId': {'guid': g}}, 'type': e['typ']}
+                if 'floorIndex' in falt:
+                    d['floorIndex'] = e['vaning'] if e['vaning'] is not None else 0
+                if 'details' in falt and e['typ'] == 'Object':
+                    o = e['data']
+                    d['details'] = {'libPart': {'name': o['libraryPartName'], 'parentUnID': {}, 'ownUnID': {}},
+                                    'origin': dict(o['coordinates']), 'dimensions': dict(o.get('dimensions') or {'x': 1, 'y': 1, 'z': 1}),
+                                    'angle': o.get('angle', 0.0)}
+                ut.append(d)
+            return {'detailsOfElements': ut}
+        if kommando == 'GetGDLParametersOfElements':
+            ut = []
+            for x in p['elements']:
+                o = self.element[x['elementId']['guid']]['data']
+                par = {q['name']: q['value'] for q in o.get('parameters') or []}
+                par.update(o.get('gdl') or {})
+                ut.append({'parameters': [{'name': n, 'value': par[n]} for n in p.get('parameterNames', par) if n in par]})
+            return {'gdlParametersOfElements': ut}
+        if kommando == 'GetProjectData':
+            return {'values': [{'name': n, 'content': self.projektdata[n]} if n in self.projektdata
+                               else {'error': {'code': 1, 'message': 'saknas'}} for n in p['names']]}
         if kommando == 'GetElementUserData':
             return {'elementUserData': [{'userData': [{'key': k, 'value': v} for k, v in self.element.get(x['elementId']['guid'], {}).get('userData', {}).items()]} for x in p['elements']]}
         if kommando == 'SetElementUserData':
@@ -146,6 +172,12 @@ class Archicad:
                     d = e['data']
                     zs = [q['z'] for q in d['polygonCoordinates']] + [s['coordinates'][0]['z'] for s in d['sublines']]
                     ut.append({'boundingBox3D': {'xMin': 0, 'yMin': 0, 'zMin': d['level'] - d['skirtLevel'], 'xMax': 1, 'yMax': 1, 'zMax': d['level'] + max(zs)}})
+                elif e['typ'] == 'Object':
+                    # 3D-höjden = ZZYZX × delens egen faktor (en Enscape-proxy är inte alltid lika hög som ZZYZX)
+                    o = e['data']
+                    z0 = o['coordinates'].get('z', 0)
+                    h = (o.get('dimensions') or {}).get('z', 1) * self.hojdfaktor.get(o['libraryPartName'], 1.0)
+                    ut.append({'boundingBox3D': {'xMin': 0, 'yMin': 0, 'zMin': z0, 'xMax': 1, 'yMax': 1, 'zMax': z0 + h}})
                 else:
                     ut.append({'boundingBox3D': {'xMin': 0, 'yMin': 0, 'zMin': 0, 'xMax': 1, 'yMax': 1, 'zMax': 1}})
             return {'boundingBoxes3D': ut}

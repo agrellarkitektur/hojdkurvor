@@ -22,7 +22,7 @@ strandlinje och stompunkter, på lager som börjar med HK. Ställer in survey po
 nord (kartans nord) och platsen för solen. Kör skriptet igen med en ny plats.json: elementen från
 förra gången byts ut, det du har ritat själv rörs inte.
 
-Höjdkurvor 0.17.8, https://hojdkurvor.se/ – källkoden: https://github.com/agrellarkitektur/hojdkurvor
+Höjdkurvor 0.17.9, https://hojdkurvor.se/ – källkoden: https://github.com/agrellarkitektur/hojdkurvor
 '''
 
 import argparse
@@ -36,10 +36,10 @@ import urllib.request
 import zipfile
 
 SKRIPTNAMN = 'Höjdkurvor – läs in platsen'
-SKRIPTVERSION = '0.17.8.1'
+SKRIPTVERSION = '0.17.9'
 PAKETVERSION = 1                      # archicad.version som skriptet klarar
 
-# Lagren. HK Proxies och HK Träd proxy rörs inte av importen (proxybytet, ett senare steg).
+# Lagren. HK Proxies och HK Träd proxy rörs inte av importen (proxybytet: Hojdkurvor_byt_till_proxies.py).
 LAGER = {
     'mark': 'HK Mark',
     'kurvor': 'HK Höjdkurvor',
@@ -702,7 +702,7 @@ def trad(p, R, idx):
     for d in data:
         a = d['parameters'][2]['value']
         arter[a] = arter.get(a, 0) + 1
-    skriv(f'{len(data)} träd: ' + ', '.join(f'{a} {n}' for a, n in sorted(arter.items())) + '. Proxybytet kommer i ett senare steg.')
+    skriv(f'{len(data)} träd: ' + ', '.join(f'{a} {n}' for a, n in sorted(arter.items())) + '. Byt dem mot proxies med Hojdkurvor_byt_till_proxies.')
 
 
 @steg('Vattnet och strandlinjen')

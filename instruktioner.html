@@ -7,13 +7,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Instruktioner – Höjdkurvor</title>
   <meta name="description" content="Så skaffar du konto hos Lantmäteriet, beställer produkterna och tar in underlaget i Archicad, Revit och AutoCAD.">
-  <script src="js/version.js?v=0.17.8.1"></script>
-  <script src="js/kalla.js?v=0.17.8.1" defer></script>
-  <script src="js/tema.js?v=0.17.8.1"></script>
-  <script src="js/synpunkter.js?v=0.17.8.1" defer></script>
-  <script src="js/stod.js?v=0.17.8.1" defer></script>
+  <script src="js/version.js?v=0.17.9"></script>
+  <script src="js/kalla.js?v=0.17.9" defer></script>
+  <script src="js/tema.js?v=0.17.9"></script>
+  <script src="js/synpunkter.js?v=0.17.9" defer></script>
+  <script src="js/stod.js?v=0.17.9" defer></script>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="app.css?v=0.17.8.1">
+  <link rel="stylesheet" href="app.css?v=0.17.9">
 </head>
 <body class="sida">
   <header class="toppmeny">
@@ -246,7 +246,7 @@
         <p>Alla filer finns i två versioner: en i SWEREF 99-koordinater och en relativt den lokala nollpunkten. Den lokala versionen är lättare att arbeta med i ritprogram. Nollpunkten och alla andra uppgifter står i info-filen i zip-filen.</p>
         <dl class="par">
           <dt>Archicad</dt><dd>Sammanfoga höjdkurvorna (<code>_kurvor_lokal.dxf</code>) med File › Interoperability › Merge. Markmodellens punkter (<code>_mesh_lokal.xyz</code>) blir ett Mesh. Punktmolnet finns som XYZ med färg per klass.</dd>
-          <dt>Archicad med tillägget (beta)</dt><dd>Kryssa i <em>Platsen för Archicad</em> under Terräng. Zip-filen får mappen <code>archicad/</code> med <code>plats.json</code> och ortofotot. Installera Tapir en gång, och lägg till skripten i Tapir-paletten (Script Manager › Add scripts › A GitHub repository: <code>agrellarkitektur/hojdkurvor</code>, mappen <code>archicad</code>). Kör <em>Hojdkurvor_las_in_platsen</em> och välj <code>plats.json</code>: marken med ortofotot, husen, gränserna, träden, vattnet och stompunkterna hamnar på lager som börjar med HK, och survey point, nord (kartans nord) och platsen för solen ställs in. Kör det igen med en ny plats, så byts det ut. Steg för steg i <code>archicad/LAS_MIG.txt</code>. Skriptet är nytt och inte provat i alla lägen; skicka gärna synpunkter.</dd>
+          <dt>Archicad med tillägget (beta)</dt><dd>Kryssa i <em>Platsen för Archicad</em> under Terräng. Zip-filen får mappen <code>archicad/</code> med <code>plats.json</code> och ortofotot. Installera Tapir en gång, och lägg till skripten i Tapir-paletten (Script Manager › Add scripts › A GitHub repository: <code>agrellarkitektur/hojdkurvor</code>, mappen <code>archicad</code>). Kör <em>Hojdkurvor_las_in_platsen</em> och välj <code>plats.json</code>: marken med ortofotot, husen, gränserna, träden, vattnet och stompunkterna hamnar på lager som börjar med HK, och survey point, nord (kartans nord) och platsen för solen ställs in. Kör det igen med en ny plats, så byts det ut. Träden kommer in som enkla träd; vill du ha Enscape-träd eller andra proxies, lägg ett exemplar av varje på lagret HK Proxies och kör <em>Hojdkurvor_byt_till_proxies</em>, där du kryssar i vilka proxies varje trädsort ska få. Proxyerna skalas till trädens höjd. Steg för steg i <code>archicad/LAS_MIG.txt</code>. Skriptet är nytt och inte provat i alla lägen; skicka gärna synpunkter.</dd>
           <dt>Revit</dt><dd>Massing &amp; Site › Toposolid › Create from Import › Specify Points File, välj <code>_punkter_lokal.csv</code> och enheten meter. Punktmolnet (<code>_laser_lokal.las</code>) läses in via Autodesk ReCap.</dd>
           <dt>AutoCAD</dt><dd>DXF-filerna öppnas direkt och kan sparas som DWG. Varje typ ligger på ett eget lager.</dd>
           <dt>Ortofoto</dt><dd><code>_ortofoto.jpg</code> täcker exakt utsnittet. Som textur på terrängen i Archicad: skapa en yta med bilden som textur, ange utsnittets bredd och höjd i meter och välj ytan för meshens översida. Steg för steg, med måtten för just ditt utsnitt, i <code>ortofoto/ORTOFOTO_SOM_TEXTUR.txt</code>. Världsfilen <code>_ortofoto.jgw</code> är i SWEREF och läses av sig själv i program som kan läsa världsfiler (QGIS, AutoCAD Map 3D); <code>_ortofoto_lokal.jgw</code> är i de lokala koordinaterna. Vanliga AutoCAD och Archicad läser inte världsfiler: <code>SA_ANVANDER_DU_BILDERNA.txt</code> i zip-filens rot säger var bilden ska placeras och i vilken skala. Pixelstorleken står i info-filen: 0,16 m för mindre utsnitt, grövre för större.</dd>

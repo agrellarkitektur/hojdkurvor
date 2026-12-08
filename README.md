@@ -194,7 +194,7 @@ Vanlig JavaScript utan byggsteg. Varje fil lägger ett globalt objekt på `windo
 - `js/ifc.js` (`Ifc`) – befintliga byggnader som IFC4 (extruderade volymer, egenskaper, stabila GlobalId) och från 0.17.3 träden (ett IfcGeographicElement per träd); från 0.17.4 skissen och den samlade filen, från 0.17.5 terrängen (`terrang`) och ersatta hus i byggnadernas fil
 - `js/fastighet.js` – fastighetsgränser, gränspunkter och beteckningar, DXF
 - `js/archicad.js` (`Archicad`, 0.17.8) – platsen för Archicad-skriptet: Archicads koordinater (ramen), survey point och nord, ortofotot i Archicads axlar, marken som TIN, vattenytor och byggnadernas ytor; steget `skapaArchicad` i `app.js` skriver `archicad/` i zip-filen
-- `archicad/` (0.17.8) – skriptet för Archicad (Tapir, Python med standardbiblioteket), se `archicad/README.md`. Följer inte med till servern
+- `archicad/` (0.17.8, proxybytet 0.17.9) – skripten för Archicad (Tapir, Python med standardbiblioteket), se `archicad/README.md`. Följer inte med till servern
 - `js/stompunkt.js` – Stompunkt Direkt: sökning inom utsnittet, DXF och CSV
 - `js/vagar.js` – vägar från OpenStreetMap via Overpass: bilvägar och gångvägar, klassning, utkast till vägytor (sträckor mellan korsningar med en bredd var, ur OSM, schablon eller mätt i ortofotot, och rundade hörn i korsningarna) och DXF
 - `js/objektval.js` (`Objektval`) – egna val för enskilda träd och hus: dölja, rätta trädens art, höjd och krona, egna träd (0.16.1), skära bort dolda ur ytmodellen
@@ -302,7 +302,7 @@ webbkarta Nedladdning, raster. Platsanalysens kapitel Skydd kräver ingen inlogg
 - Biblioteket: öppet inskick utan konto, med villkor, hantera-länk och rapportering, efter juristgranskning (CÄ).
 - Redigerbart lager för vägarna, efter en utredning med mockup (IO).
 - Archicad-tillägget, steg 3 och senare (`plan-archicad-tillagg.md`): paletten (`ShowScriptUI`) med val av vad som
-  ska med och proxybytet mot Enscape-träd och andra proxies, lagerkombinationer, vägarna.
+  ska med och proxybytet (finns som eget skript från 0.17.9), lagerkombinationer, vägarna.
 - Planerat (se `docs/SYNPUNKTER.md`): förslag och sparade vyer i projektet, utkragning per våning
   och verkligt väder (SMHI STRÅNG) i sol på fasaderna, eget bildunderlag som överlagring (projektfilens bilagor), skissvolymer ur
   inskannat underlag, en html-visare i nedladdningsmappen och DXF med inlänkade filer (xref)

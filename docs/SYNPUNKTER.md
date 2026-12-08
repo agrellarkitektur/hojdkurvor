@@ -7,7 +7,7 @@ går att hänvisa till. Nya punkter får nästa lediga nummer och läggs i
 den version där de ska byggas. En punkt som är klar stryks och nämns i
 CHANGELOG.md; numret används inte igen.
 
-Senast använda nummer: **JB**.
+Senast använda nummer: **JC**.
 
 ## Inkorg
 
@@ -19,6 +19,14 @@ Tom. Sorterad 29 november 2026 (BÅ, CF, DR–DS, DY–ED): se *Lämpligt att ta
 Det som kan ge fel underlag eller filer, och det som nästa version bygger vidare på. Det mesta annat är
 bekvämlighet och kan vänta tills tjänsten har använts mer; det står under *Bra att testa vid tillfälle*. En punkt
 kan flyttas mellan rubrikerna när det visar sig att den behövs (eller inte).
+
+### 0.17.9
+
+- **JC** Proxybytet (ägarens fråga 8 december: hur byter jag proxyträden?). Byggt i 0.17.9 som skriptet
+  *Hojdkurvor_byt_till_proxies*. Lägg några Enscape-träd på *HK Proxies* (gärna två granar), kör skriptet och kryssa i.
+  Visas rutan, och står proxyerna på träden med rätt höjd (jämför med de enkla träden)? Kör det igen: samma träd,
+  inga dubbletter? Läs in platsen igen och kör bytet: följer proxyerna med? Klistra in `hojdkurvor_proxies_rapport.txt`
+  (i Dokument).
 
 ### 0.17.8.1
 

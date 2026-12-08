@@ -439,7 +439,16 @@ python3 test/archicad_test.py
 `archicad_test.py` kör `archicad/Hojdkurvor_las_in_platsen.py` två gånger mot ett låtsas-Archicad (en liten
 HTTP-server som svarar på Tapirs kommandon) och prövar varje anrop mot Tapir 2.2.0:s schema
 (`test/data/tapir-2.2.0-schema.json`) med jsonschema (`python3 -m pip install jsonschema`; utan det hoppas
-schemaprovet över). Andra gången ska elementen bytas ut och ett element utan Höjdkurvor-id stå kvar.
+schemaprovet över). Andra gången ska elementen bytas ut och ett element utan Höjdkurvor-id stå kvar. Våningarna provas också: ingen
+våning på Z 0 (Nollplan skapas), en befintlig, och Z 0 mellan två våningar (inget läses in).
+
+```
+python3 test/archicad_proxy_test.py
+```
+
+`archicad_proxy_test.py` kör `archicad/Hojdkurvor_byt_till_proxies.py` mot samma låtsas-Archicad: rätt proxy per
+trädsort, höjden i 3D lika med trädets (också för en proxy vars 3D-höjd inte är ZZYZX), dubbletter och proxies utan
+höjd hoppas över, en ny körning ger samma val och inga dubbletter, egna objekt står kvar, och kopplingen sparas.
 
 ```
 python3 test/archicad_0178_test.py test/ut ritning

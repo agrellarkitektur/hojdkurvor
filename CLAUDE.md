@@ -190,6 +190,10 @@ python3 test/archicad_test.py
 ```
 
 ```
+python3 test/archicad_proxy_test.py
+```
+
+```
 python3 test/server.py test/data .
 ```
 

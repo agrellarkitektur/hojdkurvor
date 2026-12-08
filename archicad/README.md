@@ -28,7 +28,25 @@ själv. Licens: AGPL-3.0-or-later, som resten av Höjdkurvor.
 
 Kör skriptet igen med en ny plats: elementen med ett Höjdkurvor-id (`hojdkurvor.id`) på HK-lagren
 byts ut, det som saknar id (ritat för hand) står kvar. Lagren `HK Proxies` och `HK Träd proxy` rörs
-inte; de är till proxybytet, som kommer i ett senare steg.
+inte; de är till proxybytet (nedan).
+
+## Byta träden mot proxies
+
+Skriptet `Hojdkurvor_byt_till_proxies.py` byter de enkla träden mot proxies, till exempel Enscape-träd.
+
+1. Visa lagret *HK Proxies* och lägg ett exemplar av varje proxy du vill använda där (från Enscapes
+   Asset Library eller vilket objekt som helst). Dölj lagret igen.
+2. Kör *Hojdkurvor_byt_till_proxies*. Rutan har en rad per proxy och en kolumn per trädsort (gran, tall,
+   lövträd, björk). Kryssa i vilka proxies varje sort ska få; flera per sort fördelas slumpvis.
+3. Proxyerna läggs på *HK Träd proxy*, på samma ställe och våning som de enkla träden, slumpvis vridna och
+   skalade så att höjden i 3D blir trädets höjd. De enkla träden ligger kvar på *HK Träd*: dölj det lagret
+   när du renderar.
+
+Kör skriptet igen efter en ny inläsning eller för att ändra valet: proxyerna från förra gången (med ett
+Höjdkurvor-id som börjar med `proxy:`) byts ut, egna objekt på *HK Träd proxy* står kvar. Valet sparas i
+projektet (`hojdkurvor/proxykoppling`) och är förvalt nästa gång. Samma träd får samma proxy och vridning
+varje gång, eftersom valet utgår från trädets läge. Rapporten sparas som `hojdkurvor_proxies_rapport.txt` i
+Dokument.
 
 ## Lagren
 
@@ -45,7 +63,8 @@ inte; de är till proxybytet, som kommer i ett senare steg.
 | HK Vatten, HK Strandlinje | vattenytorna på vattennivån + 2 cm och strandlinjen |
 | HK Stompunkter | stompunkterna med namn och höjd |
 | HK Info | källor och licenser |
-| HK Proxies (dolt) | för proxybytet (senare) |
+| HK Proxies (dolt) | proxyerna att välja bland i proxybytet, ett exemplar av varje |
+| HK Träd proxy | proxyerna som proxybytet lägger ut |
 
 ## Placeringen
 
@@ -70,3 +89,4 @@ Formatet är beskrivet i `docs/UTBYTE-CAD-APA.md` (*Platsen för Archicad*) och 
 
 `test/archicad_test.py` kör skriptet mot ett låtsas-Archicad och prövar varje anrop mot Tapir 2.2.0:s
 schema. Första provet i Archicad 29 gav rättelsen i 0.17.8.1 (våningen på Z 0).
+`test/archicad_proxy_test.py` gör samma sak med proxybytet (0.17.9).
