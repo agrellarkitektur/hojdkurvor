@@ -1,9 +1,20 @@
 # Överlämning
 
 Läget när en session slutar, så att nästa kan ta vid. Skrivs om vid varje
-överlämning; historiken finns i git. Senast: 8 december 2026, 0.17.8.
+överlämning; historiken finns i git. Senast: 8 december 2026, 0.17.8.1.
 
 ## Läget
+
+- **0.17.8.1** 8 december (på `main`): rättelse efter ägarens första prov i Archicad 29 (JB). Ägarens projekt hade
+  våning 0 på 4 m och ingen våning på Z 0; marken och husen hamnade fel mot varandra. Orsaken: skriptet räknade höjderna
+  från våning 0, men Tapir 2.2.0 tar bara meshens `level` relativt hemvåningen; objektens z och plattornas `level` är
+  projektets höjder (`ResolveFloorIndexAndOffset` i Tapirs `CommandBase.cpp`). Nu: `vaning()` väljer våningen på Z 0
+  som hemvåning (`VANING`), annars skapas *Nollplan* med `InsertStory` under den lägsta (höjden = den lägstas nivå) och
+  kontrolleras med `GetStories`; ligger Z 0 mellan två våningar stoppas inläsningen (Archicad skulle flytta upp
+  våningarna ovanför). `skapa()` sätter hemvåningen på allt (`floorInd` för polylinjer, annars `floorIndex`). Meshen:
+  referensplanet på 0 och kjolen 0 (ägaren: ingen kjol under Z 0), under den lägsta punkten om marken går under Z 0;
+  kjol 1 cm om Archicad inte tar 0. Inte provat i riktig Archicad: `InsertStory` och kjolen 0. Ägaren frågade också
+  hur man byter proxyträden: proxybytet är inte byggt (steg 3); se nästa steg 1.
 
 - **0.17.8** 8 december (grenen `v0.17.8`): **platsen för Archicad**, steg 1 och 2 i `plan-archicad-tillagg.md`
   (claude.ai-projektet), efter ägarens steg 0 i Archicad 29.1 med Tapir 2.2.0 (testskriptet `hk_test_steg0.py` i
@@ -627,7 +638,7 @@ Läget när en session slutar, så att nästa kan ta vid. Skrivs om vid varje
   Hämtade filer med `archicad/plats.json`; `--plats` och `--ingen-dialog` för testerna.
 - **Inte gjort** (steg 3 och senare i planen): paletten (`ShowScriptUI`), proxybytet, lagerkombinationerna,
   renoveringsstatus, klassificering och egenskaper på husen, referensnivån *Havsnivå*, vägarna.
-- **Prov**: `test/data/tapir-2.2.0-schema.json` är ett utdrag ur Tapir 2.2.0 (MIT, `LICENSES/tapir.txt`) med de 23
+- **Prov**: `test/data/tapir-2.2.0-schema.json` är ett utdrag ur Tapir 2.2.0 (MIT, `LICENSES/tapir.txt`) med de 24
   kommandon skriptet använder; `archicad_test.py` prövar varje anrop mot det (`additionalProperties: false` fångar
   felstavade fält). Kommer skriptet att använda fler kommandon: lägg till dem i utdraget (skriptet som gjorde det
   läste `docs/commands/*.json` och `CommonSchemaDefinitions.json` i taggen 2.2.0 och tog bort `description`, men inte
@@ -1956,6 +1967,7 @@ november). Besluten 1 december står under *Besked 1 december 2026* i `docs/SYNP
 | 0.17.7 | Omgivningen etapp 3, biblioteket (CÅ, CT–CV), och svaren på testet av 0.17.6 (byggd 3 december; testas som IP–IX) |
 | 0.17.7.x | Rättelser efter testet av 0.17.7 vid behov |
 | 0.17.8 | Platsen för Archicad, steg 1–2 i `plan-archicad-tillagg.md`: paketet och skriptet i `archicad/` (byggd 8 december; testas som IY–JA) |
+| 0.17.8.1 | Våningen på Z 0 och marken utan kjol (JB, byggd 8 december) |
 | 0.18.0 | Arbetsgången (CD, CC, BK; Skapa delas i Hämta underlag och Skapa analys) och ikonbaserat gränssnitt (BL); förslag 2 december: omtaget av gränssnittet (HÖ, IA, IB) i samma version |
 | 0.19.0 | Bedömning med regelbok för befintliga analyser |
 | 0.20.0 | Förslag och sparade vyer (projektfilen etapp 3); förslagen jämförs också på bedömningen; IFC-import som förslag (EB) |
@@ -1963,8 +1975,10 @@ november). Besluten 1 december står under *Besked 1 december 2026* i `docs/SYNP
 | 0.22.0 → | Geologi (etapp 0–4), bilagor (AM, AN, DS) och resten; nya analyser omgång 2 |
 | ej bestämd | Omgivningen etapp 4 (CÄ, efter juristgranskning); sol på fasaderna: pagoda, STRÅNG, reflexer, krökta ytor, parametrar per träd, åtgärder (CW–CY, GS, FQ, FR; inte prioriterat) |
 
-1. För in ägarens svar på 0.17.8 (IY–JA, skriptet i Archicad; rapporten `hojdkurvor_archicad_rapport.txt`). Rättelserna
-   blir 0.17.8.x. Nästa steg i Archicad-planen är steg 3, paletten och proxybytet (`plan-archicad-tillagg.md`).
+1. För in ägarens svar på 0.17.8 och 0.17.8.1 (IY–JB, skriptet i Archicad; rapporten `hojdkurvor_archicad_rapport.txt`).
+   Rättelserna blir 0.17.8.x. Nästa steg i Archicad-planen är proxybytet (steg 3, `plan-archicad-tillagg.md`). Föreslaget
+   8 december, väntar på ägarens besked: proxybytet först som ett eget skript (`Hojdkurvor_byt_till_proxies.py`, enkel
+   tkinter-dialog: kategori → proxyer på `HK Proxies`), paletten (`ShowScriptUI`) sedan.
 2. För in ägarens svar på 0.17.7 (IP–IV under *Måste testas före nästa version* i `docs/SYNPUNKTER.md`; IW–IX och de
    äldre under *Bra*). Rättelserna blir 0.17.7.x. Fråga om `bibliotek-config.php` ligger på servern och om
    `https://hojdkurvor.se/bibliotek.php` säger `"uppsatt": true`.

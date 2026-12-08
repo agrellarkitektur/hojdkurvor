@@ -7,7 +7,7 @@ går att hänvisa till. Nya punkter får nästa lediga nummer och läggs i
 den version där de ska byggas. En punkt som är klar stryks och nämns i
 CHANGELOG.md; numret används inte igen.
 
-Senast använda nummer: **IX**.
+Senast använda nummer: **JB**.
 
 ## Inkorg
 
@@ -19,6 +19,13 @@ Tom. Sorterad 29 november 2026 (BÅ, CF, DR–DS, DY–ED): se *Lämpligt att ta
 Det som kan ge fel underlag eller filer, och det som nästa version bygger vidare på. Det mesta annat är
 bekvämlighet och kan vänta tills tjänsten har använts mer; det står under *Bra att testa vid tillfälle*. En punkt
 kan flyttas mellan rubrikerna när det visar sig att den behövs (eller inte).
+
+### 0.17.8.1
+
+- **JB** Våningen på Z 0 (ägarens prov 8 december: importen hamnade på våning 0, som låg på 4 m, och marken fel mot
+  husen; ägaren lägger alltid sådant på en nollplansvåning). Byggd i 0.17.8.1: allt på våningen på Z 0, *Nollplan*
+  skapas under den lägsta om den saknas, marken utan kjol under Z 0. Testa i ett projekt utan våning på 0 (skapas
+  Nollplan, flyttas inga andra våningar?) och i ett med (används den?). Står husen, träden och vattnet på marken?
 
 ### 0.17.8
 

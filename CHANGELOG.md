@@ -3,6 +3,23 @@
 Versionsnumret står i `js/version.js` och visas i felrapporten och i
 platsanalysbladet. En kortare version av listan finns under Ändringar på `om.html`.
 
+## 0.17.8.1 – 2026-12-08
+
+Rättelse efter ägarens första prov av skriptet för Archicad (JB).
+
+- **Allt läggs på våningen på Z 0.** Skriptet räknade höjderna från våning 0. Låg den inte på Z 0 (i provet på 4 m)
+  hamnade marken och husen fel mot varandra, eftersom Tapir tar meshens nivå relativt våningen men träden och
+  plattorna i projektets höjder. Nu blir våningen på Z 0 hemvåning för alla element (också linjerna och texterna, som
+  annars hamnade på den aktiva våningen). Saknas en sådan våning skapas *Nollplan* under den lägsta (Tapirs
+  `InsertStory`), så att ingen annan våning flyttas; skriptet kontrollerar efteråt att den ligger på 0 och att de andra
+  ligger kvar. Ligger Z 0 mellan två våningar läser skriptet inte in något och ber om en våning på 0, eftersom Archicad
+  annars flyttar upp våningarna ovanför.
+- **Marken utan kjol under Z 0**: meshens referensplan ligger på hemvåningen (0) och kjolen är 0, så att kroppen slutar
+  på Z 0. Går marken under Z 0 (en egen nollpunkt med Z) läggs referensplanet under den lägsta punkten, och rapporten
+  säger det. Tar Archicad inte en kjol på 0 provas 1 cm.
+- Rapporten skrivs också när inläsningen stoppas. Prov: `archicad_test.py` med ägarens våningar (ingen på Z 0, våning 0
+  på 4 m), med en befintlig våning på Z 0 och med Z 0 mellan två våningar; `InsertStory` tillagd i schemautdraget.
+
 ## 0.17.8 – 2026-12-08
 
 Platsen för Archicad: steg 1 och 2 i planen för Archicad-tillägget (`plan-archicad-tillagg.md` i claude.ai-projektet),

@@ -56,10 +56,14 @@ class Archicad:
         self.plats = None
         self.projektdata = {}
         self.bibliotek = []
+        # som ägarens projekt 8 december: ingen våning på Z 0, våning 0 på 4 m
+        self.vaningar = [{'index': -1, 'floorId': 1, 'level': 3.0, 'name': 'GRUNDPLAN'}, {'index': 0, 'floorId': 2, 'level': 4.0, 'name': 'PLAN 01'},
+                         {'index': 1, 'floorId': 3, 'level': 7.0, 'name': 'PLAN 02'}, {'index': 2, 'floorId': 4, 'level': 10.0, 'name': 'TAKPLAN'}]
 
     def nytt(self, typ, d):
         g = str(uuid.uuid4()).upper()
-        self.element[g] = {'typ': typ, 'lager': d.get('layerIndex', 1), 'userData': {}, 'data': d}
+        self.element[g] = {'typ': typ, 'lager': d.get('layerIndex', 1), 'userData': {}, 'data': d,
+                           'vaning': d.get('floorIndex', d.get('floorInd'))}
         return {'elementId': {'guid': g}}
 
     def svar(self, kommando, p):
@@ -70,8 +74,16 @@ class Archicad:
         if kommando == 'GetArchicadReleaseInfo':
             return {'version': 29, 'buildNumber': 3000, 'languageCode': 'SWE'}
         if kommando == 'GetStories':
-            return {'firstStory': 0, 'lastStory': 1, 'actStory': 0, 'skipNullFloor': False,
-                    'stories': [{'index': 0, 'floorId': 1, 'level': 0.0, 'name': 'Bottenvåning'}, {'index': 1, 'floorId': 2, 'level': 3.0, 'name': '1'}]}
+            v = sorted(self.vaningar, key=lambda x: x['index'])
+            return {'firstStory': v[0]['index'], 'lastStory': v[-1]['index'], 'actStory': 0, 'skipNullFloor': False, 'stories': [dict(x) for x in v]}
+        if kommando == 'InsertStory':
+            # under den lägsta: ingen annan våning flyttas (Tapirs InsertStory i 2.2.0)
+            ref_ = next(x for x in self.vaningar if x['index'] == p['storyIndex'])
+            assert p['position'] == 'Below' and ref_['index'] == min(x['index'] for x in self.vaningar), 'bara under den lägsta'
+            ny = {'index': ref_['index'] - 1, 'floorId': max(x['floorId'] for x in self.vaningar) + 1,
+                  'level': ref_['level'] - p.get('height', 3.0), 'name': p.get('name', '')}
+            self.vaningar.append(ny)
+            return {'story': dict(ny)}
         if kommando == 'GetAttributesByType':
             return {'attributes': [dict(l, attributeId={'guid': str(uuid.uuid5(uuid.NAMESPACE_DNS, l['name'])).upper()}) for l in self.lager]}
         if kommando == 'CreateLayers':
@@ -214,10 +226,19 @@ def main():
     assert AC.bibliotek and AC.bibliotek[0].startswith('Hojdkurvor/hk_ortofoto_')
     t = AC.ytor['HK Ortofoto']['texture']
     assert abs(t['xSize'] - 200) < 1e-6 and abs(t['ySize'] - 150) < 1e-6
-    # marken: referensplanet under den lägsta punkten, höjderna relativt det
+    # våningen Nollplan på Z 0 skapades under den lägsta, ingen annan våning flyttades, och allt ligger på den
+    noll = [v for v in AC.vaningar if v['level'] == 0]
+    assert len(noll) == 1 and noll[0]['name'] == 'Nollplan' and noll[0]['index'] == -2, AC.vaningar
+    assert [v['level'] for v in sorted(AC.vaningar, key=lambda v: v['index'])] == [0.0, 3.0, 4.0, 7.0, 10.0]
+    assert all(e['vaning'] == -2 for e in AC.element.values()), {e['typ']: e['vaning'] for e in AC.element.values()}
+    assert 'Ny våning Nollplan' in ut1
+    # marken: referensplanet på Z 0 utan kjol, höjderna relativt det
     mesh = next(e['data'] for e in AC.element.values() if e['typ'] == 'Mesh')
-    assert mesh['level'] < min(q['z'] for q in mesh['polygonCoordinates']) + mesh['level']
-    assert all(q['z'] > 0 for q in mesh['polygonCoordinates'])
+    # (provplatsen har Z0 = 100 och marken går under Z 0, så referensplanet hamnar under den lägsta punkten)
+    lagst = min(q['z'] for q in mesh['polygonCoordinates'] + [sl['coordinates'][0] for sl in mesh['sublines']]) + mesh['level']
+    assert mesh['skirtLevel'] == 0
+    assert (mesh['level'] == 0) if lagst >= 0 else (mesh['level'] < lagst and 'under Z 0' in ut1), (mesh['level'], lagst)
+    assert all(q['z'] >= 0 for q in mesh['polygonCoordinates'])
     assert mesh['topMaterial']['overridden']
     # vattnet med nivån
     slab = next(e['data'] for e in AC.element.values() if e['typ'] == 'Slab')
@@ -239,6 +260,33 @@ def main():
     assert andra.get('Polyline') == forsta.get('Polyline') + 1, 'det egna elementet står kvar och inget dubbleras'
     assert {k: v for k, v in andra.items() if k != 'Polyline'} == {k: v for k, v in forsta.items() if k != 'Polyline'}
     assert 'Tog bort' in ut2 and 'egna element' in ut2
+    assert len(AC.vaningar) == 5 and 'Hemvåning: Nollplan' in ut2, 'ingen ny våning andra gången'
+    assert all(e['vaning'] == -2 for e in AC.element.values() if e['vaning'] is not None), 'allt utom det egna elementet på Nollplan'
+
+    # Z 0 mellan två våningar: skriptet lägger inte in en våning där och läser inte in något
+    AC.vaningar = [{'index': -1, 'floorId': 1, 'level': -3.0, 'name': 'KÄLLARE'}, {'index': 0, 'floorId': 2, 'level': 0.5, 'name': 'PLAN 01'}]
+    fore = len(AC.element)
+    r = subprocess.run([sys.executable, SKRIPT, '--port', str(port), '--plats', os.path.join(mapp, 'plats.json'), '--ingen-dialog'],
+                       capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0 and 'Inget lästes in' in r.stdout and 'Våningsinställningar' in r.stdout, r.stdout[-2000:]
+    assert len(AC.element) == fore and len(AC.vaningar) == 2
+
+    # en befintlig våning på Z 0 blir hemvåning, och mark över Z 0 får referensplanet på 0 utan kjol
+    AC.vaningar = [{'index': -2, 'floorId': 7, 'level': 0.0, 'name': 'NOLLPLAN'}, {'index': -1, 'floorId': 1, 'level': 3.0, 'name': 'GRUNDPLAN'}]
+    pl = json.load(open(os.path.join(mapp, 'plats.json'), encoding='utf-8'))
+    t = pl['terrangTin']
+    lyft = 1.0 - t['minZ']
+    t['kontur'] = [[x, y, z + lyft] for x, y, z in t['kontur']]
+    t['punkter'] = [[x, y, z + lyft] for x, y, z in t['punkter']]
+    t['minZ'] += lyft
+    t['maxZ'] += lyft
+    hog = os.path.join(mapp, 'plats_hog.json')
+    json.dump(pl, open(hog, 'w', encoding='utf-8'))
+    r = subprocess.run([sys.executable, SKRIPT, '--port', str(port), '--plats', hog, '--ingen-dialog'], capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0 and 'Hemvåning: NOLLPLAN' in r.stdout, r.stdout[-2000:]
+    mesh = next(e for e in AC.element.values() if e['typ'] == 'Mesh')
+    assert mesh['data']['level'] == 0 and mesh['data']['skirtLevel'] == 0 and mesh['vaning'] == -2, (mesh['data']['level'], mesh['vaning'])
+    assert len(AC.vaningar) == 2
     assert not AC.fel, '\n'.join(AC.fel[:20])
     print(f'{len(AC.anrop)} anrop, {len(set(AC.anrop))} olika kommandon' + (', alla enligt Tapir 2.2.0:s schema' if jsonschema else ''))
     print('archicad_test: OK')

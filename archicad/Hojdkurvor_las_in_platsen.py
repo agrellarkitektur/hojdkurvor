@@ -36,7 +36,7 @@ import urllib.request
 import zipfile
 
 SKRIPTNAMN = 'Höjdkurvor – läs in platsen'
-SKRIPTVERSION = '0.17.8'
+SKRIPTVERSION = '0.17.8.1'
 PAKETVERSION = 1                      # archicad.version som skriptet klarar
 
 # Lagren. HK Proxies och HK Träd proxy rörs inte av importen (proxybytet, ett senare steg).
@@ -62,8 +62,11 @@ PROJEKTDATA = 'hojdkurvor/plats'
 OSAKER = 1.0                          # m: gränser med större osäkerhet läggs på lagret för osäkra
 VATTEN_OVER = 0.02                    # m: vattenytan över nivån ur markmodellen
 VATTEN_TJOCK = 0.10
-MESH_MARGINAL = 1.0                   # m: meshens referensplan under den lägsta punkten
-KJOL = 1.0                            # m: kjolen under referensplanet
+MESH_MARGINAL = 1.0                   # m: referensplanet under den lägsta punkten, när marken går under nollplanet
+KJOL = 0.0                            # m: ingen kjol under referensplanet (marken står på nollplanet)
+KJOL_RESERV = 0.01                    # m: om Archicad inte tar en kjol på 0
+NOLLPLAN = 'Nollplan'                 # våningen på Z 0 som skapas om projektet saknar en
+VANING = 0                            # hemvåningen för allt som skapas (våningen på Z 0, sätts i vaning())
 SATS = 1500                           # element per anrop
 
 # ---------------------------------------------------------------------------------------------
@@ -237,18 +240,18 @@ class Ram:
         v = math.radians(p.get('vridning') or 0)
         self.c, self.s = math.cos(v), math.sin(v)
         self.A = a['origo']['lokal']
-        self.dz = 0.0       # projektets z för våning 0 (sätts från GetStories)
+        self.dz = 0.0       # hemvåningens nivå; alltid 0, eftersom allt läggs på våningen på Z 0
 
     def xy(self, x, y):
         a, b = x - self.X0, y - self.Y0
         return (a * self.c + b * self.s - self.A[0], -a * self.s + b * self.c - self.A[1])
 
     def z(self, rh2000):
-        '''RH 2000 → höjd relativt våning 0.'''
+        '''RH 2000 → höjd i projektet (Z 0 = origo.Z).'''
         return rh2000 - self.Z0 - self.dz
 
     def zl(self, lokal):
-        '''Höjd relativt Z0 (paketets nya fält) → relativt våning 0.'''
+        '''Höjd relativt Z0 (paketets nya fält) → höjd i projektet.'''
         return lokal - self.dz
 
 
@@ -283,6 +286,9 @@ def satt_id(element, nycklar, kategori):
 def skapa(kommando, falt, data, nycklar, kategori):
     '''Skapar element i satser, sätter Höjdkurvor-id och skriver felen. Ger de skapade elementen.'''
     ok = []
+    falt_vaning = 'floorInd' if kommando == 'CreatePolylines' else 'floorIndex'
+    for d in data:
+        d[falt_vaning] = VANING
     for i in range(0, len(data), SATS):
         el = tapir(kommando, {falt: data[i:i + SATS]})['elements']
         f = fel_i(el)
@@ -307,16 +313,50 @@ def info():
         skriv(f'Archicad-versionen gick inte att läsa: {e}')
 
 
-@steg('Våning 0')
+def pa_noll(st):
+    return abs(float(st.get('level') or 0.0)) < 0.0005
+
+
+@steg('Våningen på Z 0')
 def vaning(R):
+    '''Allt läggs på våningen på Z 0, med höjderna som de är. Finns ingen sådan våning skapas Nollplan under den
+    lägsta, så att ingen annan våning flyttas. Ger False om importen inte kan fortsätta.'''
+    global VANING
+    R.dz = 0.0
     try:
-        s = tapir('GetStories')
-        for st in s.get('stories', []):
-            if st.get('index') == 0:
-                R.dz = float(st.get('level') or 0.0)
-        skriv(f'Våning 0 ligger på {R.dz:.3f} m i projektet; höjderna räknas från den.')
+        s = tapir('GetStories').get('stories', [])
     except Exception as e:
-        skriv(f'Våningarna gick inte att läsa ({e}); räknar med våning 0 på 0 m.')
+        skriv(f'Våningarna gick inte att läsa ({e}); lägger allt på våning 0.')
+        VANING = 0
+        return True
+    noll = [st for st in s if pa_noll(st)]
+    if noll:
+        VANING = int(noll[0]['index'])
+        skriv(f'Hemvåning: {noll[0].get("name") or "(utan namn)"} (nr {VANING}) på Z 0.')
+        return True
+    lagst = min(s, key=lambda st: float(st.get('level') or 0.0)) if s else None
+    if not lagst or float(lagst['level']) <= 0:
+        skriv('FEL: projektet har ingen våning på Z 0, och Z 0 ligger mellan två våningar (eller under alla). '
+              'Skriptet lägger inte in en våning där, eftersom Archicad då flyttar upp våningarna ovanför. '
+              f'Lägg in en våning på 0 i Våningsinställningar (gärna med namnet {NOLLPLAN}) och kör skriptet igen.')
+        return False
+    try:
+        svar = tapir('InsertStory', {'storyIndex': int(lagst['index']), 'position': 'Below', 'name': NOLLPLAN,
+                                     'height': float(lagst['level'])})
+        ny = svar.get('story') or {}
+        s2 = tapir('GetStories').get('stories', [])
+        noll = [st for st in s2 if pa_noll(st)]
+        flyttade = [st for st in s2 if any(st.get('floorId') == g.get('floorId') and abs(float(st.get('level') or 0) - float(g.get('level') or 0)) > 0.0005 for g in s)]
+        if not noll or flyttade:
+            skriv(f'FEL: våningen {NOLLPLAN} hamnade inte på Z 0 (nivån {ny.get("level")}), eller så flyttades andra våningar. '
+                  'Ångra (Ctrl+Z), lägg in en våning på 0 själv och kör skriptet igen.')
+            return False
+        VANING = int(noll[0]['index'])
+        skriv(f'Ny våning {NOLLPLAN} (nr {VANING}) på Z 0, under {lagst.get("name") or "den lägsta"}. Den blir hemvåning.')
+        return True
+    except Exception as e:
+        skriv(f'FEL: våningen {NOLLPLAN} kunde inte skapas ({e}). Lägg in en våning på 0 i Våningsinställningar och kör skriptet igen.')
+        return False
 
 
 @steg('Lager, och elementen från förra inläsningen')
@@ -426,8 +466,8 @@ def ytor(p, mapp):
     return ut
 
 
-def mesh_data(t, R, level, yta, lager_idx):
-    d = {'floorIndex': 0, 'level': level, 'skirtType': 'SolidBodyWithSkirt', 'skirtLevel': KJOL,
+def mesh_data(t, R, level, yta, lager_idx, kjol=KJOL):
+    d = {'floorIndex': VANING, 'level': level, 'skirtType': 'SolidBodyWithSkirt', 'skirtLevel': kjol,
          'polygonCoordinates': [{'x': x, 'y': y, 'z': round(R.zl(z) - level, 4)} for (x, y, z) in t['kontur']],
          'sublines': [{'coordinates': [{'x': x, 'y': y, 'z': round(R.zl(z) - level, 4)}]} for (x, y, z) in t['punkter']],
          'layerIndex': lager_idx, 'ridges': 'AllSmooth'}
@@ -443,26 +483,30 @@ def mark(p, R, idx, ytid):
         skriv('Platsen har ingen mark (terrangTin).')
         return
     yta = ytid.get('HK Ortofoto') or ytid.get('HK Mark')
-    level = math.floor(R.zl(t['minZ']) - MESH_MARGINAL)
+    lagst = R.zl(t['minZ'])
+    # Referensplanet på hemvåningen (Z 0) och ingen kjol, så att marken står på nollplanet. Går marken under Z 0
+    # läggs referensplanet under den lägsta punkten i stället.
+    level = 0.0 if lagst >= 0 else float(math.floor(lagst - MESH_MARGINAL))
     skriv(f'{len(t["kontur"])} punkter i konturen och {len(t["punkter"])} inne i marken; '
           f'felgräns {t["felTomt"]} m på tomten och {t["felUte"]} m utanför.')
+    if level < 0:
+        skriv(f'  OBS: marken går ner till {lagst:.2f} m, under Z 0. Meshens referensplan ligger därför på {level:.0f} m.')
     t0 = time.time()
     el = skapa('CreateMeshes', 'meshesData', [mesh_data(t, R, level, yta, idx)], ['mark'], 'mark')
+    if not el and KJOL == 0:
+        skriv(f'  Archicad tog inte en kjol på 0; provar {KJOL_RESERV * 100:.0f} cm.')
+        el = skapa('CreateMeshes', 'meshesData', [mesh_data(t, R, level, yta, idx, KJOL_RESERV)], ['mark'], 'mark')
     skriv(f'Skapad på {time.time() - t0:.1f} s.')
     if not el:
         return
-    # Kontroll: punkternas höjd räknas från referensplanet. Stämmer inte det skapas meshen om med referensplanet på 0.
+    # Kontroll: punkternas höjd räknas från referensplanet.
     try:
         b = tapir('Get3DBoundingBoxes', {'elements': [ref(el[0])]})['boundingBoxes3D'][0].get('boundingBox3D')
         maxz = R.zl(t['maxZ'])
         if b and abs(b['zMax'] - maxz) > 0.25:
-            skriv(f'  Högsta punkten blev {b["zMax"]:.2f} m, väntat {maxz:.2f} m. Skapar om meshen med referensplanet på 0.')
-            tapir('DeleteElements', {'elements': [ref(el[0])]})
-            SKAPADE['mark'] -= 1
-            el = skapa('CreateMeshes', 'meshesData', [mesh_data(t, R, 0.0, yta, idx)], ['mark'], 'mark')
-            b = tapir('Get3DBoundingBoxes', {'elements': [ref(el[0])]})['boundingBoxes3D'][0].get('boundingBox3D') if el else None
+            skriv(f'  OBS: högsta punkten blev {b["zMax"]:.2f} m, väntat {maxz:.2f} m.')
         if b:
-            skriv(f'  Höjderna i 3D: {b["zMin"]:.2f}–{b["zMax"]:.2f} m (marken {R.zl(t["minZ"]):.2f}–{maxz:.2f} m, kjolen under).')
+            skriv(f'  Höjderna i 3D: {b["zMin"]:.2f}–{b["zMax"]:.2f} m (marken {lagst:.2f}–{maxz:.2f} m, underkanten på {level:.2f} m).')
     except Exception as e:
         skriv(f'  Kontrollen av höjden gick inte att göra: {e}')
 
@@ -512,7 +556,7 @@ def morf(b, R, lager_idx):
         if y.get('hal'):
             d['holes'] = [{'vertexIds': h} for h in y['hal']]
         poly.append(d)
-    return {'basePoint': {'x': 0.0, 'y': 0.0, 'z': 0.0}, 'layerIndex': lager_idx, 'floorIndex': 0,
+    return {'basePoint': {'x': 0.0, 'y': 0.0, 'z': 0.0}, 'layerIndex': lager_idx, 'floorIndex': VANING,
             'body': {'bodyType': 'Solid' if sluten else 'Surface', 'edgeDefault': 'HardVisible',
                      'vertices': [{'x': x, 'y': y, 'z': round(R.zl(z), 4)} for (x, y, z) in pts], 'polygons': poly}}
 
@@ -649,7 +693,7 @@ def trad(p, R, idx):
         art = art if art in ('gran', 'tall', 'bjork') else 'lov'
         h, k = max(1.0, tr.get('hojd') or 8), max(0.5, tr.get('krona') or 3)
         data.append({'libraryPartName': TRADDEL, 'coordinates': {'x': round(x, 3), 'y': round(y, 3), 'z': round(R.z(tr['mark']), 3)},
-                     'angle': math.radians(tr.get('vrid') or 0), 'layerIndex': idx, 'floorIndex': 0,
+                     'angle': math.radians(tr.get('vrid') or 0), 'layerIndex': idx, 'floorIndex': VANING,
                      'dimensions': {'x': k, 'y': k, 'z': h},
                      'parameters': [{'name': 'hojd', 'value': h}, {'name': 'krona', 'value': k}, {'name': 'art', 'value': art}]})
         nycklar.append(f'{i}')
@@ -668,7 +712,7 @@ def vatten(p, R, idx, ytid):
     for i, y in enumerate(v):
         if y.get('nivaLokal') is None or not y.get('ringar'):
             continue
-        d = {'floorIndex': 0, 'layerIndex': idx[LAGER['vatten']], 'level': round(R.zl(y['nivaLokal']) + VATTEN_OVER, 3),
+        d = {'floorIndex': VANING, 'layerIndex': idx[LAGER['vatten']], 'level': round(R.zl(y['nivaLokal']) + VATTEN_OVER, 3),
              'thickness': VATTEN_TJOCK, 'referencePlaneLocation': 'Top',
              'polygonCoordinates': [c2(q) for q in y['ringar'][0]]}
         if len(y['ringar']) > 1:
@@ -730,6 +774,22 @@ def kallor(p, idx):
     skriv('Licenstexten ligger på lagret HK Info, och platsen är noterad i projektdata (hojdkurvor/plats).')
 
 
+def importera(p, R, mapp):
+    idx = lager()
+    if idx is None:
+        return
+    placering(p)
+    ytid = ytor(p, mapp) or {}
+    mark(p, R, idx.get(LAGER['mark']), ytid)
+    kurvor(p, R, idx.get(LAGER['kurvor']))
+    byggnader(p, R, idx)
+    fastigheter(p, R, idx)
+    trad(p, R, idx.get(LAGER['trad']))
+    vatten(p, R, idx, ytid)
+    stompunkter(p, R, idx.get(LAGER['stompunkter']))
+    kallor(p, idx.get(LAGER['info']))
+
+
 def main():
     skriv(f'{SKRIPTNAMN} {SKRIPTVERSION}  {time.strftime("%Y-%m-%d %H:%M")}')
     rapportmapp = None
@@ -744,20 +804,11 @@ def main():
         return
     R = Ram(p)
     info()
-    vaning(R)
-    idx = lager()
-    if idx is None:
-        return
-    placering(p)
-    ytid = ytor(p, mapp) or {}
-    mark(p, R, idx.get(LAGER['mark']), ytid)
-    kurvor(p, R, idx.get(LAGER['kurvor']))
-    byggnader(p, R, idx)
-    fastigheter(p, R, idx)
-    trad(p, R, idx.get(LAGER['trad']))
-    vatten(p, R, idx, ytid)
-    stompunkter(p, R, idx.get(LAGER['stompunkter']))
-    kallor(p, idx.get(LAGER['info']))
+    if vaning(R):
+        importera(p, R, mapp)
+    else:
+        RESULTAT[-1] = (RESULTAT[-1][0], 'FEL', RESULTAT[-1][2])
+        skriv('Inget lästes in.')
 
     skriv('\n== Sammanfattning ==')
     for namn, status, tid in RESULTAT:

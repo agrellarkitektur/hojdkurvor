@@ -52,6 +52,11 @@ inte; de är till proxybytet, som kommer i ett senare steg.
 - Projektets origo är utsnittets nedre vänstra hörn i de lokala axlarna (nollpunkt och vridning som
   DXF-filerna med `_lokal`). Utan vridning och med standardnollpunkten är koordinaterna desamma som i
   de lokala DXF-filerna. Höjden 0 är nollpunktens höjd (Z0 i RH 2000).
+- **Hemvåningen** är våningen på Z 0. Finns ingen skapar skriptet *Nollplan* under den lägsta våningen,
+  så att ingen annan våning flyttas. Ligger Z 0 mellan två våningar läser skriptet inte in något: lägg
+  in en våning på 0 i Våningsinställningar och kör igen.
+- Marken (meshen) har referensplanet på Z 0 och ingen kjol, så att kroppen slutar på Z 0. Går marken
+  under Z 0 ligger referensplanet under den lägsta punkten.
 - Survey point ligger i projektets origo med koordinaterna i SWEREF 99-zonen och höjden i RH 2000.
 - Nord i Archicad är kartans nord (rutnätsnord). Archicad räknar survey point-koordinaterna med
   projektets nord, och med rutnätsnord blir de exakta (provat i Archicad 29.1). Solen hamnar då
@@ -64,4 +69,4 @@ Formatet är beskrivet i `docs/UTBYTE-CAD-APA.md` (*Platsen för Archicad*) och 
 ## Prov
 
 `test/archicad_test.py` kör skriptet mot ett låtsas-Archicad och prövar varje anrop mot Tapir 2.2.0:s
-schema. Det är inte provat i en riktig Archicad än (0.17.8).
+schema. Första provet i Archicad 29 gav rättelsen i 0.17.8.1 (våningen på Z 0).
