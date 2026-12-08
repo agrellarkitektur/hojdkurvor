@@ -1,9 +1,21 @@
 # Överlämning
 
 Läget när en session slutar, så att nästa kan ta vid. Skrivs om vid varje
-överlämning; historiken finns i git. Senast: 3 december 2026, 0.17.7.
+överlämning; historiken finns i git. Senast: 8 december 2026, 0.17.8.
 
 ## Läget
+
+- **0.17.8** 8 december (grenen `v0.17.8`): **platsen för Archicad**, steg 1 och 2 i `plan-archicad-tillagg.md`
+  (claude.ai-projektet), efter ägarens steg 0 i Archicad 29.1 med Tapir 2.2.0 (testskriptet `hk_test_steg0.py` i
+  claude.ai-projektet var mallen för anropen) och beskeden 8 december. Ägarens besked i samma meddelande som
+  beställningen: **nord i Archicad = kartans nord** (rutnätsnord). Byggt: `js/archicad.js` och steget `skapaArchicad`
+  (mappen `archicad/` i zip-filen), skriptet `archicad/Hojdkurvor_las_in_platsen.py` och `archicad/README.md`,
+  `archicad/` undantagen i arbetsflödena. Testpunkter IY–JA (Måste). Se *0.17.8* nedan. Körda: alla 30 enhetstester
+  (nya `archicad.test.js`), nya `archicad_test.py` (skriptet mot ett låtsas-Archicad, varje anrop mot Tapir 2.2.0:s
+  schema), nya `archicad_0178_test.py` i alla tre teman, och `ui_test.py`, `projekt_test.py`, `mobil_test.py`,
+  `export_0173_test.py`, `bibliotek_0177_test.py` (temat ritning). **Inte provat**: skriptet i en riktig Archicad
+  (meshens referensplan, morferna, plattorna, ett riktigt ortofoto i biblioteket), Archicad 30, riktiga Overpass-svar
+  för vattnet.
 
 - **0.17.7** 3 december (grenen `v0.17.7`): **biblioteket med användarskapade omgivningsbyggnader** (CÅ, CT–CV) och
   **svaren på ägarens test av 0.17.6** (IH godkänd; IC, ID, IE, IF, IG, II och fem övriga synpunkter). Ägaren bad om
@@ -567,6 +579,59 @@ Läget när en session slutar, så att nästa kan ta vid. Skrivs om vid varje
   generellt bra ut.
 - **0.8.1** godkänd på Windows 27 oktober. iPhone (två fingrar i 3D) är
   fortfarande inte testad.
+
+## 0.17.8
+
+- **Archicads koordinater** (`Archicad.ram`): de lokala axlarna (nollpunkt, vridning) med origo i utsnittets nedre
+  vänstra hörn i de lokala axlarna, A = `archicad.origo.lokal`. Utan vridning och med standardnollpunkten är A = 0.
+  Skälet: Archicads textur börjar i projektets origo (steg 0), och ortofotot måste börja där. Survey point i origo med
+  `franAc(0, 0)` och Z0. Med vridning blir A ≠ 0 och de lokala DXF-filerna ligger förskjutna; det står i `LAS_MIG.txt`,
+  info-filen och skriptets rapport. Alternativet (survey point utanför origo, `positionInProject`) är inte provat i
+  steg 0.
+- **Nord**: `nord = radians(90 − vridning)` (kartans nord, ägarens besked). `sannNord = radians(90 + konvergens −
+  vridning)` med platspaketets tecken på `sannNord` (= `konvergens`, samma som `Terrang.nordpilar`); planens formel
+  `90 − sannNord − vridning` hade motsatt tecken på konvergensen. Används bara i rapporten.
+- **TIN** (`Archicad.tin`): RTIN (högerställda trianglar, som Martini) på rutnätet utökat till 2^k + 1 med kanten
+  upprepad; felet räknas rekursivt (ingen koordinattabell), punkterna samlas med en felgräns per nod (tomten 0,05 m,
+  utanför 0,25 m, `tomtMask` med 10 m marginal) och en gemensam faktor som bisekteras tills punkterna ryms i taket.
+  Konturen är rutnätets kant förenklad med samma gränser (Douglas–Peucker på höjden). Archicad trianglar själv, så
+  bara punkterna skickas; deras fel kan vara något större än RTIN:s. 1 001 × 801 noder tar cirka 0,1 s i Node.
+  Tomten: fastigheten som heter som projektet, annars den vid utsnittets mitt (`archicadTomt` i `app.js`).
+- **Vatten** (`Archicad.vattenYtor`): ett rutnät över utsnittet (0,5–1 m), OSM först (öarna), marktäckets ytor bara
+  där OSM inte redan har vattnet (> 30 % överlapp), klippta stränder med `Platsanalys.fyllKlipptVatten` (exporterad),
+  sammanhängande ytor (4-grannar) spårade med `kurvorForNiva` och hållna inom utsnittet, nivån = medianen av
+  markmodellen i ytan. Utan Skydd hämtar steget OSM-vattnet för utsnittet + 50 m. Strandlinjen bara med Skydd.
+- **Byggnader** (`archicadModeller` i `app.js`, `Archicad.modell` och `ytorAv`): som `sektionsKroppar` men ett hus i
+  taget; trianglar i samma plan (normal inom 0,5°, avstånd inom 1 cm) slås ihop till ytor med hål, så att Archicad
+  inte ritar triangelkanterna (Tapirs `edgeOverrides` fungerar inte, enligt schemat). Skissens kroppar har `roll`
+  `skiss`, omgivningen `omgivning`, kroppar som ersätter hus `befintlig`.
+- **Ortofotot**: canvasen ritas om med `setTransform(...Archicad.bildAvbildning().matris)`, högst 8 192 px, vitt utanför.
+- **Paketet** (`Archicad.paket`): platspaketet utan `terrang.rutnat` och `ortofoto.bild`; nya fält i
+  `docs/UTBYTE-CAD-APA.md` (*Platsen för Archicad*). `platspaket(s)` i `app.js` tar nu det senaste som argument (i Skapa
+  är `state.senaste` inte satt än).
+- **Panelen**: kryssrutan `input[name=format][value=archicad]` under Terräng, raden `#archicad-rad` med
+  `#archicad-punkter` (sparas i inställningarna som `archicadPunkter`) och `#archicad-hjalp`, som syns bara när rutan är
+  ikryssad (`visaArchicadRad`, också i `sammanfatta`). Ritprogrammet Archicad kryssar i den. Ingen ändring av
+  projektfilen (formatvalen sparas som förut).
+- **Skriptet** (`archicad/Hojdkurvor_las_in_platsen.py`): anslutningen och `eid()` som i testskriptet. Ordning:
+  våning 0 (`GetStories`; höjderna räknas från dess nivå), lagren (nya skapas, `HK Proxies` dolt), elementen med
+  `hojdkurvor.id` på HK-lagren tas bort (inte `HK Proxies`/`HK Träd proxy`), `SetGeoLocation` och `SetPlaceSettings`,
+  ortofotot (`Hojdkurvor/hk_ortofoto_<projekt-id>.jpg`) och ytorna `HK Ortofoto`, `HK Mark`, `HK Vatten`, meshen
+  (referensplanet 1 m under lägsta punkten, punkterna relativt det, kjolen 1 m; kontrolleras med `Get3DBoundingBoxes`
+  och skapas om med referensplanet på 0 om höjden inte stämmer, eftersom det inte är provat), kurvorna (polylinjer,
+  höjdtext på hela meter), morferna (`basePoint` 0, Solid om varje kant har två ytor), fotavtrycken, gränserna,
+  gränspunkterna (kryss), beteckningarna, `HK Trad` (testskriptets GDL med `DEFINE MATERIAL`; föräldern provas
+  *Modellelement*, *Model Element* …), träden, plattorna (`referencePlaneLocation: Top`, nivån + 2 cm), strandlinjen,
+  stompunkterna, licenstexten på `HK Info` och `SetProjectData` (`hojdkurvor/plats`). Rapporten bredvid
+  `plats.json` (eller zip-filen). Filen väljs med tkinter (som Tapirs inbyggda skript), annars den senaste zip-filen i
+  Hämtade filer med `archicad/plats.json`; `--plats` och `--ingen-dialog` för testerna.
+- **Inte gjort** (steg 3 och senare i planen): paletten (`ShowScriptUI`), proxybytet, lagerkombinationerna,
+  renoveringsstatus, klassificering och egenskaper på husen, referensnivån *Havsnivå*, vägarna.
+- **Prov**: `test/data/tapir-2.2.0-schema.json` är ett utdrag ur Tapir 2.2.0 (MIT, `LICENSES/tapir.txt`) med de 23
+  kommandon skriptet använder; `archicad_test.py` prövar varje anrop mot det (`additionalProperties: false` fångar
+  felstavade fält). Kommer skriptet att använda fler kommandon: lägg till dem i utdraget (skriptet som gjorde det
+  läste `docs/commands/*.json` och `CommonSchemaDefinitions.json` i taggen 2.2.0 och tog bort `description`, men inte
+  egenskaper som heter så).
 
 ## 0.17.7
 
@@ -1890,6 +1955,7 @@ november). Besluten 1 december står under *Besked 1 december 2026* i `docs/SYNP
 | 0.17.6 | Redovisning enligt HMK – Kartografi 2025 (FS), fältet anteckning, ortofoto i platsanalysbladet, IfcMapConversion, och svaren på testet av 0.17.5.1 (byggd 2 december; testas som IC–IN) |
 | 0.17.7 | Omgivningen etapp 3, biblioteket (CÅ, CT–CV), och svaren på testet av 0.17.6 (byggd 3 december; testas som IP–IX) |
 | 0.17.7.x | Rättelser efter testet av 0.17.7 vid behov |
+| 0.17.8 | Platsen för Archicad, steg 1–2 i `plan-archicad-tillagg.md`: paketet och skriptet i `archicad/` (byggd 8 december; testas som IY–JA) |
 | 0.18.0 | Arbetsgången (CD, CC, BK; Skapa delas i Hämta underlag och Skapa analys) och ikonbaserat gränssnitt (BL); förslag 2 december: omtaget av gränssnittet (HÖ, IA, IB) i samma version |
 | 0.19.0 | Bedömning med regelbok för befintliga analyser |
 | 0.20.0 | Förslag och sparade vyer (projektfilen etapp 3); förslagen jämförs också på bedömningen; IFC-import som förslag (EB) |
@@ -1897,14 +1963,16 @@ november). Besluten 1 december står under *Besked 1 december 2026* i `docs/SYNP
 | 0.22.0 → | Geologi (etapp 0–4), bilagor (AM, AN, DS) och resten; nya analyser omgång 2 |
 | ej bestämd | Omgivningen etapp 4 (CÄ, efter juristgranskning); sol på fasaderna: pagoda, STRÅNG, reflexer, krökta ytor, parametrar per träd, åtgärder (CW–CY, GS, FQ, FR; inte prioriterat) |
 
-1. För in ägarens svar på 0.17.7 (IP–IV under *Måste testas före nästa version* i `docs/SYNPUNKTER.md`; IW–IX och de
+1. För in ägarens svar på 0.17.8 (IY–JA, skriptet i Archicad; rapporten `hojdkurvor_archicad_rapport.txt`). Rättelserna
+   blir 0.17.8.x. Nästa steg i Archicad-planen är steg 3, paletten och proxybytet (`plan-archicad-tillagg.md`).
+2. För in ägarens svar på 0.17.7 (IP–IV under *Måste testas före nästa version* i `docs/SYNPUNKTER.md`; IW–IX och de
    äldre under *Bra*). Rättelserna blir 0.17.7.x. Fråga om `bibliotek-config.php` ligger på servern och om
    `https://hojdkurvor.se/bibliotek.php` säger `"uppsatt": true`.
-2. Nästa steg i planen för 0.18.0 (`plan-0.18.0.md` i claude.ai-projektet): glasmockupen ritas om först och godkänns
+3. Nästa steg i planen för 0.18.0 (`plan-0.18.0.md` i claude.ai-projektet): glasmockupen ritas om först och godkänns
    före bygget. Svaret från Lantmäteriet (BÅ, CF) kan ändra biblioteket.
-3. Kvar av Skissa i 3D (ägaren avgör): handtagen för nockände, var lutningen börjar och gering, Ersätt som växer ut ur
+4. Kvar av Skissa i 3D (ägaren avgör): handtagen för nockände, var lutningen börjar och gering, Ersätt som växer ut ur
    ytmodellen.
-4. Vägnamnen finns bara på situationsplanen (PDF och DXF), inte i planvyns förhandsvisning.
+5. Vägnamnen finns bara på situationsplanen (PDF och DXF), inte i planvyns förhandsvisning.
 
 ### Fastighetsnamn ur kartan (AX, byggt i 0.13.1)
 

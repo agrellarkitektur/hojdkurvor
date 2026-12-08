@@ -3,6 +3,54 @@
 Versionsnumret står i `js/version.js` och visas i felrapporten och i
 platsanalysbladet. En kortare version av listan finns under Ändringar på `om.html`.
 
+## 0.17.8 – 2026-12-08
+
+Platsen för Archicad: steg 1 och 2 i planen för Archicad-tillägget (`plan-archicad-tillagg.md` i claude.ai-projektet),
+efter ägarens prov av Tapir-anropen i Archicad 29.1 (steg 0) och beskeden 8 december: Python och Tapir, samma repo och
+licens, enkla träd först och proxybytet i efterhand, platsen direkt i projektfilen, och kartans nord i Archicad.
+
+**Paketet i Höjdkurvor**
+
+- **Platsen för Archicad** under 02 Underlag, Terräng (förvald med ritprogrammet Archicad): mappen `archicad/` i
+  zip-filen med `plats.json`, `ortofoto_lokal.jpg` och `LAS_MIG.txt`. Antalet punkter i marken väljs (10 000, 40 000,
+  80 000 eller 150 000; förval 40 000 efter provet i Archicad).
+- **Marken som TIN** (`terrangTin`): markmodellen förenklad till högst så många punkter, 5 cm från rutnätet på tomten
+  (fastigheten som heter som projektet, annars den som utsnittets mitt ligger på, plus 10 m) och 25 cm utanför. Ryms den
+  inte höjs felgränserna, och varningen säger hur mycket.
+- **Ortofotot i Archicads axlar**: omritat med vridningen inbakad, med nedre vänstra hörnet i projektets origo, eftersom
+  Archicads textur börjar där (steg 0).
+- **Vattenytor** (`vatten`) ur OpenStreetMap och marktäcket, klippta mot utsnittet, med öarna och nivån ur markmodellen.
+  Strandskyddets vatten används när Skydd är valt, annars hämtas vattnet för utsnittet. **Strandlinjen** (`strandlinje`)
+  följer med från strandskyddet.
+- **Byggnaderna som ytor** (`byggnadsmodeller`): husen med taken ur laserdatan och skissens kroppar, med trianglarna i
+  samma plan hopslagna till ytor så att Archicad inte ritar triangelkanterna.
+- **Talen till Archicad** (`archicad`): survey point i projektets origo (E, N, Z0), EPSG, georefereringens x-axel,
+  nord = kartans nord (rutnätsnord, ägarens besked), sann nord för jämförelse, utsnittets mitt och UTC+1 utan sommartid.
+- `js/archicad.js` (nytt): ramen, talen, ortofotots avbildning, TIN:en (högerställda trianglar som delas där felet är
+  för stort), vattenytorna, ytorna och paketet. `Platsanalys.fyllKlipptVatten` exporteras.
+
+**Skriptet i `archicad/`**
+
+- `archicad/Hojdkurvor_las_in_platsen.py` (nytt): körs med Tapir (2.2.0 provat i steg 0) i Archicad 29 och 30. Väljer
+  `plats.json` eller zip-filen, ställer in survey point, georeferering, nord och platsen för solen, och bygger marken
+  (mesh med ortofotot som yta), höjdkurvorna i plan, byggnaderna och skissen (morfer), husen utan höjd (fotavtryck),
+  fastighetsgränserna (osäkra på eget lager), gränspunkterna och beteckningarna, de enkla träden (`HK Trad` med färg
+  på stam och krona), vattnet (plattor på nivån + 2 cm), strandlinjen, stompunkterna och licenstexten, på lager som
+  börjar med HK. Alla element får ett Höjdkurvor-id; en ny inläsning byter ut dem, det som saknar id står kvar.
+  `HK Proxies` (dolt) och `HK Träd proxy` rörs inte. Rapporten sparas bredvid `plats.json`.
+- `archicad/README.md`: installation (Tapir, Script Manager, GitHub-repot med mappen `archicad`) och lagren.
+- `archicad/` följer inte med till servern eller i releasens zip (`publicera-vps.yml`, `release.yml`,
+  `releaser-i-efterhand.yml`).
+
+**Prov**
+
+- `test/archicad.test.js` (nytt): ramen med och utan vridning, nord, ortofotots avbildning, TIN:en (tak, tomten,
+  hörnen), vattenytorna (öar, dubbletter ur marktäcket, klippt strand, stor sjö), ytorna och paketet.
+- `test/archicad_test.py` (nytt): skriptet mot ett låtsas-Archicad, två gånger, med varje anrop prövat mot Tapir
+  2.2.0:s schema (`test/data/tapir-2.2.0-schema.json`, utdrag, MIT).
+- **Inte provat**: skriptet i en riktig Archicad, ett riktigt ortofoto i biblioteket (tiden), meshens höjder (skriptet
+  kontrollerar dem och skapar om meshen om referensplanet tolkas annorlunda), morfernas ytor och vattenplattorna.
+
 ## 0.17.7 – 2026-12-03
 
 Biblioteket med användarskapade omgivningsbyggnader (CÅ, CT–CV; etapp 3 av den användarskapade omgivningen) och svaren

@@ -20,6 +20,28 @@ Det som kan ge fel underlag eller filer, och det som nästa version bygger vidar
 bekvämlighet och kan vänta tills tjänsten har använts mer; det står under *Bra att testa vid tillfälle*. En punkt
 kan flyttas mellan rubrikerna när det visar sig att den behövs (eller inte).
 
+### 0.17.8
+
+Platsen för Archicad, steg 1 och 2 i `plan-archicad-tillagg.md` (byggd 8 december). Skriptet är provat mot ett
+låtsas-Archicad med Tapir 2.2.0:s schema, inte i en riktig Archicad. Kör det i ett tomt testprojekt först: det ändrar
+platsinställningarna. Rapporten hamnar bredvid `plats.json` (`hojdkurvor_archicad_rapport.txt`); klistra in den i
+chatten.
+
+- **IY** Installationen: lägg till repot i Tapirs Script Manager (*Add scripts > A GitHub repository*,
+  `agrellarkitektur/hojdkurvor`, mappen `archicad`) och *Reload scripts*. Syns *Hojdkurvor_las_in_platsen* i listan, och
+  öppnas fönstret för att välja fil när du kör det?
+- **IZ** Marken: en riktig plats med ortofoto (gärna en vriden, *Egen vinkel*). Ligger ortofotot rätt mot husen och
+  vägarna, utan att vara spegelvänt eller förskjutet? Står marken på rätt höjd (survey point-höjden i RH 2000), och
+  säger rapporten att höjderna i 3D stämmer (*Höjderna i 3D*)? Hur lång tid tog ortofotot in i biblioteket?
+- **IÅ** Byggnaderna: får husen taken ur laserdatan, utan triangelkanter på väggar och takfall, och står de på marken?
+  Blir morferna solider (inte öppna ytor)?
+- **IÄ** Gränser, träd och vatten: ligger gränserna, beteckningarna och träden på rätt ställe, har träden grön krona och
+  brun stam, och ligger vattenytorna strax över vattnet i meshen (en plats med sjö och Skydd ikryssat)?
+- **IÖ** Placeringen: Survey point och Geo-location i Archicad (E, N, höjd, EPSG, nord = kartans nord) och solen i
+  Platsinställningarna. Stämmer koordinaterna för ett hushörn mot info-filen eller kartan?
+- **JA** Kör skriptet en gång till med samma (eller en ny) `plats.json`, efter att ha ritat en egen linje på ett HK-lager.
+  Byts elementen ut utan dubbletter, och står din linje kvar?
+
 ### 0.17.7
 
 Biblioteket (CÅ, CT–CV) och svaren på testet av 0.17.6 (byggd 3 december). IC–IG och II är byggda om och testas som

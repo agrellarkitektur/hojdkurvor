@@ -878,6 +878,6 @@
     LUTNING, lutning, lutningCanvas, lutningKonturer, dxfLutning,
     fyll, skyfall, dxfSkyfall, inuti, bildRutnat, lutningBild, skyfallBild,
     takhojd, nockhojd, branInVolymer, dxfVolymer, tyngdpunkt, area, langsida, lasDxfFotavtryck,
-    narmasteVatten, strandKlass, strandskydd, dxfStrandskydd, SMA_SJO, koordinatkryss, dxfKoordinatkryss,
+    narmasteVatten, strandKlass, strandskydd, dxfStrandskydd, SMA_SJO, koordinatkryss, dxfKoordinatkryss, fyllKlipptVatten,
   };
 }));

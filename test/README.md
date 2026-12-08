@@ -422,6 +422,33 @@ Tar några sekunder. Med `BYGGNAD_GPKG=…/byggnad_knKKKK.gpkg` och
 `FASTIGHET_GPKG=…/fastighetsindelning_knKKKK.gpkg` körs samma kontroller
 också på riktiga filer från Lantmäteriet (för Vimmerby centrum, kommun 0884).
 
+## Platsen för Archicad (0.17.8)
+
+```
+node test/archicad.test.js
+```
+
+`archicad.test.js` prövar `js/archicad.js`: ramen med och utan vridning, nord, ortofotots avbildning, TIN:en,
+vattenytorna, byggnadernas ytor och paketet. Med `--skriv MAPP` skriver det ett provpaket (`plats.json`,
+`ortofoto_lokal.jpg`, `kontroll.json`).
+
+```
+python3 test/archicad_test.py
+```
+
+`archicad_test.py` kör `archicad/Hojdkurvor_las_in_platsen.py` två gånger mot ett låtsas-Archicad (en liten
+HTTP-server som svarar på Tapirs kommandon) och prövar varje anrop mot Tapir 2.2.0:s schema
+(`test/data/tapir-2.2.0-schema.json`) med jsonschema (`python3 -m pip install jsonschema`; utan det hoppas
+schemaprovet över). Andra gången ska elementen bytas ut och ett element utan Höjdkurvor-id stå kvar.
+
+```
+python3 test/archicad_0178_test.py test/ut ritning
+```
+
+Gränssnittstestet (testservern ska vara igång): kryssrutan och raden med antalet punkter, förvalet med ritprogrammet
+Archicad, mappen `archicad/` i zip-filen med egen vridning (ortofotot, TIN:en, talen), och skriptet som läser zip-filen
+i låtsas-Archicad.
+
 ## Testdata
 
 Testservern behöver ett syntetiskt landskap kring testtomten i Kinda

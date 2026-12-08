@@ -107,7 +107,7 @@ jobs:
           # Zip-filen innehåller en mapp som heter hojdkurvor, färdig att lägga
           # på webbservern så att adressen blir …/hojdkurvor/ (se docs/FLYTT.md).
           mkdir -p package/hojdkurvor
-          git archive HEAD -- . ':!test' ':!docs' ':!.github' ':!CLAUDE.md' ':!.gitignore' | tar -x -C package/hojdkurvor
+          git archive HEAD -- . ':!test' ':!docs' ':!archicad' ':!.github' ':!CLAUDE.md' ':!.gitignore' | tar -x -C package/hojdkurvor
           # Länken till källkoden går till just den här commiten (AGPL §13, js/kalla.js).
           grep -q "commit: ''" package/hojdkurvor/js/kalla.js || { echo "::error::js/kalla.js saknar raden commit: ''"; exit 1; }
           sed -i "s/commit: ''/commit: '$GITHUB_SHA'/" package/hojdkurvor/js/kalla.js

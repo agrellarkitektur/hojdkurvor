@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   /** Versionen den här filen hör till. Ska vara samma som i version.js (test/version.test.js kontrollerar). */
-  const FILVERSION = '0.17.7';
+  const FILVERSION = '0.17.8';
   const VERSION = window.HOJDKURVOR ? window.HOJDKURVOR.version : FILVERSION;
   /**
    * Säger till när webbläsaren eller webbhotellet har gamla filer kvar, så att sidan blandar versioner.
@@ -984,12 +984,15 @@
     lager.spara('localStorage', 'terrang-installningar',
       { intervall: $('intervall').value, mesh: $('mesh').value, utjamning: utjamning(), format: formatVal(), tillval: tillval(),
         vrid: $('vrid').value, vridGrader: $('vrid-grader').value, kapitel: kapitel(), ritprogram: state.ritprogram || null,
-        hojdpunktSteg: $('hojdpunkt-steg').value });
+        hojdpunktSteg: $('hojdpunkt-steg').value, archicadPunkter: $('archicad-punkter').value });
     nollstallResultat();
     sammanfatta();
   }
-  ['intervall', 'mesh', 'hojdpunkt-steg'].forEach(id => $(id).addEventListener('change', sparaInst));
+  ['intervall', 'mesh', 'hojdpunkt-steg', 'archicad-punkter'].forEach(id => $(id).addEventListener('change', sparaInst));
   if (inst.hojdpunktSteg) $('hojdpunkt-steg').value = inst.hojdpunktSteg;
+  if (inst.archicadPunkter && [...$('archicad-punkter').options].some(o => o.value === String(inst.archicadPunkter))) $('archicad-punkter').value = String(inst.archicadPunkter);
+  // Raden med antalet punkter syns bara när platsen för Archicad är vald (0.17.8)
+  const visaArchicadRad = () => { const c = document.querySelector('input[name=format][value=archicad]'); $('archicad-rad').hidden = $('archicad-hjalp').hidden = !(c && c.checked); };
 
   // Stegen: Plats, Underlag, Analys, Skiss
   const flikar = [...document.querySelectorAll('.stegnav [role=tab]')];
@@ -1092,7 +1095,8 @@
   if (inst.format) document.querySelectorAll('input[name=format]').forEach(c => {
     if (c.value in inst.format) c.checked = !!inst.format[c.value];
   });
-  document.querySelectorAll('input[name=format]').forEach(c => c.addEventListener('change', sparaInst));
+  document.querySelectorAll('input[name=format]').forEach(c => c.addEventListener('change', () => { sparaInst(); visaArchicadRad(); }));
+  visaArchicadRad();
   document.querySelectorAll('input[name=utjamning]').forEach(r => r.addEventListener('change', sparaInst));
   $('steg-installningar').classList.add('klar');
 
@@ -1120,7 +1124,7 @@
 
   // Förval efter ritprogram
   const RITPROGRAM = {
-    archicad: { format: { dxf: true, xyz: true, csv: false }, hojdpunkter: true, text: 'Archicad: kurvor som DXF (File › Interoperability › Merge) och markmodell som XYZ för Mesh.' },
+    archicad: { format: { dxf: true, xyz: true, csv: false, archicad: true }, hojdpunkter: true, text: 'Archicad: kurvor som DXF (File › Interoperability › Merge), markmodell som XYZ för Mesh och platsen för tillägget (Tapir).' },
     revit: { format: { dxf: true, xyz: false, csv: true }, hojdpunkter: false, text: 'Revit: kurvor som DXF och punkter som CSV för Toposolid.' },
     autocad: { format: { dxf: true, xyz: false, csv: false }, hojdpunkter: true, text: 'AutoCAD: kurvor och höjdpunkter som DXF.' },
     annat: { format: { dxf: true, xyz: true, csv: true }, hojdpunkter: true, text: 'Alla terrängfiler. Välj bort det du inte behöver.' },
@@ -1137,7 +1141,7 @@
     state.ritprogram = b.dataset.prog;
     document.querySelectorAll('input[name=format]').forEach(c => { c.checked = !!p.format[c.value]; });
     document.querySelector('input[name=tillval][value=hojdpunkter]').checked = p.hojdpunkter;
-    visaRitprogram();
+    visaRitprogram(); visaArchicadRad();
     sparaInst();
   }));
   visaRitprogram();
@@ -1145,8 +1149,9 @@
   // Sammanfattningar på de ihopfällda grupperna och längst ner i panelen
   const kryssad = (namn, v) => { const c = document.querySelector(`input[name=${namn}][value=${v}]`); return !!(c && c.checked); };
   function sammanfatta() {
+    visaArchicadRad();
     const lista = (par) => { const v = par.filter(([n, , vv]) => kryssad(n, vv)).map(([, t]) => t); return v.length ? `${v.join(', ')} · ${v.length} av ${par.length}` : 'inget valt'; };
-    $('sf-terrang').textContent = lista([['format', 'kurvor', 'dxf'], ['format', 'XYZ', 'xyz'], ['format', 'CSV', 'csv'], ['tillval', 'höjdpunkter', 'hojdpunkter']]);
+    $('sf-terrang').textContent = lista([['format', 'kurvor', 'dxf'], ['format', 'XYZ', 'xyz'], ['format', 'CSV', 'csv'], ['tillval', 'höjdpunkter', 'hojdpunkter'], ['format', 'Archicad', 'archicad']]);
     $('sf-laser').textContent = lista([['tillval', 'punktmoln', 'laser'], ['tillval', 'träd', 'trad'], ['tillval', 'höjd över mark', 'hom']]);
     $('sf-kartdata').textContent = lista([['tillval', 'ortofoto', 'ortofoto'], ['tillval', 'byggnader', 'byggnader'], ['tillval', 'fastighetsgränser', 'fastigheter'], ['tillval', 'marktäcke', 'marktacke'], ['tillval', 'stompunkter', 'stompunkter'], ['tillval', 'vägar', 'vagar']]);
     const sek = state.sektioner || [];
@@ -1948,8 +1953,8 @@
       return false;
     }
 
-    const plan = ['hojd', 'terrang', behoverLaser && 'laser', val.byggnader && 'byggnader', behoverYta && 'analys', (val.lutning || val.skyfall) && 'platsanalys', val.skydd && 'skydd', val.fastigheter && 'fastigheter', val.marktacke && 'marktacke', val.ortofoto && 'ortofoto', val.stompunkter && 'stompunkter', val.vagar && 'vagar', val.sol && 'sol', val.fasadsol && 'fasadsol', val.platsanalys && 'blad'].filter(Boolean);
-    const vikt = { hojd: 2, terrang: 2, laser: 3, byggnader: 1, analys: 2, platsanalys: 2, skydd: 1, fastigheter: 1, marktacke: 2, ortofoto: 2, stompunkter: 1, vagar: 1, sol: val.horisont ? 2 : 1, fasadsol: 3, blad: 1 };
+    const plan = ['hojd', 'terrang', behoverLaser && 'laser', val.byggnader && 'byggnader', behoverYta && 'analys', (val.lutning || val.skyfall) && 'platsanalys', val.skydd && 'skydd', val.fastigheter && 'fastigheter', val.marktacke && 'marktacke', val.ortofoto && 'ortofoto', val.stompunkter && 'stompunkter', val.vagar && 'vagar', val.sol && 'sol', val.fasadsol && 'fasadsol', kor.format && kor.format.archicad && 'archicad', val.platsanalys && 'blad'].filter(Boolean);
+    const vikt = { hojd: 2, terrang: 2, laser: 3, byggnader: 1, analys: 2, platsanalys: 2, skydd: 1, fastigheter: 1, marktacke: 2, ortofoto: 2, stompunkter: 1, vagar: 1, sol: val.horisont ? 2 : 1, fasadsol: 3, archicad: 1, blad: 1 };
     const totalVikt = plan.reduce((a, k) => a + vikt[k], 0);
     const delStart = k => 100 * plan.slice(0, plan.indexOf(k)).reduce((a, x) => a + vikt[x], 0) / totalVikt;
     const delFramsteg = (k, f, txt) => { matare(delStart(k) + 100 * vikt[k] / totalVikt * Math.min(1, f)); if (txt) visaStatus(txt + ' …'); }; kor.delFramsteg = delFramsteg;
@@ -3315,6 +3320,102 @@
     if (window.innerWidth >= 760) lagerpanel.classList.remove('ihop');
   }
 
+  // ------------------------------------------------------------------
+  // Platsen för Archicad (0.17.8, plan-archicad-tillagg.md): archicad/ i zip-filen, läses av archicad/hojdkurvor_archicad.py
+  // ------------------------------------------------------------------
+  const ARCHICAD_PUNKTER = 'archicad-punkter';
+  /** Tomten för TIN:en: fastigheten som heter som projektet, annars den som utsnittets mitt ligger på. */
+  function archicadTomt(kor) {
+    const { r, senaste, projekt } = kor, fi = senaste.fastigheter;
+    if (!fi || !fi.ytor || !fi.ytor.length) return null;
+    const p = (projekt || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const namnet = p ? fi.ytor.filter(y => [y.beteckning, y.etikett].some(b => b && (b.toLowerCase() === p || b.toLowerCase().endsWith(' ' + p)))) : [];
+    const ytor = namnet.length ? namnet : Fastighet.vid(fi, (r.xmin + r.xmax) / 2, (r.ymin + r.ymax) / 2);
+    return ytor.length ? ytor[0].ringar.slice(0, 1) : null;
+  }
+  /** Husen och kropparna som trianglar i zonen (som sektionernas, men ett hus i taget med taket ur laserdatan). */
+  function archicadModeller(senaste) {
+    const ut = [], tv = takval();
+    for (const b of senaste.byggnader || []) {
+      if (b.mark == null || b.hojd == null || !b.fotavtryck || b.fotavtryck.length < 3) continue;
+      let t = null;
+      try { t = Byggnad.takmodell(b, tv[husNyckel(b)]); } catch (e) { t = null; }
+      const v = Byggnad.somVolymer([b])[0], tak = t && t.index && t.index.length;
+      if (tak) v.takfot = Math.max(0.5, t.takfot - b.mark);
+      try {
+        const m = Volym3D.harledd(v).mesh, meshar = [];
+        if (tak && m.del) {
+          const index = [];
+          for (let i = 0; i < m.index.length; i += 3) if (m.del[i / 3] !== 'tak') index.push(m.index[i], m.index[i + 1], m.index[i + 2]);
+          meshar.push({ pos: m.pos, index }, { pos: t.pos, index: t.index });
+        } else meshar.push(m);
+        ut.push({ id: 'hus-' + (b.id || ut.length), namn: b.namn || b.typ || 'Byggnad', typ: b.typ || '', roll: 'befintlig', status: 'befintlig', meshar });
+      } catch (e) { console.error(e); }
+    }
+    // skissens kroppar: de som ersätter hus och omgivningen är befintliga, resten är skiss
+    for (const v of senaste.volymer || []) {
+      try {
+        const h = Volym3D.harledd(v);
+        if (!h || !h.mesh || !h.mesh.index.length) continue;
+        const ersatt = v.kalla != null && (Kropp.omgivning(v) || Kropp.status(v) === 'befintlig');
+        ut.push({ id: 'kropp-' + (v.id || ut.length), namn: v.namn || '', typ: (v.primitiv && v.primitiv.typ) || 'kropp',
+          roll: ersatt ? 'befintlig' : Kropp.omgivning(v) ? 'omgivning' : 'skiss', status: Kropp.status(v) || 'ny', meshar: [h.mesh] });
+      } catch (e) { console.error(e); }
+    }
+    return ut;
+  }
+  async function skapaArchicad(kor) {
+    const { X0, Y0, Z0, epsg, filer, r, senaste, varningar, format, sammanExtra, extraInfo, mittV } = kor;
+    if (!format.archicad) return;
+    if (!senaste.rutnat) { varningar.push('Platsen för Archicad: markmodellen saknas.'); return; }
+    kor.delFramsteg('archicad', 0, 'Platsen för Archicad');
+    const R = Archicad.ram({ r, X0, Y0, Z0, vrid: kor.vrid || 0 });
+    const tal = Archicad.tal({ ram: R, epsg, zonNamn: T.zon(epsg).namn, lat: mittV.lat, lon: mittV.lon, konvergens: mittV.konvergens });
+    const tak = Number($(ARCHICAD_PUNKTER).value) || Archicad.TAK;
+    const tin = Archicad.tin(senaste.rutnat, R, { tomt: archicadTomt(kor), tak });
+    kor.delFramsteg('archicad', 0.3, 'Platsen för Archicad: vatten');
+    // vattnet: det som strandskyddet redan har hämtat, annars OpenStreetMap för utsnittet
+    let vattenKalla = senaste.vatten;
+    if (!vattenKalla) {
+      try {
+        const t = tillLatLng(epsg), k = T.kantlinje({ xmin: r.xmin - 50, ymin: r.ymin - 50, xmax: r.xmax + 50, ymax: r.ymax + 50 }).map(t);
+        const ll = { syd: Math.min(...k.map(q => q[0])), nord: Math.max(...k.map(q => q[0])), vast: Math.min(...k.map(q => q[1])), ost: Math.max(...k.map(q => q[1])) };
+        vattenKalla = await Geodata.vatten(ll, (f => p => f(p))(T.omvandlare(4326, epsg).forward));
+      } catch (e) { vattenKalla = []; varningar.push('Platsen för Archicad: vattnet kunde inte hämtas från OpenStreetMap (' + e.message + ').'); }
+    }
+    let vatten = [];
+    try { vatten = Archicad.vattenYtor(r, vattenKalla, senaste.rutnat); } catch (e) { console.error(e); varningar.push('Platsen för Archicad: vattenytorna (' + e.message + ').'); }
+    if (vatten.ofyllda) varningar.push(`Platsen för Archicad: för ${vatten.ofyllda === 1 ? 'ett vatten' : vatten.ofyllda + ' vatten'} gick det inte att avgöra vilken sida av stranden som är vatten. Det är inte med.`);
+    kor.delFramsteg('archicad', 0.5, 'Platsen för Archicad: ortofoto');
+    let orto = null;
+    const o = senaste.ortofoto;
+    if (o && o.canvas) {
+      const b = Archicad.bildAvbildning(R, o), c = document.createElement('canvas');
+      c.width = b.W; c.height = b.H;
+      const cx = c.getContext('2d');
+      cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, b.W, b.H);
+      cx.imageSmoothingQuality = 'high';
+      cx.setTransform(...b.matris); cx.drawImage(o.canvas, 0, 0);
+      const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.88));
+      filer['archicad/ortofoto_lokal.jpg'] = await blob.arrayBuffer();
+      orto = { fil: 'ortofoto_lokal.jpg', pixel: b.pixel, ar: o.ar };
+    }
+    kor.delFramsteg('archicad', 0.8, 'Platsen för Archicad: byggnader');
+    const paket = Archicad.paket(platspaket(senaste), {
+      ram: R, tal, tin, vatten, strandlinje: senaste.strand && senaste.strand.linjer, byggnadsmodeller: archicadModeller(senaste), ortofoto: orto,
+    });
+    filer['archicad/plats.json'] = JSON.stringify(paket);
+    const ver = window.HOJDKURVOR ? window.HOJDKURVOR.version : '';
+    filer['archicad/LAS_MIG.txt'] = Archicad.lasMig({ tal, ortofoto: !!orto, version: ver });
+    sammanExtra.push(['Archicad', `marken ${fmt(tin.antal)} punkter${vatten.length ? `, ${vatten.length} vattenytor` : ''}${orto ? ', ortofoto' : ''}`]);
+    extraInfo.push('', 'PLATSEN FÖR ARCHICAD (archicad/)',
+      `  plats.json läses av skriptet Höjdkurvor för Archicad (Tapir). Se archicad/LAS_MIG.txt.`,
+      `  Marken: ${fmt(tin.antal)} punkter, felgräns ${fmt(tin.felTomt, 2)} m på tomten och ${fmt(tin.felUte, 2)} m utanför${tin.skala > 1 ? ' (höjd för att rymmas i ' + fmt(tin.tak) + ' punkter)' : ''}.`,
+      `  Survey point: E ${tal.origo.E.toFixed(3)}, N ${tal.origo.N.toFixed(3)}, höjd ${tal.origo.Z.toFixed(3)}. Nord: rutnätsnord.`,
+      ...(R.A[0] || R.A[1] ? [`  Archicads origo är utsnittets nedre vänstra hörn: de lokala DXF-filerna ligger (${fmt(-R.A[0], 3)}; ${fmt(-R.A[1], 3)}) m därifrån.`] : []));
+    if (tin.skala > 1) varningar.push(`Platsen för Archicad: marken fick ${fmt(tin.antal)} punkter. Felgränsen höjdes till ${fmt(tin.felTomt, 2)} m på tomten för att rymmas; välj fler punkter om det behövs.`);
+  }
+
   /** En rad i sammanfattningen om hur mycket som togs ur hämtminnet (AY). */
   async function noteraHamtminne(kor) {
     if (typeof Hamtminne === 'undefined' || !kor.sammanExtra) return;
@@ -3333,9 +3434,9 @@
   const STEG_NAMN = { skapaTerrang: 'Terrängen', skapaLaser: 'Laserdatan', visaKlart: 'Visningen', skapaByggnader: 'Byggnaderna', stallVolymerPaMarken: 'Skissvolymerna', skapaAnalyser: 'Analyserna', skapaMarklager: 'Marklagren',
     skapaSkissfiler: 'Skissfilerna', skapaTerrangIfc: 'Terrängen som IFC', skapaKoordinatkryss: 'Koordinatkryssen', skapaSkydd: 'Skydd', skapaSektioner: 'Sektionerna', skapaFastigheter: 'Fastighetsindelningen', skapaMarktacke: 'Marktäcket',
     skapaStrandskydd: 'Strandskyddet', skapaOrtofoto: 'Ortofotot', skapaStompunkter: 'Stompunkterna', skapaVagar: 'Vägarna', skapaSol: 'Solen',
-    skapaFasadsol: 'Sol på fasaderna', skapaLagerPdf: 'Lager-PDF:en', skapaBlad: 'Platsanalysbladet', skrivBildguide: 'Bildguiden',
+    skapaFasadsol: 'Sol på fasaderna', skapaArchicad: 'Platsen för Archicad', skapaLagerPdf: 'Lager-PDF:en', skapaBlad: 'Platsanalysbladet', skrivBildguide: 'Bildguiden',
     skapaProjektfilen: 'Projektfilen', skapaSamladDxf: 'Den samlade DXF:en', skapaSamladIfc: 'Den samlade IFC:n', forberedZip: 'Zip-filen', noteraHamtminne: 'Hämtminnet' };
-  const SKAPA_STEG = [skapaTerrang, skapaLaser, skapaByggnader, stallVolymerPaMarken, skapaAnalyser, skapaMarklager, skapaSkissfiler, skapaTerrangIfc, skapaKoordinatkryss, skapaSkydd, skapaSektioner, skapaFastigheter, skapaMarktacke, skapaStrandskydd, skapaOrtofoto, skapaStompunkter, skapaVagar, skapaSol, skapaFasadsol, skapaLagerPdf, skapaBlad, skrivBildguide, skapaProjektfilen, skapaSamladDxf, skapaSamladIfc, forberedZip, noteraHamtminne, visaKlart];
+  const SKAPA_STEG = [skapaTerrang, skapaLaser, skapaByggnader, stallVolymerPaMarken, skapaAnalyser, skapaMarklager, skapaSkissfiler, skapaTerrangIfc, skapaKoordinatkryss, skapaSkydd, skapaSektioner, skapaFastigheter, skapaMarktacke, skapaStrandskydd, skapaOrtofoto, skapaStompunkter, skapaVagar, skapaSol, skapaFasadsol, skapaArchicad, skapaLagerPdf, skapaBlad, skrivBildguide, skapaProjektfilen, skapaSamladDxf, skapaSamladIfc, forberedZip, noteraHamtminne, visaKlart];
 
   // Avbryt (0.16.8): stoppar hämtningarna direkt och körningen före nästa steg
   let skapaStopp = null;
@@ -4027,8 +4128,8 @@
   const CADAPA = window.TERRANG_CADAPA || KONF.cadApaUrl || 'https://cad-apa.danaid.cloud/';   // TERRANG_CADAPA: testkrok
   // Knapparna till cad-apa är dolda tills cad-apa är i beta (0.16.6, BV/AÄ). Testerna ser dem (TERRANG_CADAPA).
   if (KONF.visaCadApa || window.TERRANG_CADAPA) document.querySelectorAll('[data-cadapa]').forEach(el => { el.hidden = false; });
-  function platspaket() {
-    const s = state.senaste, r = state.utsnitt;
+  function platspaket(s = state.senaste) {
+    const r = state.utsnitt;
     const np = lasNollpunkt();
     const n0 = s && s.nollpunkt ? { x: s.nollpunkt.x, y: s.nollpunkt.y, z: s.Z0 || 0 } : (np.varde || { x: r.xmin, y: r.ymin, z: 0 });
     const m = utsnittsMitt();

@@ -64,6 +64,18 @@ OFL eller AGPL för det.
   `stac-bild-sok-vimmerby.json` (ett svar från Lantmäteriets bildkatalog,
   metadata) och `wkt5845.txt` (koordinatsystemets beskrivning ur
   EPSG-registret). Följer inte med appen.
+- `test/data/tapir-2.2.0-schema.json` (0.17.8): utdrag ur
+  [Tapir](https://github.com/ENZYME-APD/tapir-archicad-automation) 2.2.0, kommandonas
+  scheman (utan beskrivningar), för att pröva Archicad-skriptet i `test/archicad_test.py`.
+  Copyright (c) 2024 Enzyme APD, MIT-licens (`LICENSES/tapir.txt`). Följer inte med appen.
+
+## Tillägg som Archicad-skriptet använder (`archicad/`)
+
+Skriptet `archicad/Hojdkurvor_las_in_platsen.py` (0.17.8) körs av tillägget
+[Tapir](https://github.com/ENZYME-APD/tapir-archicad-automation) (MIT, Enzyme APD), som användaren
+installerar själv. Skriptet innehåller ingen kod ur Tapir; anslutningen till Archicad är skriven
+efter Tapirs `aclib` (samma JSON-anrop). Skriptet använder bara Pythons standardbibliotek och
+följer inte med appen.
 
 ## Lantmäteriets data och annan data som hämtas när appen används
 

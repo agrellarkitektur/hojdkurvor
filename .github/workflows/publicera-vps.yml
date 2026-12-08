@@ -16,7 +16,7 @@
 #
 # Commiten skrivs in i js/kalla.js (länken till källkoden, AGPL §13).
 #
-# Samma urval som release.yml: allt utom test, docs, .github,
+# Samma urval som release.yml: allt utom test, docs, archicad (Archicad-skriptet, 0.17.8), .github,
 # CLAUDE.md och .gitignore. Serverns egna filer (feedback-config.php och annat
 # *-config.php) skickas aldrig och tas aldrig bort. Appens data/ är offentlig
 # (kommuner.json) och följer med; apps.caddy släpper igenom data/*.json för
@@ -33,6 +33,7 @@ on:
       - 'docs/**'
       - '**.md'
       - 'test/**'
+      - 'archicad/**'
   workflow_dispatch:
 
 concurrency:
@@ -80,7 +81,7 @@ jobs:
       - name: Packa urvalet
         run: |
           mkdir -p ut
-          git archive HEAD -- . ':!test' ':!docs' ':!.github' ':!CLAUDE.md' ':!.gitignore' | tar -x -C ut
+          git archive HEAD -- . ':!test' ':!docs' ':!archicad' ':!.github' ':!CLAUDE.md' ':!.gitignore' | tar -x -C ut
           # Länken till källkoden går till just den här commiten (AGPL §13, js/kalla.js).
           grep -q "commit: ''" ut/js/kalla.js || { echo "::error::js/kalla.js saknar raden commit: ''"; exit 1; }
           sed -i "s/commit: ''/commit: '$GITHUB_SHA'/" ut/js/kalla.js

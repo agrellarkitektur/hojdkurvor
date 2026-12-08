@@ -49,7 +49,7 @@ jobs:
             [ -s noter.md ] || echo "Se CHANGELOG.md." > noter.md
             printf '\n*Release skapad i efterhand.*\n' >> noter.md
             rm -rf package && mkdir -p package/hojdkurvor
-            git archive "$SHA" -- . ':!test' ':!docs' ':!.github' ':!CLAUDE.md' ':!.gitignore' | tar -x -C package/hojdkurvor
+            git archive "$SHA" -- . ':!test' ':!docs' ':!archicad' ':!.github' ':!CLAUDE.md' ':!.gitignore' | tar -x -C package/hojdkurvor
             # Från 0.13.2: länken till källkoden går till commiten (js/kalla.js).
             [ -f package/hojdkurvor/js/kalla.js ] && sed -i "s/commit: ''/commit: '$(git rev-parse "$SHA")'/" package/hojdkurvor/js/kalla.js
             printf 'Höjdkurvor v%s\n\nLadda upp innehållet i mappen hojdkurvor till appens mapp på webbservern.\n\nÄndringar: https://github.com/%s/blob/v%s/CHANGELOG.md\n' "$V" "$GITHUB_REPOSITORY" "$V" > package/hojdkurvor/LASMIG.txt

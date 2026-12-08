@@ -323,6 +323,47 @@ riktningar:   θ_zon = θ_lokal + v
 Samma vridning används för de lokala DXF-filerna i nedladdningen, så en ritning i
 cad-apa och höjdkurvors lokala DXF hamnar på samma ställe.
 
+## Platsen för Archicad (0.17.8)
+
+`archicad/plats.json` i nedladdningen är platspaketet (`format` och `version` som ovan) med fem fält till, räknade i
+`js/archicad.js` och lästa av `archicad/Hojdkurvor_las_in_platsen.py`. Utan `terrang.rutnat` och utan ortofotots
+data-URL (`ortofoto.bild`); bilden ligger bredvid som `ortofoto_lokal.jpg`. Nya fält läggs till utan att höja
+`version` (regeln nedan). Platspaketets äldre fält är kvar i zonens koordinater.
+
+**Archicads koordinater** är de lokala (nollpunkt och vridning, se *Koordinater*) med origo i utsnittets nedre vänstra
+hörn i de lokala axlarna, `archicad.origo.lokal` = (Ax, Ay): Archicad = lokal − A. Utan vridning och med
+standardnollpunkten är A = (0, 0). z = RH 2000 − `archicad.origo.Z` (= nollpunktens z). Origo i bildens hörn,
+eftersom Archicads textur börjar i projektets origo.
+
+```jsonc
+"archicad": {
+  "version": 1,
+  "origo": { "lokal": [0, -8.716], "E": 111400.0, "N": 6394191.284, "Z": 0 },  // survey point i projektets origo
+  "epsg": 3010, "crs": "EPSG:3010", "zonNamn": "SWEREF 99 16 30", "hojdsystem": "RH 2000",
+  "vertikalDatum": "RH2000 (EPSG:5613)",
+  "vridning": 1.0, "xAxel": [0.99985, 0.01745],      // georefereringens x-axel (cos v, sin v)
+  "nord": 1.553343, "nordVal": "rutnat",             // radianer moturs från x-axeln: kartans nord, 90° − v
+  "sannNord": 1.543744,                              // sann nord, för jämförelse: 90° + konvergens − v
+  "lat": 57.6663, "lon": 15.855, "tidszonMinuter": 60, "sommartid": false,
+  "utsnitt": { "bredd": 202.6, "hojd": 153.4, "kontur": [[0, 8.716], …] },
+  "ortofoto": { "fil": "ortofoto_lokal.jpg", "bredd": 202.6, "hojd": 153.4, "pixel": 0.25, "ar": 2024 } // eller null
+},
+"terrangTin": {        // marken: kontur (moturs) och inre punkter, [x, y, z] i Archicads koordinater
+  "kontur": [[0, 0, 2.1], …], "punkter": [[12.0, 3.0, 2.4], …], "antal": 39876, "tak": 40000,
+  "felTomt": 0.05, "felUte": 0.25, "skala": 1, "minZ": -1.2, "maxZ": 8.4
+},
+"vatten": [ { "namn": "Lillsjön", "typ": "sjö", "kalla": "osm,lm", "niva": 93.4, "nivaLokal": -6.6, "yta": 2900,
+              "ringar": [[[x, y], …], [[x, y], …]] } ],   // första ringen yttre (moturs), resten öar (medurs)
+"strandlinje": [ { "namn": "Lillsjön", "kalla": "osm", "sluten": true, "pts": [[x, y], …] } ],
+"byggnadsmodeller": [ { "id": "hus-…", "namn": "Bostad", "typ": "Bostad", "roll": "befintlig", "status": "befintlig",
+                        "punkter": [[x, y, z], …], "ytor": [ { "yttre": [0, 3, 2, 1], "hal": [[…]] } ] } ]
+```
+
+- `terrangTin.skala` > 1: felgränserna höjdes så många gånger för att punkterna skulle rymmas i `tak`.
+- `vatten.niva` är medianen av markmodellen i ytan (RH 2000); skriptet lägger ytan 2 cm över.
+- `byggnadsmodeller.roll`: `befintlig` (Lantmäteriets hus med taket ur laserdatan, och kroppar som ersätter hus),
+  `omgivning` eller `skiss`. `ytor` är plana polygoner (moturs sett utifrån, hål medurs) med index i `punkter`.
+
 ## Versioner
 
 Både `format` och `version` ska kontrolleras. Nya fält som den andra sidan inte

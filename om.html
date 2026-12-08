@@ -7,13 +7,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Om – Höjdkurvor</title>
   <meta name="description" content="Höjdkurvor gör Lantmäteriets öppna geodata till underlag som går att rita på. En gratis betatjänst från Agrell Arkitektur.">
-  <script src="js/version.js?v=0.17.7"></script>
-  <script src="js/kalla.js?v=0.17.7" defer></script>
-  <script src="js/tema.js?v=0.17.7"></script>
-  <script src="js/synpunkter.js?v=0.17.7" defer></script>
-  <script src="js/stod.js?v=0.17.7" defer></script>
+  <script src="js/version.js?v=0.17.8"></script>
+  <script src="js/kalla.js?v=0.17.8" defer></script>
+  <script src="js/tema.js?v=0.17.8"></script>
+  <script src="js/synpunkter.js?v=0.17.8" defer></script>
+  <script src="js/stod.js?v=0.17.8" defer></script>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="app.css?v=0.17.7">
+  <link rel="stylesheet" href="app.css?v=0.17.8">
 </head>
 <body class="sida">
   <header class="toppmeny">
@@ -121,6 +121,7 @@
       <section id="andringar" style="padding-top: 40px; border-top: 1px solid var(--rule)">
         <h2>Ändringar</h2>
         <dl class="par bred">
+          <dt>0.17.8 · 8 dec 2026</dt><dd>Platsen för Archicad (beta): kryssa i den under Terräng, så får zip-filen en mapp som skriptet Höjdkurvor för Archicad läser in med tillägget Tapir. Det bygger marken med ortofotot som yta, husen med taken ur laserdatan, fastighetsgränserna, träden, vattnet och strandlinjen på egna lager, och ställer in survey point, nord och platsen för solen. En ny inläsning byter ut det som kom förra gången. Du väljer hur många punkter marken får.</dd>
           <dt>0.17.7 · 3 dec 2026</dt><dd>Höjdkurvors bibliotek: användarskapade byggnader, till exempel landmärken, kan ersätta standardhusen ur laserdatan. Välj Användarskapade där de finns under Befintliga byggnader, eller per hus i 3D-vyn, där hus med modeller har en liten lapp. Modellen följer med i analyserna och filerna, och källan står på ritningarna. Situationsplanen har ritningshuvudet, teckenförklaringen och upplysningen i en spalt hela vägen upp, och höjdkurvornas siffror står på linjen och oftare. Skissa: Kopiera härifrån fäster mot originalet, Shift visar riktningen i orange, det ursprungliga läget syns när man drar, dubbelklick avslutar muren, murens överkant kan vara rak per sträcka, Vrid mot linje träffar hus och gränser, sockeln kan sättas för hand och smartmenyn går att flytta.</dd>
           <dt>0.17.6 · 2 dec 2026</dt><dd>Ritningarna följer i huvudsak Lantmäteriets HMK – Kartografi 2025: höjdkurvor, linjebredder, strandskydd, vägar och träd i handbokens färger, siffrorna på höjdkurvorna mot högre höjd, inga genomskinliga ytor som förval och en kartdeklaration med datakällornas ålder. Vägnamnen står på situationsplanen. Skissa: Kopiera härifrån, en längd i riktningen medan du flyttar och Shift som låser riktningen, i båda vyerna. Pelare har en ruta med kontrollpunkter. Murar kan öppnas där du klickar, få nya punkter och bågar och ritas vidare från en ände. Nocken kan vridas i 3D. Ersätt i planvyn ger samma förenklade kropp som i 3D. Ortho är av som förval. IFC-filerna bär sin placering i SWEREF 99. Ett fält för anteckningar i projektet.</dd>
           <dt>0.17.5.1 · 2 dec 2026</dt><dd>Skissa i 3D: medan du flyttar, vrider, ritar eller mäter syns punkterna du kan fästa mot, också på det ursprungliga läget, och den valda kroppen har en blå kontur som syns genom allt. Vrid mot linje finns i 3D-vyn. Pelare kan vara runda eller rektangulära och läggas ut i rader, där enstaka pelare kan döljas; de är fyllda på situationsplanen, utan text och mått. Murar kan slutas. Oregelbundna former har vinkeln i hörnen. Hus med rektangulär innergård kan ersättas med ett block med gård, och gården räknas inte i byggnadsarean. Handtagen fäster mot taket i laserdatan. Enstaka höga punkter i laserdatan tas bort, så att små hus och träd inte blir för höga. Sol på fasaderna ritar numren ovanpå linjerna.</dd>
