@@ -1,10 +1,22 @@
 # Överlämning
 
 Läget när en session slutar, så att nästa kan ta vid. Skrivs om vid varje
-överlämning; historiken finns i git. Senast: 8 december 2026, 0.17.9.
+överlämning; historiken finns i git. Senast: 15 december 2026, 0.17.9.1.
 
 ## Läget
 
+- **0.17.9.1** 15 december (på `main`): rättelse efter en användares felrapport (via e-post, 15 december): ett eget
+  konto hos Lantmäteriet *utan behörigheter* gav *Kunde inte nå Lantmäteriets server. Kontrollera nätverket*, fast
+  konsolen visade 403. Orsaken: Lantmäteriets 403 saknar CORS-huvuden (401 har dem, kontrollerat med curl 15
+  december), så `fetch` kastar. Nu frågar `Terrang.felVidHamtning` servern en gång till i läget `no-cors`
+  (`serverSvarar`, sparat per ursprung i 30 s): svarar den blir det ett `InloggningsFel` med produktens namn, annars
+  nätverksfelet som förut. Inlagt i `karna.js` (höjddatan, med skilda texter för 401 och 403), `laser.js`,
+  `ortofoto.js`, `stompunkt.js`, `topowebb.js` och `kommunfil.js` (byggnader, fastigheter, marktäcke). I
+  Skapa-slingan blir ett `InloggningsFel` i ett steg utanför `SKAPA_AVBRYTER` en varning i stället för att stoppa
+  körningen. Prov: `behorighet.test.js` och `behorighet_test.py` (Playwright svarar 403 utan CORS-huvuden), alla tre
+  teman; `ui_test.py`, `skapalogg_test.py`, `rattelser_test.py`, `las_test.py` och alla enhetstester körda.
+  **Inte provat**: ett riktigt konto utan behörighet (att 403 verkligen saknar CORS-huvuden är slutsatsen ur
+  rapporten, inte uppmätt), och företagsnät med en egen spärr (kan då tolkas som nekat i stället för nätverket).
 - **0.17.9** 8 december (på `main`): **proxybytet** som eget skript, `archicad/Hojdkurvor_byt_till_proxies.py`
   (ägaren bad om det direkt). Läser `HK Trad` på *HK Träd* (`GetDetailsOfElements` med `floorIndex` och `details`:
   `origin` med absolut z, `dimensions`, `libPart.name`; sort och höjd med `GetGDLParametersOfElements`

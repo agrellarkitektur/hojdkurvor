@@ -14,6 +14,7 @@
   const T = () => (typeof Terrang !== 'undefined' ? Terrang : globalThis.Terrang);
   const URL_STD = 'https://dl1.lantmateriet.se/karta/topowebb/data/topowebb-3006.gpkg';
   const KALLA = 'Topografisk webbkarta © Lantmäteriet, CC BY 4.0';
+  const NEKAD = 'Lantmäteriet nekade åtkomst till kartan. Kontrollera att Topografisk webbkarta Nedladdning, raster är beställd för kontot.';
 
   // ------------------------------------------------------------------
   // SQLite över HTTP Range
@@ -71,9 +72,11 @@
         let r;
         try {
           r = await fetch(T().dlUrl(this.url), { headers: { Authorization: this.auth, Range: `bytes=${fran}-${till}` } });
-        } catch (e) { throw new Error('Kunde inte nå Lantmäteriets kartfil.'); }
-        if (r.status === 401 || r.status === 403)
-          throw new (T().InloggningsFel)('Lantmäteriet nekade åtkomst till kartan. Kontrollera att Topografisk webbkarta Nedladdning, raster är beställd för kontot.');
+        } catch (e) {
+          // 403 kommer utan CORS-huvuden och ser ut som ett nätverksfel (0.17.9.1, se Terrang.felVidHamtning)
+          throw T().felVidHamtning ? await T().felVidHamtning(T().dlUrl(this.url), NEKAD, 'Kunde inte nå Lantmäteriets kartfil.') : new Error('Kunde inte nå Lantmäteriets kartfil.');
+        }
+        if (r.status === 401 || r.status === 403) throw new (T().InloggningsFel)(NEKAD);
         if (r.status !== 206 && r.status !== 200) throw new Error(`Kartfilen svarade ${r.status}.`);
         const b = new Uint8Array(await r.arrayBuffer());
         return r.status === 200 ? b.subarray(fran, till + 1) : b;

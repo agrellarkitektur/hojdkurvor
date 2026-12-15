@@ -142,7 +142,12 @@
     }
     logg(`Hämtar ${p.namn.toLowerCase()} för kommun ${kod}${h && h.storlek ? ` (${(h.storlek / 1e6).toFixed(0)} MB)` : ''} …`);
     let r;
-    try { r = await fetch(url, { headers: { Authorization: auth } }); } catch (e) { throw new Error(`Kunde inte nå Lantmäteriets server för ${p.bestamd}.`); }
+    try { r = await fetch(url, { headers: { Authorization: auth } }); } catch (e) {
+      // 403 kommer utan CORS-huvuden och ser ut som ett nätverksfel (0.17.9.1, se Terrang.felVidHamtning)
+      const text = `Kunde inte nå Lantmäteriets server för ${p.bestamd}.`;
+      if (T().serverSvarar && await T().serverSvarar(url)) throw nekad(p);
+      throw new Error(text);
+    }
     if (r.status === 401 || r.status === 403) throw nekad(p);
     if (!r.ok) throw new Error(`Lantmäteriet svarade ${r.status} för ${p.bestamd}.`);
     const total = +r.headers.get('Content-Length') || (h && h.storlek) || 0;

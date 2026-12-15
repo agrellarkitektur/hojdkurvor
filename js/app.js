@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   /** Versionen den här filen hör till. Ska vara samma som i version.js (test/version.test.js kontrollerar). */
-  const FILVERSION = '0.17.9';
+  const FILVERSION = '0.17.9.1';
   const VERSION = window.HOJDKURVOR ? window.HOJDKURVOR.version : FILVERSION;
   /**
    * Säger till när webbläsaren eller webbhotellet har gamla filer kvar, så att sidan blandar versioner.
@@ -3475,12 +3475,14 @@
         if (kor.stopp.aborted) { const e = new Error('Avbrutet.'); e.avbrutet = true; throw e; }
         klockSteg(STEG_NAMN[steg.name] || steg.name);
         // Höjddatan, terrängen, laserdatan och visningen avbryter körningen. Ett fel i något annat steg blir en
-        // varning, så att resten av underlaget blir klart (0.16.3, C3).
+        // varning, så att resten av underlaget blir klart (0.16.3, C3). Det gäller också när Lantmäteriet nekar
+        // en produkt (0.17.9.1): inloggningen är redan godkänd för höjddatan, så det är kontots behörighet till
+        // just den produkten som saknas, och resten ska ändå levereras.
         if (SKAPA_AVBRYTER.has(steg)) await steg(kor);
         else {
           try { await steg(kor); } catch (e) {
-            if (e instanceof T.InloggningsFel || avbrutet(e) || kor.stopp.aborted) throw e;
-            console.error(e);
+            if (avbrutet(e) || kor.stopp.aborted) throw e;
+            if (!(e instanceof T.InloggningsFel)) console.error(e);
             kor.varningar.push(`${STEG_NAMN[steg.name] || steg.name} gick inte att göra: ${(e && e.message) || e}`);
             loggaSkapa(`VARNING: ${kor.varningar[kor.varningar.length - 1]}`);
           }

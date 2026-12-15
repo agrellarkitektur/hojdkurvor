@@ -3,6 +3,27 @@
 Versionsnumret står i `js/version.js` och visas i felrapporten och i
 platsanalysbladet. En kortare version av listan finns under Ändringar på `om.html`.
 
+## 0.17.9.1 – 2026-12-15
+
+Rättelse efter en användares felrapport: ett eget konto hos Lantmäteriet utan behörigheter gav *Kunde inte nå
+Lantmäteriets server. Kontrollera nätverket*, fast webbläsarens konsol visade 403.
+
+- **Orsaken**: Lantmäteriet svarar 403 (kontot saknar behörighet till produkten) utan CORS-huvuden, så webbläsaren
+  ser ett nätverksfel och inte svaret. 401 (fel användarnamn eller lösenord) har huvudena och visades redan rätt.
+- **Nekad eller nätverket**: när en hämtning från Lantmäteriet inte går att göra alls frågar appen servern en gång
+  till i läget `no-cors` (`Terrang.serverSvarar`, sparat per server i 30 s). Svarar servern är det ett nekande och
+  meddelandet säger vilken produkt som ska beställas för kontot; annars är det nätverket som förut. Gäller
+  höjddatan, laserdatan, ortofotot, stompunkterna, Lantmäteriets karta, byggnaderna, fastighetsindelningen och
+  marktäcket (`Terrang.felVidHamtning`).
+- **Skilda meddelanden för höjddatan**: fel inloggning (401) ger *Kontrollera användarnamn och lösenord*; saknad
+  behörighet (403 eller ett dolt 403) ger *Kontot saknar troligen behörighet … Markhöjdmodell Nedladdning* med en
+  hänvisning till instruktionerna.
+- **Resten levereras**: nekar Lantmäteriet en produkt i ett steg som inte avbryter (byggnader, fastigheter, ortofoto,
+  stompunkter …) blir det en varning, och resten av underlaget blir klart. Förut stoppade ett nekande hela körningen.
+  Höjddatan stoppar fortfarande, eftersom inget annat går att göra utan den.
+- Prov: nya `test/behorighet.test.js` och `test/behorighet_test.py` (403 utan CORS-huvuden för höjddatan och för
+  byggnader och fastigheter, och nätverket nere).
+
 ## 0.17.9 – 2026-12-08
 
 Proxybytet för Archicad (steg 3 i `plan-archicad-tillagg.md`, först som eget skript; paletten kommer sedan).

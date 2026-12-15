@@ -123,11 +123,13 @@
   /** Kontrollerar åtkomsten till en bildfil med en liten Range-förfrågan. */
   async function prova(url, auth) {
     let r;
+    const nekad = 'Lantmäteriet nekade åtkomst till ortofotot. Kontrollera att Ortofoto Nedladdning är beställd för kontot.';
     try { r = await fetch(url, { headers: { Authorization: auth, Range: 'bytes=0-15' } }); } catch (e) {
-      throw new Error('Kunde inte nå Lantmäteriets server för ortofoto (nätverket, eller servern tillåter inte anropet från webbläsaren).');
+      // 403 kommer utan CORS-huvuden och ser ut som ett nätverksfel (0.17.9.1, se Terrang.felVidHamtning)
+      const text = 'Kunde inte nå Lantmäteriets server för ortofoto (nätverket, eller servern tillåter inte anropet från webbläsaren).';
+      throw T().felVidHamtning ? await T().felVidHamtning(url, nekad, text) : new Error(text);
     }
-    if (r.status === 401 || r.status === 403)
-      throw new (T().InloggningsFel || InloggningsFel)('Lantmäteriet nekade åtkomst till ortofotot. Kontrollera att Ortofoto Nedladdning är beställd för kontot.');
+    if (r.status === 401 || r.status === 403) throw new (T().InloggningsFel || InloggningsFel)(nekad);
     if (r.status === 404) return false;
     if (r.status !== 206 && r.status !== 200) throw new Error(`Lantmäteriet svarade ${r.status} för ortofotot.`);
     return true;

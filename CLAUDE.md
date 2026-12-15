@@ -186,6 +186,10 @@ node test/archicad.test.js
 ```
 
 ```
+node test/behorighet.test.js
+```
+
+```
 python3 test/archicad_test.py
 ```
 
@@ -287,6 +291,10 @@ python3 test/bibliotek_0177_test.py test/ut ritning
 
 ```
 python3 test/archicad_0178_test.py test/ut ritning
+```
+
+```
+python3 test/behorighet_test.py test/ut ritning
 ```
 
 Kör enhetstestet efter ändringar i beräkningarna och gränssnittstesterna efter

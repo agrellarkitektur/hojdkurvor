@@ -136,17 +136,53 @@
 
   class InloggningsFel extends Error {}
 
+  // Svarar servern alls? (0.17.9.1) Lantmäteriet skickar 403 (kontot saknar behörighet) utan CORS-huvuden,
+  // så webbläsaren ser ett nätverksfel och inte svaret. En förfrågan i läget no-cors går igenom ändå när
+  // servern svarar (svaret går inte att läsa) men misslyckas när nätverket eller servern är nere. Svaret
+  // sparas per server i 30 s, så att många misslyckade rutor inte ger lika många prov.
+  const natbar = new Map();
+  function serverSvarar(url) {
+    let origin;
+    try { origin = new URL(url).origin; } catch (e) { return Promise.resolve(false); }
+    const sparad = natbar.get(origin);
+    if (sparad && Date.now() - sparad.tid < 30000) return sparad.svar;
+    const svar = (async () => {
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const t = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
+      try {
+        await fetch(url, { mode: 'no-cors', cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
+        return true;
+      } catch (e) { return false; } finally { if (t) clearTimeout(t); }
+    })();
+    natbar.set(origin, { tid: Date.now(), svar });
+    return svar;
+  }
+
+  /**
+   * Felet när en hämtning från Lantmäteriet inte gick att göra alls: svarar servern ändå är det nästan
+   * alltid ett 403 utan CORS-huvuden, alltså ett konto utan behörighet (InloggningsFel med `nekad`),
+   * annars ett nätverksfel med `natText`.
+   */
+  async function felVidHamtning(url, nekad, natText) {
+    if (await serverSvarar(url)) return new InloggningsFel(nekad);
+    return new Error(natText);
+  }
+
+  const HOJD_NEKAD = 'Lantmäteriet nekade hämtningen av höjddatan. Kontot saknar troligen behörighet: ' +
+    'kontrollera att Markhöjdmodell Nedladdning är beställd för kontot på Geotorget och att beställningen är klar. ' +
+    'Se Instruktioner, Skapa konto på Geotorget.';
+
   /** Kontrollerar inloggningen mot en ruta med en liten Range-förfrågan. */
   async function provaInloggning(url, auth) {
     let res;
     try {
       res = await fetch(url, { headers: { Authorization: auth, Range: 'bytes=0-15' } });
     } catch (e) {
-      throw new Error('Kunde inte nå Lantmäteriets server. Kontrollera nätverket.');
+      throw await felVidHamtning(url, HOJD_NEKAD, 'Kunde inte nå Lantmäteriets server. Kontrollera nätverket.');
     }
-    if (res.status === 401 || res.status === 403)
-      throw new InloggningsFel('Lantmäteriet godkände inte inloggningen. Kontrollera användarnamn ' +
-        'och lösenord, och att Markhöjdmodell Nedladdning är beställd på Geotorget.');
+    if (res.status === 401)
+      throw new InloggningsFel('Lantmäteriet godkände inte inloggningen. Kontrollera användarnamn och lösenord.');
+    if (res.status === 403) throw new InloggningsFel(HOJD_NEKAD);
     if (res.status === 404) return false;
     if (!res.ok && res.status !== 206) throw new Error(`Lantmäteriet svarade ${res.status}.`);
     return true;
@@ -647,7 +683,7 @@
 
   return {
     ZONER, zon, registreraZoner, narmasteZon, omvandlare, tolkaZon, latLonText, avrunda, kantlinje, rutor,
-    dlUrl, basicAuth, InloggningsFel, provaInloggning, lasHojderGrov, sampla, kurvorForNiva, forenkla, lasHojder, rutnat, utjamna, skapaKurvor,
+    dlUrl, basicAuth, InloggningsFel, serverSvarar, felVidHamtning, provaInloggning, lasHojderGrov, sampla, kurvorForNiva, forenkla, lasHojder, rutnat, utjamna, skapaKurvor,
     kurvlager, dxf, xyz, skapaUnderlag, lokal, tillLokal, lokalRuta, nordpilar,
   };
 }));

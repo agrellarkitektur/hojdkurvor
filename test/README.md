@@ -579,3 +579,22 @@ inte appen när de inte är satta.
 
 WebKit (Safari) finns inte i testmiljön. Testa på riktig iPhone efter större
 ändringar i gränssnittet.
+
+## Konto utan behörighet (0.17.9.1)
+
+```
+node test/behorighet.test.js
+```
+
+`behorighet.test.js` prövar `Terrang.felVidHamtning` och `provaInloggning`: ett 403 utan CORS-huvuden (servern
+svarar i läget `no-cors`) blir ett `InloggningsFel` om Markhöjdmodell, nätverket nere blir *Kontrollera nätverket*,
+svaret sparas per server, och synliga 401 och 403 ger var sitt meddelande.
+
+```
+python3 test/behorighet_test.py test/ut ritning
+```
+
+Gränssnittstestet (testservern ska vara igång) låter Playwright svara 403 utan CORS-huvuden, som Lantmäteriet gör
+när kontot saknar behörighet: för höjddatan (statusraden nämner Markhöjdmodell, inte nätverket, och inget underlag
+skapas), för byggnader och fastigheter (resten blir klart, med en varning per produkt), och ett avbrutet anrop
+(nätverket).

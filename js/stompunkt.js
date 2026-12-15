@@ -17,13 +17,17 @@
   const MED_RH2000 = { 3006: 5845, 3007: 5846, 3008: 5847, 3012: 5851, 3009: 5848, 3013: 5852, 3010: 5849,
     3014: 5853, 3011: 5850, 3015: 5854, 3016: 5855, 3017: 5856, 3018: 5857 };
 
+  const NEKAD = 'Lantmäteriet nekade åtkomst till stompunkterna. Kontrollera att Stompunkt Direkt är beställd för kontot.';
+
   async function post(sokvag, kropp, auth) {
     let r;
     try {
       r = await fetch(BAS() + sokvag, { method: 'POST', headers: { Authorization: auth, 'Content-Type': 'application/json' }, body: JSON.stringify(kropp) });
-    } catch (e) { throw new Error('Kunde inte nå Stompunkt Direkt.'); }
-    if (r.status === 401 || r.status === 403)
-      throw new (T().InloggningsFel)('Lantmäteriet nekade åtkomst till stompunkterna. Kontrollera att Stompunkt Direkt är beställd för kontot.');
+    } catch (e) {
+      // 403 kommer utan CORS-huvuden och ser ut som ett nätverksfel (0.17.9.1, se Terrang.felVidHamtning)
+      throw T().felVidHamtning ? await T().felVidHamtning(BAS() + sokvag, NEKAD, 'Kunde inte nå Stompunkt Direkt.') : new Error('Kunde inte nå Stompunkt Direkt.');
+    }
+    if (r.status === 401 || r.status === 403) throw new (T().InloggningsFel)(NEKAD);
     let j = null;
     try { j = await r.json(); } catch (e) { /* tomt svar */ }
     if (!r.ok) {

@@ -108,14 +108,17 @@
     return lazPerfLova;
   }
 
+  const NEKAD = 'Lantmäteriet nekade åtkomst till laserdatan. Kontrollera att Laserdata Nedladdning, skog är beställd för kontot.';
+  // 403 kommer utan CORS-huvuden och ser ut som ett nätverksfel (0.17.9.1, se Terrang.felVidHamtning)
+  const natfel = async (url, nekad, text) => (T().felVidHamtning ? T().felVidHamtning(url, nekad, text) : new Error(text));
+
   function hamtare(url, auth) {
     return async (b, e) => {
       let r;
       try {
         r = await fetch(url, { headers: { Authorization: auth, Range: `bytes=${b}-${e - 1}` } });
-      } catch (err) { throw new Error('Kunde inte nå Lantmäteriets server för laserdata.'); }
-      if (r.status === 401 || r.status === 403)
-        throw new (T().InloggningsFel)('Lantmäteriet nekade åtkomst till laserdatan. Kontrollera att Laserdata Nedladdning, skog är beställd för kontot.');
+      } catch (err) { throw await natfel(url, NEKAD, 'Kunde inte nå Lantmäteriets server för laserdata.'); }
+      if (r.status === 401 || r.status === 403) throw new (T().InloggningsFel)(NEKAD);
       if (r.status !== 206 && r.status !== 200) throw new Error(`Lantmäteriet svarade ${r.status} för laserdatan.`);
       const buf = new Uint8Array(await r.arrayBuffer());
       return r.status === 200 && buf.length > e - b ? buf.slice(b, e) : buf;
