@@ -141,7 +141,7 @@
   const ACI = { GRANS_FASTIGHETSGRANS: 6, GRANS_FASTIGHETSSTRAND: 4, GRANS_TRAKTGRANS: 1, GRANS_KVARTERSTRAKTGRANS: 1, GRANS_KOMMUNGRANS: 1, GRANS_LANSGRANS: 1 };
 
   /** DXF: gränser per typ (osäkra på eget lager), gränspunkter och beteckningar. */
-  function dxf(f, r, dx, dy) {
+  function dxf(f, r, dx, dy, opt = {}) {
     const lager = { FASTIGHET_BETECKNING: 6, GRANSPUNKT: 6, UTSNITT: 3 }, o = [];
     for (const g of f.granser) {
       const l = lagerFor(g);
@@ -155,7 +155,7 @@
       o.push({ typ: 'text', lager: 'FASTIGHET_BETECKNING', x: y.ankare[0], y: y.ankare[1], h, text: y.etikett });
     }
     o.push({ typ: 'pl', lager: 'UTSNITT', sluten: true, pts: [[r.xmin, r.ymin], [r.xmax, r.ymin], [r.xmax, r.ymax], [r.xmin, r.ymax]] });
-    return D().skriv(lager, o, { dx, dy, ext: r });
+    return D().skriv(lager, o, { dx, dy, ext: r, markning: opt.markning });
   }
 
   /** Antal gränslinjer per lager, för info-filen. */

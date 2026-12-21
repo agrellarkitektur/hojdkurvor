@@ -33,6 +33,13 @@ window.TERRANG_KONFIG = {
   // cad-apa, Spara platsfil). Dolda tills cad-apa är i beta (0.16.6).
   visaCadApa: false,
 
+  // Läget utan konto (0.17.10): fastighetsgränser, byggnader, ortofoto och höjddata genom
+  // PU-proxyn hos UpCloud i Stockholm (pu/, Lantmäteriets beslut LM2026/189237). Används bara
+  // när puOppen är satt eller webbläsaren har provnyckeln (?puprov=…). puOppen sätts först när
+  // kontrollen JV är klar och ägaren har testat. Lämna puProxy tomt för en egen installation.
+  puProxy: 'https://pu.hojdkurvor.se',
+  puOppen: false,
+
   // ENDAST FÖR INTRANÄT eller annan miljö som bara betrodda användare når.
   // Fyller i inloggningen till Lantmäteriet åt alla som öppnar sidan.
   // Använd organisationens systemkonto, inte ett personligt konto.

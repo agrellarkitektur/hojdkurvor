@@ -6,7 +6,8 @@
  * Fastighetsindelning (JM, JN, JO): bara den valda fastigheten med `buffert` meter runt om
  * (inställningen PU_FASTIGHET_BUFFERT, 100 m; 0 = hela utsnittet). Gränserna, gränspunkterna och
  * ytorna klipps mot området (fastigheten förstorad med bufferten, snittat med utsnittet). Det enda
- * som följer med av attributen är fastighetsbeteckningen (med kommunens namn, som hör till den).
+ * som följer med av attributen är fastighetsbeteckningen (med kommunens namn, som hör till den) och, för
+ * gränserna, gränstypen och lägesosäkerheten (ägarens besked 21 december).
  * Ingen lista över fastigheter och inga ytor per fastighet (JO).
  *
  * Byggnad (JQ): bara fotavtryckets geometri (yttre ring och hål). Inga attribut, ingen objektidentitet.
@@ -27,6 +28,11 @@ const ARGRANS = t => /^registerenhetsomradesgrans$|^fastighetsgrans$/i.test(t);
 const ARPUNKT = t => /^granspunkt$/i.test(t);
 /** Fälten som läses för att bilda beteckningen och välja fastigheten. Inget av dem skickas vidare. */
 const FAST_FALT = ['registerenhetsreferens', 'kommunnamn', 'trakt', 'block', 'blockenhet', 'enhet', 'etikett'];
+/**
+ * Gränsernas typ och lägesosäkerhet följer med (ägarens besked 21 december: att redovisa gränser
+ * innefattar vilken sorts gräns det är och om den är osäker). Inget annat om gränserna.
+ */
+const GRANS_FALT = ['objekttyp', 'detaljtyp', 'lagesosakerhetplan', 'xyfel'];
 
 class Fel extends Error {
   constructor(status, text) { super(text); this.status = status; }
@@ -159,8 +165,8 @@ const avrunda = p => [Math.round(p[0] * 1000) / 1000, Math.round(p[1] * 1000) / 
 // ------------------------------------------------------------------
 function fastighetsObjekt(filer, r, epsg, marginal) {
   const tabell = t => ARYTA(t) || ARGRANS(t) || ARPUNKT(t);
-  // gränserna och punkterna läses utan attribut; ytorna med de fält som bildar beteckningen
-  const res = lasObjekt(filer, r, epsg, { tabell, falt: FAST_FALT, marginal });
+  // ytorna med de fält som bildar beteckningen, gränserna med typ och lägesosäkerhet, punkterna bara läget
+  const res = lasObjekt(filer, r, epsg, { tabell, falt: FAST_FALT.concat(GRANS_FALT), marginal });
   if (!res.tabeller.some(t => ARYTA(t.namn) || ARGRANS(t.namn))) throw new Fel(502, 'Hittade inga fastighetsgränser i Lantmäteriets fil.');
   return res.objekt;
 }
@@ -210,8 +216,13 @@ function fastighetUrval(objekt, r, punkt, buffert) {
         ankare: Fastighet.ankare(rr), yta: Math.round(a), vald: !!vald && y0.nyckel === vald.nyckel });
     }
   }
-  for (const g of objekt.filter(o2 => o2.typ === 'linje' && ARGRANS(o2.tabell)))
-    for (const pts of klippLinje(g.ringar[0], omr, L)) ut.granser.push({ pts: pts.map(avrunda) });
+  for (const g of objekt.filter(o2 => o2.typ === 'linje' && ARGRANS(o2.tabell))) {
+    const a = g.attr || {};
+    const fel = Number(a.lagesosakerhetplan != null ? a.lagesosakerhetplan : a.xyfel);
+    const typ = String(a.objekttyp || a.detaljtyp || 'fastighetsgräns');
+    for (const pts of klippLinje(g.ringar[0], omr, L))
+      ut.granser.push({ typ, osakerhet: isFinite(fel) && fel > 0 ? fel : null, pts: pts.map(avrunda) });
+  }
   for (const p of objekt.filter(o2 => o2.typ === 'punkt' && ARPUNKT(o2.tabell))) {
     const q = p.ringar[0][0];
     if (inneI(omr, q, L)) ut.punkter.push({ x: avrunda(q)[0], y: avrunda(q)[1] });

@@ -11,6 +11,8 @@
  *   GET /v1/fastighet               fastighetsgränserna för den valda fastigheten + 100 m (JM, JN)
  *   GET /v1/byggnad                 byggnadernas fotavtryck utan attribut (JQ, JR)
  *   GET /v1/ortofoto                ortofotot över utsnittet som JPEG (JT)
+ *   GET /v1/hojd/<n>_<e>.tif        en ruta ur Markhöjdmodell (öppna data), med Range, för läget utan konto
+ *                                   (ägarens besked 21 december). Inget PU-data; inget sparas.
  *
  * Parametrar: epsg (SWEREF 99-zonen), xmin, ymin, xmax, ymax (utsnittet i zonen), kommuner (koder,
  * kommaseparerade), och för fastigheter x, y (en punkt i den valda fastigheten).
@@ -40,7 +42,7 @@ function skapaServer(inst, deps = {}) {
     const o = req.headers.origin;
     if (o && inst.ursprung.includes(o)) {
       res.setHeader('Access-Control-Allow-Origin', o);
-      res.setHeader('Access-Control-Expose-Headers', 'X-PU-Bild');
+      res.setHeader('Access-Control-Expose-Headers', 'X-PU-Bild, Content-Range, Content-Length, Accept-Ranges');
     }
     res.setHeader('Vary', 'Origin');
   };
@@ -59,6 +61,32 @@ function skapaServer(inst, deps = {}) {
       filer.push(...k.filer);
     }
     return filer;
+  }
+
+  /**
+   * Markhöjdmodell (öppna data, CC BY 4.0) för läget utan konto: skickar vidare en Range-förfrågan mot en
+   * ruta på Lantmäteriets nedladdning med systemkontot och strömmar svaret. Bara rutornas adresser, bara
+   * med Range och högst 32 MB per förfrågan. Inget sparas på servern.
+   */
+  async function hojdRuta(n, e, req, res, ip) {
+    const range = String(req.headers.range || '');
+    const m = range.match(/^bytes=(\d+)-(\d+)$/);
+    if (!m || Number(m[2]) < Number(m[1]) || Number(m[2]) - Number(m[1]) >= 32 * 1048576) throw new urval.Fel(416, 'Bara delar av rutan (Range), högst 32 MB åt gången.');
+    if (+n < 610 || +n > 770 || +e < 15 || +e > 95) throw new urval.Fel(404, 'Rutan finns inte.');
+    sp.raknaHojd(ip, Number(m[2]) - Number(m[1]) + 1);
+    const lmUrl = `${inst.dlRot}/hojd/data/grid/mhm/${Math.floor(+n / 10)}_${Math.floor(+e / 10)}/m${n}_${e}.tif`;
+    const r = await (deps.fetch || fetch)(lmUrl, { headers: { Authorization: auth, Range: range }, signal: AbortSignal.timeout(120000) });
+    if (r.status === 401 || r.status === 403) throw new urval.Fel(502, 'Lantmäteriet nekade systemkontot höjddatan.');
+    if (r.status === 404) throw new urval.Fel(404, 'Rutan finns inte (troligen hav).');
+    if (r.status !== 206 && r.status !== 200) throw new urval.Fel(502, `Lantmäteriet svarade ${r.status}.`);
+    res.statusCode = r.status;
+    for (const h of ['content-range', 'content-length', 'content-type', 'accept-ranges', 'etag', 'last-modified'])
+      if (r.headers.get(h)) res.setHeader(h, r.headers.get(h));
+    res.setHeader('Cache-Control', 'no-store');
+    const { Readable } = require('stream');
+    const { pipeline } = require('stream/promises');
+    await pipeline(Readable.fromWeb(r.body), res);
+    return r.status;
   }
 
   const vagar = {
@@ -124,16 +152,18 @@ function skapaServer(inst, deps = {}) {
       if (req.method === 'OPTIONS') {
         if (req.headers.origin && inst.ursprung.includes(req.headers.origin)) {
           res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
-          res.setHeader('Access-Control-Allow-Headers', 'X-PU-Prov');
+          res.setHeader('Access-Control-Allow-Headers', 'X-PU-Prov, Range');
           res.setHeader('Access-Control-Max-Age', '600');
           status = 204;
         } else status = 403;
         res.statusCode = status; res.end(); return;
       }
+      const hojd = url.pathname.match(/^\/v1\/hojd\/(\d{3})_(\d{2})\.tif$/);
       const vag = vagar[url.pathname];
-      if (req.method !== 'GET' || !vag) { status = 404; svara(res, 404, { fel: 'Finns inte.' }); return; }
+      if (req.method !== 'GET' || !(vag || hojd)) { status = 404; svara(res, 404, { fel: 'Finns inte.' }); return; }
       if (url.pathname !== '/status') sp.huvuden(req.headers);
       const ip = inst.bakomNginx ? (req.headers['x-real-ip'] || req.socket.remoteAddress) : req.socket.remoteAddress;
+      if (hojd) { status = await hojdRuta(hojd[1], hojd[2], req, res, ip); return; }
       const svar = await vag(Object.fromEntries(url.searchParams), ip);
       status = 200;
       if (svar && svar.bild) {

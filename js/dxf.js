@@ -45,8 +45,14 @@
    * block (0.17.3): { NAMN: { objekt: [...] i blockets egna koordinater (pl, cirkel, punkt), attribut: [{ tagg, text,
    *   x, y, h, synlig }] } }. Blockens objekt ligger på lager 0 och tar insättningens lager.
    */
-  function skriv(lager, objekt, { dx = 0, dy = 0, dz = 0, ext = null, block = null } = {}) {
+  function skriv(lager, objekt, { dx = 0, dy = 0, dz = 0, ext = null, block = null, markning = null } = {}) {
     const TR = (typeof Terrang !== 'undefined' ? Terrang : globalThis.Terrang);
+    // märkningen (0.17.10, JI): som text på lagret KALLA under utsnittet, i rader om högst 90 tecken
+    if (markning && ext) {
+      const rader = String(markning).match(/.{1,90}(\s|$)/g).map(t => t.trim()).filter(Boolean);
+      lager = Object.assign({}, lager, { KALLA: 7 });
+      objekt = objekt.concat(rader.map((t, i) => ({ typ: 'text', lager: 'KALLA', x: ext.xmin, y: ext.ymin - 4 - i * 2.5, h: 1.5, text: t })));
+    }
     const t = TR && TR.tillLokal ? TR.tillLokal(dx, dy) : ((x, y) => [x - dx, y - dy]);
     const X = (x, y) => t(x, y)[0], Y = (x, y) => t(x, y)[1];
     if (ext && TR && TR.lokalRuta) ext = Object.assign({}, TR.lokalRuta(ext, t), { lokal: true });

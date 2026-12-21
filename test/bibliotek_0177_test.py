@@ -83,7 +83,8 @@ with sync_playwright() as p:
     st = pg.evaluate("TERRANG_TEST.bibliotek()")
     t = st['traffar'][0]
     print('   i biblioteket:', t['modell']['namn'], t['modell']['version'], t['metod'], t['hus'])
-    assert t['metod'] == 'summa' and t['hus'] == [lmid] and t['modell']['av'] == 'Provaren'
+    # sedan 0.17.10 utan kontrollsumma: matchningen på överlapp
+    assert t['metod'] == 'overlapp' and t['hus'] == [lmid] and t['modell']['av'] == 'Provaren'
     pg.wait_for_timeout(1500)
     pg.wait_for_function("window.TERRANG_TEST.vy3d && !document.getElementById('bibl-dialog').open", timeout=30000); pg.wait_for_timeout(600)
 

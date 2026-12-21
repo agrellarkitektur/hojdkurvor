@@ -13,8 +13,8 @@
  *   POST bibliotek.php?atgard=status          { id, status: publicerad | dold | borttagen } (nyckeln)
  *
  * Biblioteket sparar ingenting ur Lantmäteriets byggnadsskikt, inte heller objektidentiteten (beslut
- * 27 november 2026). En modell har en kontrollsumma av fotavtrycket på huset den ersätter, som inte går att
- * räkna tillbaka till geometrin, och sitt eget fotavtryck för matchningen på överlapp.
+ * 27 november 2026) och sedan 0.17.10 inte heller en kontrollsumma av husets fotavtryck (ägarens besked
+ * 21 december; gamla summor rensas bort). En modell har bara sitt eget fotavtryck för matchningen på överlapp.
  *
  * Inställningarna står i bibliotek-config.php, i mappen ovanför appen eller i appens mapp (skickas aldrig
  * med publiceringen och tas aldrig bort av den):
@@ -75,6 +75,28 @@ final class Lager {
     } else {
       $this->fil = $mapp . '/bibliotek.json';
     }
+    $this->rensaKontrollsummor();
+  }
+  /**
+   * 0.17.10 (ägarens besked 21 december): kontrollsummorna av husens fotavtryck tas bort ur alla sparade
+   * modeller, så att inget som härrör ur Lantmäteriets Byggnad finns hos One.com. Gör inget när de redan är borta.
+   */
+  private function rensaKontrollsummor(): void {
+    if ($this->db) {
+      $rader = $this->db->query("SELECT id, version, data FROM modell WHERE data LIKE '%\"hashar\"%'")->fetchAll(PDO::FETCH_ASSOC);
+      if (!$rader) return;
+      $q = $this->db->prepare('UPDATE modell SET data = ? WHERE id = ? AND version = ?');
+      foreach ($rader as $r) {
+        $m = json_decode($r['data'], true);
+        if (!is_array($m)) continue;
+        unset($m['hashar']);
+        $q->execute([json_encode($m, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $r['id'], $r['version']]);
+      }
+      $this->db->exec('VACUUM');
+      return;
+    }
+    if (!is_file($this->fil) || strpos((string)file_get_contents($this->fil), '"hashar"') === false) return;
+    $this->medLas(function (&$rader) { foreach ($rader as &$r) if (is_array($r['data'] ?? null)) unset($r['data']['hashar']); });
   }
   public function typ(): string { return $this->db ? 'sqlite' : 'json'; }
   /** Alla rader [id, version, status, ruta[4], datum, data] (JSON-filen). */
@@ -109,7 +131,7 @@ final class Lager {
     foreach ($senast as $r) {
       if ($r['status'] !== 'publicerad') continue;
       $m = is_array($r['data']) ? $r['data'] : json_decode($r['data'], true);
-      if (is_array($m)) $ut[] = $m;
+      if (is_array($m)) { unset($m['hashar']); $ut[] = $m; }
       if (count($ut) >= MAX_SVAR) break;
     }
     return $ut;
@@ -215,7 +237,6 @@ foreach ($fot as $p) {
 $ruta = [min($e), min($n), max($e), max($n)];
 if ($ruta[0] < 180000 || $ruta[2] > 1100000 || $ruta[1] < 6100000 || $ruta[3] > 7700000) svara(400, ['ok' => false, 'fel' => 'Modellen ligger inte i Sverige (SWEREF 99 TM).']);
 if ($ruta[2] - $ruta[0] > 1500 || $ruta[3] - $ruta[1] > 1500) svara(400, ['ok' => false, 'fel' => 'Modellen är större än 1,5 km.']);
-$hashar = array_values(array_filter(array_map('strval', is_array($d['hashar'] ?? null) ? $d['hashar'] : []), fn($h) => preg_match('/^[0-9a-f]{16,64}$/', $h)));
 $namn = trim(kort((string)($d['namn'] ?? ''), 0, 80));
 if ($namn === '') svara(400, ['ok' => false, 'fel' => 'Ge byggnaden ett namn.']);
 
@@ -232,7 +253,6 @@ $m = [
   'av' => trim(kort((string)($d['av'] ?? ''), 0, 80)),
   'licens' => LICENS, 'villkor' => VILLKOR, 'datum' => gmdate('Y-m-d'),
   'app' => kort((string)($d['app'] ?? ''), 0, 20),
-  'hashar' => array_slice(array_unique($hashar), 0, 50),
   'fot' => array_map(fn($p) => [round((float)$p[0], 2), round((float)$p[1], 2)], $fot),
   'ruta' => $ruta,
   'kroppar' => $kroppar,

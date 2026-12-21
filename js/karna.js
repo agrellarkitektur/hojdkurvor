@@ -136,6 +136,15 @@
 
   class InloggningsFel extends Error {}
 
+  /**
+   * Huvudena för en hämtning: auth är Basic-huvudet (eget konto) eller, i läget utan konto (0.17.10),
+   * huvudena till PU-proxyn som objekt (se js/pu.js). null ger inga huvuden.
+   */
+  function huvud(auth) {
+    if (!auth) return {};
+    return typeof auth === 'string' ? { Authorization: auth } : Object.assign({}, auth);
+  }
+
   // Svarar servern alls? (0.17.9.1) Lantmäteriet skickar 403 (kontot saknar behörighet) utan CORS-huvuden,
   // så webbläsaren ser ett nätverksfel och inte svaret. En förfrågan i läget no-cors går igenom ändå när
   // servern svarar (svaret går inte att läsa) men misslyckas när nätverket eller servern är nere. Svaret
@@ -176,9 +185,15 @@
   async function provaInloggning(url, auth) {
     let res;
     try {
-      res = await fetch(url, { headers: { Authorization: auth, Range: 'bytes=0-15' } });
+      res = await fetch(url, { headers: Object.assign({ Range: 'bytes=0-15' }, huvud(auth)) });
     } catch (e) {
       throw await felVidHamtning(url, HOJD_NEKAD, 'Kunde inte nå Lantmäteriets server. Kontrollera nätverket.');
+    }
+    if (auth && typeof auth === 'object' && !res.ok && res.status !== 404) {
+      // läget utan konto (0.17.10): felet kommer från PU-proxyn, med text
+      let text = null;
+      try { text = (await res.json()).fel; } catch (e) { /* ingen text */ }
+      throw new Error(text || `Höjdkurvors server för höjddata svarade ${res.status}.`);
     }
     if (res.status === 401)
       throw new InloggningsFel('Lantmäteriet godkände inte inloggningen. Kontrollera användarnamn och lösenord.');
@@ -205,7 +220,7 @@
       const url = urlFor(r);
       const finns = await provaInloggning(url, auth);
       if (!finns) { logg(`Ruta ${r.id} finns inte (troligen hav) – hoppas över.`); continue; }
-      const tiff = await G().fromUrl(url, { headers: { Authorization: auth }, allowFullFile: false });
+      const tiff = await G().fromUrl(url, { headers: huvud(auth), allowFullFile: false });
       const img = await tiff.getImage(0);
       const [ox, oy] = img.getOrigin();
       const [rx, ry] = img.getResolution();
@@ -262,7 +277,7 @@
     return { E0, N1, s, w, h, data, saknas, fel };
 
     async function lasGrovRuta(url) {
-      const tiff = await G().fromUrl(url, { headers: { Authorization: auth }, allowFullFile: false });
+      const tiff = await G().fromUrl(url, { headers: huvud(auth), allowFullFile: false });
       const img = await tiff.getImage(0);
       const [bx0, by0, bx1, by1] = img.getBoundingBox();
       const ix0 = Math.max(0, Math.ceil((bx0 - E0) / s)), ix1 = Math.min(w, Math.floor((bx1 - E0) / s));
@@ -683,7 +698,7 @@
 
   return {
     ZONER, zon, registreraZoner, narmasteZon, omvandlare, tolkaZon, latLonText, avrunda, kantlinje, rutor,
-    dlUrl, basicAuth, InloggningsFel, serverSvarar, felVidHamtning, provaInloggning, lasHojderGrov, sampla, kurvorForNiva, forenkla, lasHojder, rutnat, utjamna, skapaKurvor,
+    dlUrl, basicAuth, huvud, InloggningsFel, serverSvarar, felVidHamtning, provaInloggning, lasHojderGrov, sampla, kurvorForNiva, forenkla, lasHojder, rutnat, utjamna, skapaKurvor,
     kurvlager, dxf, xyz, skapaUnderlag, lokal, tillLokal, lokalRuta, nordpilar,
   };
 }));

@@ -60,6 +60,9 @@
   // Karta och bakgrunder
   // ------------------------------------------------------------------
   const KONF = window.TERRANG_KONFIG || {};
+  // läget utan konto (0.17.10): ägarens provnyckel ur ?puprov=… sparas i webbläsaren och tas bort ur adressen
+  if (typeof Pu !== 'undefined') Pu.lasProvnyckel();
+  if (typeof Pu !== 'undefined' && Pu.aktiv() && document.getElementById('pu-lage')) document.getElementById('pu-lage').hidden = false;
   const karta = L.map('karta', { zoomSnap: 0.5, preferCanvas: true, maxZoom: 19 }).fitBounds([[55.2, 10.9], [69.1, 24.2]]);
   if (window.TERRANG_TEST) { window.TERRANG_TEST.karta = karta; window.TERRANG_TEST.senaste = () => state.senaste; }   // testkrokar: kartan och det senaste underlaget i gränssnittstesterna
   if (window.TERRANG_TEST) {   // testkrokar för sol på fasaderna (0.15.0): höjden på en byggnad, platsen till cad-apa, projektet
@@ -868,6 +871,16 @@
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && fastlage) { satFastlage(false); fastStatus(null); } });
   /**
+   * Punkten i den valda fastigheten (Hämta från kartan) i zonen epsg, annars utsnittets mitt. Läget utan
+   * konto visar fastighetsgränser bara för den fastigheten med 100 m runt om (0.17.10, JM).
+   */
+  function valdFastighetsPunkt(r, epsg) {
+    const p = state.fastighetPunkt && (epsg === 3006 ? state.fastighetPunkt.slice() : T.omvandlare(3006, epsg).forward(state.fastighetPunkt));
+    // en punkt från en annan plats gäller inte här
+    if (p && p[0] >= r.xmin && p[0] <= r.xmax && p[1] >= r.ymin && p[1] <= r.ymax) return p;
+    return [(r.xmin + r.xmax) / 2, (r.ymin + r.ymax) / 2];
+  }
+  /**
    * Fastigheterna under punkten (x, y i zonen epsg). Källa i tur och ordning: det senaste underlaget,
    * kommunens fil i webbläsaren och sist Lantmäteriet (kräver inloggning och beställning).
    */
@@ -877,6 +890,11 @@
       return Fastighet.vid(s.fastigheter, x, y);
     const k = hittaKommun(lon, lat);
     if (!k) throw new Error('kunde inte avgöra vilken kommun punkten ligger i.');
+    // utan konto (0.17.10): bara beteckningen, genom PU-proxyn
+    if (!inloggning() && Pu.aktiv()) {
+      fastStatus('Letar efter fastigheten …');
+      return Pu.fastighetVid({ x, y, epsg, kommun: k.kod });
+    }
     await laddaSkript('vendor/sql-wasm.js');
     const r = { xmin: x - 2, xmax: x + 2, ymin: y - 2, ymax: y + 2 };
     const opt = { kommuner: [k.kod], utsnitt: r, epsg };
@@ -899,6 +917,8 @@
     try {
       const ytor = await fastigheterVid(x, y, epsg, lat, lng);
       if (!ytor.length) { fastStatus('Ingen fastighet på den punkten. Prova att klicka en bit in från gränsen.', true); return; }
+      // punkten sparas i projektet: fastighetsgränserna utan konto gäller den här fastigheten + 100 m (0.17.10, JM)
+      state.fastighetPunkt = runda3(franLatLng(3006)([lat, lng]));
       $('projekt').value = ytor[0].beteckning;
       $('projekt').dispatchEvent(new Event('input'));
       $('projekt').dispatchEvent(new Event('change'));
@@ -1870,20 +1890,31 @@
   // (det som blir state.senaste). Ett steg läser det det behöver ur kor överst och lägger det
   // det tar fram i kor. Ett steg som misslyckas lägger en varning och låter resten fortsätta;
   // bara terrängen (med höjddatan), laserdatan och visningen avbryter hela körningen (SKAPA_AVBRYTER, 0.16.3).
+  /** Det som kräver eget konto hos Lantmäteriet även i läget utan konto (0.17.10): [val, text]. */
+  const PU_KRAVER_KONTO = [['laser', 'laserdata'], ['trad', 'träd'], ['hom', 'ytmodellen'], ['skugga', 'skuggstudien'], ['fasadsol', 'sol på fasaderna'],
+    ['byggnadshojd', 'byggnadshöjder ur laserdatan'], ['stompunkter', 'stompunkter'], ['marktacke', 'marktäcke']];
   /** Läser och kontrollerar det användaren har valt. Ger false (med ett besked på statusraden) om något saknas. */
   function lasSkapaVal(kor) {
     const anv = $('anv').value.trim(), losen = $('losen').value; kor.anv = anv; kor.losen = losen;
     if (!state.utsnitt) return;
-    if (!anv || !losen) {
+    // läget utan konto (0.17.10): höjddata, fastighetsgränser, byggnader och ortofoto genom PU-proxyn
+    kor.pu = (!anv || !losen) && Pu.aktiv();
+    if ((!anv || !losen) && !kor.pu) {
       visaStatus('Fyll i användarnamn och lösenord från Geotorget.', true);
       $(anv ? 'losen' : 'anv').focus();
       return;
     }
-    sparaInlogg();
+    if (!kor.pu) sparaInlogg();
     const np = lasNollpunkt(); kor.np = np;
     if (!np.ok) { visaStatus(np.fel, true); $('np-x').focus(); return; }
     const format = formatVal(); kor.format = format;
     const val = effektivaVal(); kor.val = val;
+    // utan konto (0.17.10): laserdata, stompunkter och marktäcke kräver fortfarande eget konto
+    if (kor.pu) {
+      const utan = PU_KRAVER_KONTO.filter(([k]) => val[k]).map(([, t]) => t);
+      PU_KRAVER_KONTO.forEach(([k]) => { val[k] = false; });
+      kor.puUtan = utan;
+    }
     const volymer = (state.volymer || []).map(v => Object.assign({}, v)); kor.volymer = volymer;
     if (!Object.values(format).some(Boolean) && !Object.values(val).some(Boolean)) { visaStatus('Välj minst en fil att skapa.', true); return; }
     if (val.platsanalys && !['sol', 'terrang', 'vatten', 'skydd'].some(k => kapitel()[k])) { visaStatus('Välj minst ett kapitel i platsanalysen, eller bocka ur den.', true); visaSteg('analys'); return; }
@@ -1919,13 +1950,18 @@
     }
     const namn = ($('namn').value.trim() || 'terrang'); kor.namn = namn;
     const projekt = $('projekt').value.trim(); kor.projekt = projekt;
-    const auth = T.basicAuth(anv, losen); kor.auth = auth;
+    // utan konto: huvudena till PU-proxyn i stället för inloggningen (Terrang.huvud)
+    const auth = kor.pu ? Pu.huvud() : T.basicAuth(anv, losen); kor.auth = auth;
+    kor.hojdOpt = kor.pu ? { urlFor: Pu.hojdUrl } : {};
+    if (kor.pu && kor.puUtan.length) varningar.push(`Utan eget konto hos Lantmäteriet: ${kor.puUtan.join(', ')} kom inte med. Fyll i inloggningen (steg 01 Plats) för dem.`);
+    kor.puProdukter = [];
     const r = state.utsnitt, epsg = state.epsg; kor.r = r; kor.epsg = epsg;
     const tt = tillLatLng(epsg), franLL = franLatLng(epsg); kor.tt = tt; kor.franLL = franLL;
     const mitt = mittV; kor.mitt = mitt;
     const horLL = val.sol && val.horisont && state.horPunkt ? { lat: state.horPunkt[0], lon: state.horPunkt[1] } : { lat: mitt.lat, lon: mitt.lon }; kor.horLL = horLL;
     const behoverYta = val.trad || val.hom || val.skugga || val.fasadsol; kor.behoverYta = behoverYta;
-    const behoverLaser = val.laser || behoverYta || val.sektion || (val.sol && val.horisont) || val.byggnadshojd; kor.behoverLaser = behoverLaser;
+    // utan konto (0.17.10) ingen laserdata: sektionerna visar då bara marken, horisonten bara terrängen
+    const behoverLaser = !kor.pu && (val.laser || behoverYta || val.sektion || (val.sol && val.horisont) || val.byggnadshojd); kor.behoverLaser = behoverLaser;
     const behoverDtm = behoverYta || val.sektion || val.hojdpunkter || val.lutning || val.skyfall || volymer.length || val.byggnader; kor.behoverDtm = behoverDtm;
 
     // områden: utsnittet, marginal för skuggor, sektionslinjer, horisontens närområde
@@ -1967,7 +2003,7 @@
     const { auth, behoverDtm, delFramsteg, epsg, format, mitt, namn, np, projekt, r, senaste, varningar } = kor;
     // --- Höjddata (en gång för hela analysområdet)
     delFramsteg('hojd', 0, 'Hämtar höjddata från Lantmäteriet');
-    const mos = await T.lasHojder(kor.tmBox, auth, { logg: t => { if (t.includes('finns inte')) varningar.push(t); } }); kor.mos = mos;
+    const mos = await T.lasHojder(kor.tmBox, auth, Object.assign({ logg: t => { if (t.includes('finns inte')) varningar.push(t); } }, kor.hojdOpt)); kor.mos = mos;
     if (!mos.rutor.length) throw new Error('Det finns ingen höjddata för det här området.');
 
     // --- Terräng
@@ -2083,15 +2119,22 @@
     if (val.byggnader) {
       try {
         delFramsteg('byggnader', 0, 'Hämtar byggnader');
-        await laddaSkript('vendor/sql-wasm.js');
         const kommuner = kommunerIUtsnitt();
         if (!kommuner.length) throw new Error('kunde inte avgöra vilken kommun området ligger i.');
-        const byggAlla = await Byggnad.hamta({
-          kommuner, utsnitt: r, epsg, auth,
-          logg: t => visaStatus(t),
-          framsteg: f => delFramsteg('byggnader', f * 0.8),
-          bekrafta: async storlek => window.confirm(`Byggnaderna för kommunen är ${fmt(storlek / 1e6)} MB. De hämtas en gång och sparas sedan i webbläsaren. Vill du hämta dem?`),
-        });
+        let byggAlla;
+        if (kor.pu) {
+          // utan konto (0.17.10, JQ): bara fotavtrycken, genom PU-proxyn
+          byggAlla = await Pu.byggnader({ utsnitt: r, epsg, kommuner });
+          kor.puProdukter.push('byggnad');
+        } else {
+          await laddaSkript('vendor/sql-wasm.js');
+          byggAlla = await Byggnad.hamta({
+            kommuner, utsnitt: r, epsg, auth,
+            logg: t => visaStatus(t),
+            framsteg: f => delFramsteg('byggnader', f * 0.8),
+            bekrafta: async storlek => window.confirm(`Byggnaderna för kommunen är ${fmt(storlek / 1e6)} MB. De hämtas en gång och sparas sedan i webbläsaren. Vill du hämta dem?`),
+          });
+        }
         delFramsteg('byggnader', 0.85, 'Räknar byggnadshöjder');
         if (kor.laserYta && val.byggnadshojd) ytaFardig = kor.laserYta;
         Byggnad.hojder(byggAlla, ytaFardig || { W: kor.dtmZ.W, H: kor.dtmZ.H, s: kor.dtmZ.s, x0: kor.dtmZ.x0, y1: kor.dtmZ.y1, dtm: kor.dtmZ.z, ndsm: new Float32Array(kor.dtmZ.z.length) });
@@ -2105,9 +2148,11 @@
         senaste.byggnaderAlla = byggAlla; senaste.byggnader = bygg; senaste.byggnaderDolda = byggDolda;
         senaste.byggnaderErsatta = byggSynliga.filter(b => ers.has(String(b.id)));
         const medHojd = bygg.filter(b => b.hojd != null).length;
-        filer[`byggnader/${namn}_byggnader_lokal.dxf`] = Byggnad.dxf(bygg, r, X0, Y0, Z0);
-        filer[`byggnader/${namn}_byggnader_sweref.dxf`] = Byggnad.dxf(bygg, r, 0, 0, 0);
-        filer[`byggnader/${namn}_byggnader.csv`] = Byggnad.csv(bygg, X0, Y0, Z0);
+        const markning = kor.pu ? Pu.markning(['byggnad']) : null;
+        filer[`byggnader/${namn}_byggnader_lokal.dxf`] = Byggnad.dxf(bygg, r, X0, Y0, Z0, { markning });
+        filer[`byggnader/${namn}_byggnader_sweref.dxf`] = Byggnad.dxf(bygg, r, 0, 0, 0, { markning });
+        // listan med attributen följer inte med utan konto (ägarens besked 21 december, punkt 3)
+        if (!kor.pu) filer[`byggnader/${namn}_byggnader.csv`] = Byggnad.csv(bygg, X0, Y0, Z0);
         // 3D-modell i IFC för byggnader med höjd (0.8.0)
         const ifcOpt = { projekt: $('projekt').value.trim() || namn, projektId: state.projektId || namn, systemNamn: T.zon(epsg).namn, epsg,
           kalla: `Höjdkurvor ${window.HOJDKURVOR ? window.HOJDKURVOR.version : ''}`.trim() };
@@ -2116,14 +2161,16 @@
           filer[`byggnader/${namn}_byggnader_lokal.ifc`] = ifcLokal.text;
           filer[`byggnader/${namn}_byggnader_sweref.ifc`] = Ifc.byggnader(bygg, Object.assign({ lokal: false, filnamn: `${namn}_byggnader_sweref.ifc` }, ifcOpt)).text;
         }
-        else if (bygg.length) {
-          // Säg till direkt, inte bara i info-filen (0.8.1)
+        else if (bygg.length && !kor.pu) {
+          // Säg till direkt, inte bara i info-filen (0.8.1). Utan konto finns ingen laserdata, och det står redan.
           varningar.push('Byggnader: ingen IFC-fil skapades, eftersom ingen byggnad fick någon höjd. '
-            + (!val.byggnadshojd ? 'Kryssa i Höjd ur laserdatan och skapa underlaget igen.' : 'Det finns ingen laserdata för området.'));
+            + (kor.pu ? 'Höjderna kommer ur laserdatan, som kräver eget konto hos Lantmäteriet.'
+              : !val.byggnadshojd ? 'Kryssa i Höjd ur laserdatan och skapa underlaget igen.' : 'Det finns ingen laserdata för området.'));
         }
         const per = Byggnad.perTyp(bygg);
         extraInfo.push('', 'BEFINTLIGA BYGGNADER',
           '  Källa: Byggnad Nedladdning, vektor. © Lantmäteriet. Bearbetad: utvald och omprojicerad. Licens: CC BY 4.0.',
+          ...(markning ? ['  ' + markning, '  Utan eget konto kommer bara fotavtrycken med, utan typ, ändamål, husnummer och adress. Samma text står på lagret KALLA i DXF-filerna.'] : []),
           `  ${bygg.length} byggnader som berör utsnittet. Hela fotavtrycket är med, även den del som ligger utanför.`,
           ...(byggDolda.length ? [`  ${byggDolda.length} ${byggDolda.length === 1 ? 'byggnad är dold' : 'byggnader är dolda'} i 3D-vyn och är inte med i filerna eller skuggorna.`] : []),
           ...(byggSynliga.length > bygg.length ? [`  ${byggSynliga.length - bygg.length} ${byggSynliga.length - bygg.length === 1 ? 'byggnad är ritad' : 'byggnader är ritade'} som byggnadskropp i skissen och finns där i stället.`] : []),
@@ -2134,7 +2181,7 @@
           kor.laserYta && val.byggnadshojd
             ? `  Höjd över mark ur laserdata ${kor.laserDatum} (90:e percentilen inom fotavtrycket) för ${medHojd} av ${bygg.length} byggnader. Taken är förenklade till platta.`
             : '  Ingen höjd: laserdata hämtades inte. Markhöjd ur Markhöjdmodell (median inom fotavtrycket).',
-          '  CSV (semikolon): id, typ, ändamål, husnummer, namn, huvudbyggnad, yta, tyngdpunkt, markhöjd och höjd (höjder minus Z0).',
+          ...(kor.pu ? [] : ['  CSV (semikolon): id, typ, ändamål, husnummer, namn, huvudbyggnad, yta, tyngdpunkt, markhöjd och höjd (höjder minus Z0).']),
           ifcLokal.antal
             ? `  IFC (IFC4): ${ifcLokal.antal} ${ifcLokal.antal === 1 ? 'byggnad som volym' : 'byggnader som volymer'} från markhöjden till takhöjden, med platta tak och gårdar som hål. Varje hus är ett eget objekt`
               + ' (IfcBuildingElementProxy) med husnummer, ändamål och höjd i egenskaperna Hojdkurvor_Byggnad. _lokal.ifc har samma nollpunkt, vridning och Z0 som'
@@ -2585,7 +2632,8 @@
           await laddaPdf();
           filer[`sektioner/${namn}_sektioner.pdf`] = Sektionsblad.pdf({ sektioner: sek, fonter,
             titel: { projekt: projekt || namn, kommun: kommunText(), datum: idag(),
-              kallor: `Ur Markhöjdmodell${kor.laserSek ? ', Laserdata skog' : ''}${senaste.byggnader ? ' och Byggnad' : ''} © Lantmäteriet (CC BY 4.0). Skapat med Höjdkurvor ${window.HOJDKURVOR ? window.HOJDKURVOR.version : ''}. Underlag för tidiga skeden.` } });
+              kallor: `Ur Markhöjdmodell${kor.laserSek ? ', Laserdata skog' : ''}${senaste.byggnader ? ' och Byggnad' : ''} © Lantmäteriet (CC BY 4.0). Skapat med Höjdkurvor ${window.HOJDKURVOR ? window.HOJDKURVOR.version : ''}. Underlag för tidiga skeden.`
+                + (kor.pu && senaste.byggnader ? ' ' + Pu.markning(['byggnad']) : '') } });
         } catch (e) { console.error(e); varningar.push('Sektionerna som PDF: ' + e.message); }
         const antal = s => s.vy ? `${s.vy.antal.snitt} i snitt, ${s.vy.antal.kroppar} hus och kroppar och ${s.vy.antal.trad} träd inom ${fmt(s.djup)} m` : 'bara marken';
         extraInfo.push('', 'SEKTIONER',
@@ -2612,24 +2660,33 @@
     if (val.fastigheter) {
       try {
         delFramsteg('fastigheter', 0, 'Hämtar fastighetsindelning');
-        await laddaSkript('vendor/sql-wasm.js');
         const kommuner = kommunerIUtsnitt();
         if (!kommuner.length) throw new Error('kunde inte avgöra vilken kommun området ligger i.');
-        const fi = await Fastighet.hamta({
-          kommuner, utsnitt: r, epsg, auth,
-          logg: t => visaStatus(t),
-          framsteg: f => delFramsteg('fastigheter', f * 0.9),
-          bekrafta: async storlek => window.confirm(`Fastighetsindelningen för kommunen är ${fmt(storlek / 1e6)} MB. Den hämtas en gång och sparas sedan i webbläsaren. Vill du hämta den?`),
-        });
+        let fi;
+        if (kor.pu) {
+          // utan konto (0.17.10, JM): den valda fastigheten med 100 m runt om, genom PU-proxyn
+          fi = await Pu.fastigheter({ utsnitt: r, epsg, kommuner, punkt: valdFastighetsPunkt(r, epsg) });
+          kor.puProdukter.push('fastighet');
+        } else {
+          await laddaSkript('vendor/sql-wasm.js');
+          fi = await Fastighet.hamta({
+            kommuner, utsnitt: r, epsg, auth,
+            logg: t => visaStatus(t),
+            framsteg: f => delFramsteg('fastigheter', f * 0.9),
+            bekrafta: async storlek => window.confirm(`Fastighetsindelningen för kommunen är ${fmt(storlek / 1e6)} MB. Den hämtas en gång och sparas sedan i webbläsaren. Vill du hämta den?`),
+          });
+        }
         senaste.fastigheter = fi;
         // kartdeklarationen (0.17.6): när Lantmäteriets fil ändrades, annars när den hämtades
-        try {
+        if (kor.pu) senaste.fastighetDatum = Hmk.datum(Date.now());
+        else try {
           const sp = (await Kommunfil.listaSparade()).filter(x => x.produkt === 'fastighet' && kommuner.map(String).includes(String(x.kod)));
           const t = sp.map(x => x.andrad ? Date.parse(x.andrad) : x.sparad).filter(Number.isFinite);
           senaste.fastighetDatum = t.length ? Hmk.datum(Math.min(...t)) : '';
         } catch (e) { senaste.fastighetDatum = ''; }
-        filer[`fastigheter/${namn}_fastigheter_lokal.dxf`] = Fastighet.dxf(fi, r, X0, Y0);
-        filer[`fastigheter/${namn}_fastigheter_sweref.dxf`] = Fastighet.dxf(fi, r, 0, 0);
+        const markning = kor.pu ? Pu.markning(['fastighet']) : null;
+        filer[`fastigheter/${namn}_fastigheter_lokal.dxf`] = Fastighet.dxf(fi, r, X0, Y0, { markning });
+        filer[`fastigheter/${namn}_fastigheter_sweref.dxf`] = Fastighet.dxf(fi, r, 0, 0, { markning });
         const pl = Fastighet.perLager(fi);
         extraInfo.push('', 'FASTIGHETSINDELNING',
           '  Källa: Fastighetsindelning Nedladdning, vektor. © Lantmäteriet. Bearbetad: utklippt och omprojicerad. Licens: CC BY 4.0.',
@@ -2638,9 +2695,11 @@
           ...Object.keys(pl).sort().map(l => `    ${l}: ${pl[l]} linjer`),
           `    _OSAKER i lagernamnet: lägesosäkerhet över ${Fastighet.OSAKER} m enligt registret.`,
           `    GRANSPUNKT: ${fi.punkter.length} gränspunkter. FASTIGHET_BETECKNING: beteckningen inne i varje område.`,
-          `  Fastigheter som utsnittet berör (${fi.fastigheter.length}), största delen först:`,
-          ...fi.fastigheter.map(f => `    ${f.beteckning}${f.kommun ? ', ' + f.kommun : ''}: ${fmt(f.yta)} m² inom utsnittet` + (f.typ !== 'fastighetsområde' ? ` (${f.typ})` : '')));
-        sammanExtra.push(['Fastigheter', `${fi.fastigheter.length} st`]);
+          // ingen lista över fastigheterna i utsnittet, i något läge (ägarens besked 21 december, JO)
+          ...(fi.urval ? [`  Urval: ${fi.urval.vald}${fi.urval.kommun ? ', ' + fi.urval.kommun : ''} med ${fi.urval.buffert} m runt om, inom utsnittet.`,
+            '  Välj en annan fastighet med Hämta från kartan (steg 01 Plats).'] : []),
+          ...(markning ? ['  ' + markning, '  Samma text står på lagret KALLA i DXF-filerna.'] : []));
+        if (fi.urval) sammanExtra.push(['Fastighetsgränser', `${fi.urval.vald} + ${fi.urval.buffert} m`]);
         visaFastigheter(fi, tt);
         visaLagring();
       } catch (e) { console.error(e); varningar.push('Fastighetsindelning: ' + e.message); }
@@ -2828,12 +2887,20 @@
     if (val.ortofoto) {
       try {
         delFramsteg('ortofoto', 0, 'Söker ortofoto');
-        const tmR = tmRuta(r, epsg);
-        const v = Ortofoto.valj(await Ortofoto.sok(tmR), tmR);
-        if (!v) throw new Error('det finns inget ortofoto i färg för området.');
-        const s = Ortofoto.upplosning(r, v.upplosning), mal = Ortofoto.rutnat(r, s);
-        delFramsteg('ortofoto', 0.05, `Läser ortofoto från ${v.ar}`);
-        const b = await Ortofoto.las(v.valda, mal, epsg, auth, { framsteg: f => delFramsteg('ortofoto', 0.05 + 0.8 * f) });
+        let v, s, mal, b;
+        if (kor.pu) {
+          // utan konto (0.17.10, JT): proxyn läser bilden och skickar den som JPEG över utsnittet
+          delFramsteg('ortofoto', 0.05, 'Läser ortofoto');
+          ({ v, s, mal, b } = await Pu.ortofoto({ utsnitt: r, epsg }));
+          kor.puProdukter.push('ortofoto');
+        } else {
+          const tmR = tmRuta(r, epsg);
+          v = Ortofoto.valj(await Ortofoto.sok(tmR), tmR);
+          if (!v) throw new Error('det finns inget ortofoto i färg för området.');
+          s = Ortofoto.upplosning(r, v.upplosning); mal = Ortofoto.rutnat(r, s);
+          delFramsteg('ortofoto', 0.05, `Läser ortofoto från ${v.ar}`);
+          b = await Ortofoto.las(v.valda, mal, epsg, auth, { framsteg: f => delFramsteg('ortofoto', 0.05 + 0.8 * f) });
+        }
         if (!b.tackt) throw new Error('bildfilerna innehöll ingen bild inom utsnittet.');
         delFramsteg('ortofoto', 0.9, 'Sparar ortofotot');
         const c = document.createElement('canvas'); c.width = b.W; c.height = b.H;
@@ -2848,12 +2915,18 @@
         filer[`ortofoto/${namn}_ortofoto.jgw`] = Analys.varldsfil(x0c, y1c, s);
         filer[`ortofoto/${namn}_ortofoto_lokal.jgw`] = Analys.varldsfil(x0c, y1c, s, X0, Y0);
         filer[`ortofoto/ORTOFOTO_SOM_TEXTUR.txt`] = texturGuide(kor, `${namn}_ortofoto.jpg`);
+        // märkningen (JI): i bilden själv (JPEG-kommentar) och i en textfil bredvid
+        const ortoMarkning = kor.pu ? Pu.markning(['ortofoto']) : null;
+        if (ortoMarkning) {
+          filer[`ortofoto/${namn}_ortofoto.jpg`] = Pu.jpegKommentar(filer[`ortofoto/${namn}_ortofoto.jpg`], ortoMarkning);
+          filer[`ortofoto/LAS_MIG_ortofoto.txt`] = `${ortoMarkning}\r\n${Ortofoto.kallText(v)}\r\n`;
+        }
         senaste.ortofoto = { bild, x0: x0c, y1: y1c, W: b.W, H: b.H, s, canvas: jc, ar: v.ar };
         const sTxt = String(s).replace('.', ',');
         extraInfo.push('', 'ORTOFOTO',
           '  Källa: ' + Ortofoto.kallText(v) + ' © Lantmäteriet. Bearbetad: utklippt och omprojicerad.',
           '  Licens: CC BY 4.0.',
-          `  Rutor: ${b.rutor.join(', ')}`,
+          ...(ortoMarkning ? ['  ' + ortoMarkning] : [`  Rutor: ${b.rutor.join(', ')}`]),
           `  Bild: ${b.W} × ${b.H} pixlar, ${sTxt} m per pixel, i ${T.zon(epsg).namn}. JPEG utan genomskinlighet; delar utan bild är vita.`,
           '  Världsfilen _ortofoto.jgw är i SWEREF och läses av sig själv där programmet kan läsa världsfiler. _lokal.jgw är i de lokala koordinaterna. Se SA_ANVANDER_DU_BILDERNA.txt och ortofoto/ORTOFOTO_SOM_TEXTUR.txt.');
         if (b.tackt < 0.995) varningar.push(`Ortofoto: bara ${fmt(b.tackt * 100)} % av utsnittet har bild från ${v.ar}.`);
@@ -2961,7 +3034,7 @@
             }
             // står punkten i ett hus eller under en krona räknas det objektet bort
             const rensat = kor.laserTM ? Analys.rensaVidPunkt(nara, mos, mittTM[0], mittTM[1]) : 0;
-            const fjarr = await T.lasHojderGrov({ xmin: mittTM[0] - 5000, xmax: mittTM[0] + 5000, ymin: mittTM[1] - 5000, ymax: mittTM[1] + 5000 }, 8, auth);
+            const fjarr = await T.lasHojderGrov({ xmin: mittTM[0] - 5000, xmax: mittTM[0] + 5000, ymin: mittTM[1] - 5000, ymax: mittTM[1] + 5000 }, 8, auth, kor.hojdOpt);
             const luckor = fjarr.fel.length ? ` ${fjarr.fel.length} av Markhöjdmodellens rutor runt platsen gick inte att läsa (${fjarr.fel.join(', ')}); horisonten saknar terrängen där.` : '';
             if (luckor) varningar.push('Horisont:' + luckor);
             const z0 = T.sampla(mos, mittTM[0], mittTM[1]) + ogon;
@@ -3068,7 +3141,7 @@
         delFramsteg('fasadsol', 0.72, 'Räknar horisonten för fasaderna');
         const tm = epsg === 3006 ? (q => q) : T.omvandlare(epsg, 3006).forward;
         const [E, N] = tm([cx, cy]);
-        const fj = await T.lasHojderGrov({ xmin: E - 5000, xmax: E + 5000, ymin: N - 5000, ymax: N + 5000 }, 8, auth);
+        const fj = await T.lasHojderGrov({ xmin: E - 5000, xmax: E + 5000, ymin: N - 5000, ymax: N + 5000 }, 8, auth, kor.hojdOpt);
         const ll = T.omvandlare(3006, 4326).forward([E, N]);
         fjarr = Analys.horisont(E, N, zMedel, null, fj, konvergens(3006, ll[1], ll[0]), { minAvst: MARG_SKUGGA });
         if (fj.fel.length) fjarrText = ` ${fj.fel.length} av Markhöjdmodellens rutor runt platsen gick inte att läsa; horisonten saknar terrängen där.`;
@@ -3140,7 +3213,8 @@
         const lagerPdf = (rubrik, lager) => Utskrift.plan({
           format, liggande, skala, utsnitt: r, fonter, lager: Object.assign({}, bas, lager),
           titel: { projekt: `${rubrik} – ${projekt || namn}`, kommun: kommunText(), system: `Koordinatsystem ${T.zon(epsg).namn}`, datum: idag(),
-            kallor: `Ur Markhöjdmodell © Lantmäteriet (CC BY 4.0). Skapat med Höjdkurvor ${window.HOJDKURVOR ? window.HOJDKURVOR.version : ''}. Underlag för tidiga skeden.` },
+            kallor: `Ur Markhöjdmodell © Lantmäteriet (CC BY 4.0). Skapat med Höjdkurvor ${window.HOJDKURVOR ? window.HOJDKURVOR.version : ''}. Underlag för tidiga skeden.`
+              + (kor.pu && kor.puProdukter.length ? ' ' + Pu.markning(kor.puProdukter.filter(k => k !== 'ortofoto')) : '') },
         });
         if (senaste.lutning) filer[`platsanalys/${namn}_lutning.pdf`] = lagerPdf('Lutning', { lutning: { konturer: senaste.lutning.konturer } });
         if (senaste.skyfall) filer[`platsanalys/${namn}_skyfall.pdf`] = lagerPdf('Skyfall', { skyfall: senaste.skyfall });
@@ -3160,6 +3234,7 @@
         const kallor = [['Markhöjdmodell', kor.harLaser && 'Laserdata skog', val.byggnader && 'Byggnad', val.fastigheter && 'Fastighetsindelning', val.marktacke && 'Marktäcke']
           .filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' och $1') + ': © Lantmäteriet (CC BY 4.0).'];
         if (val.fastigheter) kallor.push(Fastighet.VARNING);
+        if (kor.pu && kor.puProdukter.length) kallor.push(Pu.markning(kor.puProdukter));   // JI
         if (val.skydd) kallor.push(...Object.values(Geodata.KALLOR));
         if (val.sol) kallor.push('Solens läge: NOAA:s solalgoritm och Meeus, kontrollerat mot NREL SPA.');
         if (typeof Bibliotek !== 'undefined' && Bibliotek.kallrad(senaste.volymer)) kallor.push(Bibliotek.kallrad(senaste.volymer));
@@ -3219,12 +3294,24 @@
    */
   function forberedZip(kor) {
     const { extraInfo, filer, infoNamn, namn, res } = kor;
-    if (extraInfo.length) filer[infoNamn] = res.filer[infoNamn] + extraInfo.join('\r\n') + '\r\n';
+    // utan konto (0.17.10, JI): märkningen överst i info-filen; samma text visas före nedladdningen (JJ)
+    const puMarkning = kor.pu ? Pu.markning(kor.puProdukter || []) : '';
+    state.puMarkning = puMarkning; kor.senaste.puMarkning = puMarkning;
+    const huvud = puMarkning ? 'FASTIGHETSGRÄNSER, BYGGNADER OCH ORTOFOTO UTAN EGET KONTO\r\n  ' + puMarkning + '\r\n\r\n' : '';
+    if (extraInfo.length || huvud) filer[infoNamn] = huvud + res.filer[infoNamn] + (extraInfo.length ? extraInfo.join('\r\n') + '\r\n' : '');
+    visaPuUpplysning();
     const mapp = namn.replace(/[^\wåäöÅÄÖ.-]+/g, '_');
     state.zipFiler = filer; state.zipBlob = null; state.zipNamn = `${mapp}.zip`; state.zipSparad = null;
     $('ladda-ner').textContent = `Ladda ner ${mapp}.zip (${Object.keys(filer).length} filer)`;
     $('ladda-ner').disabled = false;
     visaPdfKnappar(Object.keys(filer));
+  }
+  /** Upplysningen före nedladdningen (JJ), när underlaget har uppgifter ur PU-proxyn. */
+  function visaPuUpplysning() {
+    const el = $('pu-upplysning');
+    if (!el) return;
+    el.hidden = !state.puMarkning;
+    el.textContent = state.puMarkning ? 'Kartdata från Lantmäteriet utan eget konto. ' + state.puMarkning : '';
   }
   /** Packar zip-filen en gång per Skapa; sparas sedan till nästa Skapa. */
   async function packaZipNu() {
@@ -3397,7 +3484,7 @@
       cx.imageSmoothingQuality = 'high';
       cx.setTransform(...b.matris); cx.drawImage(o.canvas, 0, 0);
       const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.88));
-      filer['archicad/ortofoto_lokal.jpg'] = await blob.arrayBuffer();
+      filer['archicad/ortofoto_lokal.jpg'] = kor.pu ? Pu.jpegKommentar(await blob.arrayBuffer(), Pu.markning(['ortofoto'])) : await blob.arrayBuffer();
       orto = { fil: 'ortofoto_lokal.jpg', pixel: b.pixel, ar: o.ar };
     }
     kor.delFramsteg('archicad', 0.8, 'Platsen för Archicad: byggnader');
@@ -3406,7 +3493,8 @@
     });
     filer['archicad/plats.json'] = JSON.stringify(paket);
     const ver = window.HOJDKURVOR ? window.HOJDKURVOR.version : '';
-    filer['archicad/LAS_MIG.txt'] = Archicad.lasMig({ tal, ortofoto: !!orto, version: ver });
+    filer['archicad/LAS_MIG.txt'] = Archicad.lasMig({ tal, ortofoto: !!orto, version: ver })
+      + (kor.pu && kor.puProdukter.length ? '\r\n' + Pu.markning(kor.puProdukter) + '\r\n' : '');
     sammanExtra.push(['Archicad', `marken ${fmt(tin.antal)} punkter${vatten.length ? `, ${vatten.length} vattenytor` : ''}${orto ? ', ortofoto' : ''}`]);
     extraInfo.push('', 'PLATSEN FÖR ARCHICAD (archicad/)',
       `  plats.json läses av skriptet Höjdkurvor för Archicad (Tapir). Se archicad/LAS_MIG.txt.`,
@@ -3591,6 +3679,7 @@
     dl.innerHTML = '';
     (v.rader || []).forEach(([a, b]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = a; dd.textContent = b; dl.append(dt, dd); });
     state.senaste = s;
+    state.puMarkning = s.puMarkning || ''; visaPuUpplysning();
     state.zipFiler = null; state.zipBlob = null; state.zipNamn = v.zipNamn || 'underlag.zip';
     state.zipSparad = meta.zip ? meta.id : null;
     $('ladda-ner').textContent = meta.zip ? `Ladda ner ${state.zipNamn} (${v.antalFiler} filer)` : 'Zip-filen sparades inte. Välj Skapa igen för den.';
@@ -3820,7 +3909,8 @@
           laserDatum: s.laserDatum || '', fastighetDatum: s.fastighetDatum || '',
           ekvidistans: `${String(s.intervall).replace('.', ',')} m`,
           kallor: ['© Lantmäteriet (CC BY 4.0)', bakgrund ? 'Bakgrund: Topografisk webbkarta' : '', syns('vagar') || syns('gangvagar') ? 'Vägar © OpenStreetMap-bidragsgivare (ODbL)' : '', 'Underlag för tidiga skeden.'].filter(Boolean).join('. ')
-            + (typeof Bibliotek !== 'undefined' && Bibliotek.kallrad(s.volymer) ? ' ' + Bibliotek.kallrad(s.volymer) : '') },
+            + (typeof Bibliotek !== 'undefined' && Bibliotek.kallrad(s.volymer) ? ' ' + Bibliotek.kallrad(s.volymer) : '')
+            + (state.puMarkning ? ' ' + state.puMarkning : '') },
       });
       const blob = new Blob([pdf], { type: 'application/pdf' });
       if (flik) visaPdfIFlik(flik, blob, filnamn); else await skrivFil(mal, blob, filnamn);
@@ -4215,7 +4305,8 @@
       omgivningKalla: typeof Bibliotek !== 'undefined' ? Bibliotek.kallrad(state.volymer) || null : null,
       kallor: [d.visa.vagar && u.vagar ? 'Vägar © OpenStreetMap-bidragsgivare (ODbL).' : '',
         d.visa.skydd && u.skydd ? `Skydd: ${(u.skydd.natur || []).some(o => o.kalla === 'osm') ? 'Naturvårdsverket och OpenStreetMap' : 'Naturvårdsverket'}, Riksantikvarieämbetet; strandskyddet är en indikation${u.skydd.strand && u.skydd.strand.kalla ? ` (vatten: ${u.skydd.strand.kalla})` : ''}.` : '',
-        d.visa.kurvor && u.kurvor ? 'Höjdkurvor ur Lantmäteriets markhöjdmodell.' : ''].filter(Boolean).join(' ') || null,
+        d.visa.kurvor && u.kurvor ? 'Höjdkurvor ur Lantmäteriets markhöjdmodell.' : '',
+        state.puMarkning || ''].filter(Boolean).join(' ') || null,
       hus: und.hus.filter(b => !ersatta.has(String(b.id))),
       zonNamn: T.zon(state.epsg).namn, centrum: ram.centrum, format: ram.format, liggande: ram.liggande, skala: ram.skala,
       // norrpilen visar sann nord i planens mitt (0.16.6, ägarens beslut 28 november)
@@ -4487,6 +4578,7 @@
       nollpunkt: egen ? { typ: 'egen', x: talEllerNull($('np-x').value), y: talEllerNull($('np-y').value), z: talEllerNull($('np-z').value) } : { typ: 'auto' },
       vridning: { typ: $('vrid').value, grader: talEllerNull($('vrid-grader').value) || 0 },
       horisontpunkt: state.horPunkt ? runda3(franLatLng(3006)(state.horPunkt)) : null,
+      fastighetspunkt: state.fastighetPunkt ? runda3(state.fastighetPunkt) : null,
       last: !!state.last,
     };
   }
@@ -4676,6 +4768,7 @@
       $('omgivning-lage').value = state.omgivning.lage;
       state.sektioner = im.sektioner.filter(s => s.a && s.b).map(s => Object.assign({ id: s.id || Utbyte.nyttId(), namn: s.namn, a: ll(s.a), b: ll(s.b), vand: !!s.vand }, typeof s.djup === 'number' ? { djup: s.djup } : {}));
       state.horPunkt = pl.horisontpunkt ? ll(pl.horisontpunkt) : null;
+      state.fastighetPunkt = pl.fastighetspunkt ? pl.fastighetspunkt.slice() : null;
       state.ledareTM = (im.ledare || []).map(l => ({ id: l.id, text: l.text, pts: l.pts.map(q => q.slice()) }));
       // rättelserna gäller samma hus och träd i alla projekt, så de förs in bland de globala
       const rt = im.rattelser || {};
@@ -5528,7 +5621,7 @@
   $('hus-ersatt').addEventListener('click', () => { if (husVal) ersattHus(husVal.id); });
   // ------------------------------------------------------------------
   // Biblioteket (0.17.7, CÅ och CT–CV): användarskapade omgivningsbyggnader ur bibliotek.php. Modellerna
-  // matchas mot husen med en kontrollsumma av fotavtrycket och annars på överlapp (js/bibliotek.js). Valet per
+  // matchas mot husen på överlapp (js/bibliotek.js; kontrollsumman är borta sedan 0.17.10, JF/JL). Valet per
   // projekt (Omgivning) och per hus sparas i projektet (inmatning.omgivning), och den valda modellen läggs in
   // som kroppar med en kopia av geometrin (bibl säger varifrån), så att projektet öppnas likadant även om
   // biblioteket ändras. Analyserna och filerna följer valet eftersom kropparna ersätter husen som andra kroppar.
@@ -5548,14 +5641,14 @@
       const hornTM = [[r.xmin - M, r.ymin - M], [r.xmax + M, r.ymin - M], [r.xmax + M, r.ymax + M], [r.xmin - M, r.ymax + M]].map(tm);
       const ruta = [Math.min(...hornTM.map(p => p[0])), Math.min(...hornTM.map(p => p[1])), Math.max(...hornTM.map(p => p[0])), Math.max(...hornTM.map(p => p[1]))];
       const { uppsatt, modeller } = await Bibliotek.hamta(url, ruta);
-      // kontrollsummor bara för hus nära någon modell
+      // bara hus nära någon modell
       const lador = modeller.map(m => { const f = m.fot || []; return f.length ? [Math.min(...f.map(p => p[0])) - 20, Math.min(...f.map(p => p[1])) - 20, Math.max(...f.map(p => p[0])) + 20, Math.max(...f.map(p => p[1])) + 20] : null; }).filter(Boolean);
       const hus = [];
       for (const b of byggAlla) {
         if (!b || b.id == null || !b.fotavtryck || b.fotavtryck.length < 3) continue;
         const fotTM = b.fotavtryck.map(tm), xs = fotTM.map(p => p[0]), ys = fotTM.map(p => p[1]);
         if (!lador.some(l => Math.max(...xs) >= l[0] && Math.min(...xs) <= l[2] && Math.max(...ys) >= l[1] && Math.min(...ys) <= l[3])) continue;
-        hus.push({ id: String(b.id), fotTM, hash: await Bibliotek.kontrollsumma(fotTM) });
+        hus.push({ id: String(b.id), fotTM });
       }
       state.bibl = { status: uppsatt ? 'klar' : 'ej', modeller, traffar: Bibliotek.matcha(modeller, hus), fel: '', epsg };
     } catch (e) {
@@ -5717,11 +5810,10 @@
     if (kroppar.some(x => (!x.primitiv || x.primitiv.typ === 'polygon') && (x.fotavtryck || []).length > 4 && hus.some(b => lika(x.fotavtryck, b.fotavtryck)))) { st.textContent = 'En kropp har samma hörn som Lantmäteriets fotavtryck. Rita om den med egna punkter eller med en enkel form först; biblioteket tar bara emot egna ritningar.'; return; }
     try {
       $('bibl-skicka').disabled = true; st.textContent = 'Skickar …';
-      const hashar = [];
-      for (const b of hus) hashar.push(await Bibliotek.kontrollsumma(b.fotavtryck.map(tm)));
+      // ingen kontrollsumma av husets fotavtryck längre (0.17.10, ägarens besked 1): inget ur Byggnad hos One.com
       const { kroppar: kb, fot } = Bibliotek.forBibliotek(kroppar, { flytta: Projekt.flyttaVolym, tillTM: tm, union: Kropp.union });
       const nyckel = $('bibl-nyckel').value, av = $('bibl-av').value.trim();
-      const svar = await Bibliotek.skicka(biblUrl(), { id: v.bibl ? v.bibl.id : undefined, namn, av, hashar, fot, kroppar: kb, app: VERSION }, nyckel);
+      const svar = await Bibliotek.skicka(biblUrl(), { id: v.bibl ? v.bibl.id : undefined, namn, av, fot, kroppar: kb, app: VERSION }, nyckel);
       lager.spara('localStorage', 'terrang-bibl-av', av); lager.spara('localStorage', 'terrang-bibl-nyckel', nyckel);
       const bibl = { id: svar.id, version: svar.version, namn, av, licens: Bibliotek.LICENS, datum: new Date().toISOString().slice(0, 10) };
       state.volymer.forEach(x => { if (grupp.has(x.id)) x.bibl = Object.assign({}, bibl); });
@@ -6431,7 +6523,11 @@
     knapp.disabled = true; knapp.textContent = 'Sparar …';
     try {
       await new Promise(ok => setTimeout(ok, 30));   // låt knappen visa att det arbetar
+      // utan konto (0.17.10, JJ): upplysningen före sparandet, och märkningen i bilderna (JI)
+      if (state.puMarkning && !window.confirm(state.puMarkning + '\n\nSpara bilden?')) return;
       const b = await vy3d.bilder({ skala: +$('vy3d-skala').value || 3, ai });
+      if (state.puMarkning) for (const k of ['farg', 'lera', 'kanter', 'djup'])
+        if (b[k]) b[k] = new Blob([Pu.pngText(await b[k].arrayBuffer(), 'Copyright', state.puMarkning)], { type: 'image/png' });
       const namn = slug($('projekt').value) || 'hojdkurvor';
       if (!ai) { laddaNer(b.farg, `${namn}_3d.png`); return; }
       const zip = new JSZip();

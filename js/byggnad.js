@@ -470,7 +470,7 @@
    * DXF: fotavtrycket som sluten polylinje på marken (Z = markhöjd om den är känd),
    * taket på höjden när den är känd, och text med husnummer, ändamål och höjd.
    */
-  function dxf(byggnader, r, dx, dy, dz) {
+  function dxf(byggnader, r, dx, dy, dz, opt = {}) {
     const lager = { BYGGNAD_TAK: 8, BYGGNAD_TEXT: 7, UTSNITT: 3 }, o = [];
     const hojdText = v => String(Math.round((v - dz) * 100) / 100).replace('.', ',');
     for (const b of byggnader) {
@@ -486,7 +486,7 @@
       o.push({ typ: 'text', lager: 'BYGGNAD_TEXT', x: c[0], y: c[1], z: b.mark != null ? z : undefined, h: hT, text });
     }
     o.push({ typ: 'pl', lager: 'UTSNITT', sluten: true, pts: [[r.xmin, r.ymin], [r.xmax, r.ymin], [r.xmax, r.ymax], [r.xmin, r.ymax]] });
-    return D().skriv(lager, o, { dx, dy, dz, ext: r });
+    return D().skriv(lager, o, { dx, dy, dz, ext: r, markning: opt.markning });
   }
 
   /** CSV med en rad per byggnad (semikolon, decimalkomma som i övriga CSV-listor med text). */

@@ -215,6 +215,7 @@
               </select>
             </form>
             <p class="hjalp" id="inlogg-kalla" hidden></p>
+            <p class="hjalp" id="pu-lage" hidden>Utan konto går det också: höjdkurvorna och analyserna med Markhöjdmodell, fastighetsgränserna för den valda fastigheten med 100 m runt om, byggnaderna (bara fotavtrycken) och ortofotot, genom Höjdkurvors egen server. Laserdata, stompunkter och marktäcke kräver eget konto.</p>
             <p class="hjalp">Uppgifterna skickas bara till Lantmäteriet, aldrig till den här webbplatsen. Välj <em>På den här datorn</em> bara på en dator som ingen annan använder.</p>
             <button type="button" class="lank-knapp" id="kopiera-lank">Kopiera länk med inloggning</button>
             <p class="hjalp" id="lank-hjalp">Länken fyller i inloggningen automatiskt. Den innehåller lösenordet, så dela den bara i en betrodd miljö, till exempel på kontorets intranät.</p>
@@ -520,6 +521,7 @@
         </div>
         <div id="resultat" hidden>
           <button type="button" class="knapp steg" id="visa-3d">Förhandsvisa i 3D</button>
+          <p class="hjalp pu-upplysning" id="pu-upplysning" hidden></p>
           <div class="knapprad resultat-knappar">
             <button type="button" class="knapp steg nasta" id="ladda-ner">Ladda ner zip</button>
             <button type="button" class="knapp steg" id="till-cadapa" data-cadapa hidden>Fortsätt rita i cad-apa</button>
@@ -655,6 +657,7 @@
   <script src="js/sol.js?v=0.17.9.1"></script>
   <script src="js/laser.js?v=0.17.9.1"></script>
   <script src="js/ortofoto.js?v=0.17.9.1"></script>
+  <script src="js/pu.js?v=0.17.9.1"></script>
   <script src="js/kommunfil.js?v=0.17.9.1"></script>
   <script src="js/marktacke.js?v=0.17.9.1"></script>
   <script src="js/byggnad.js?v=0.17.9.1"></script>

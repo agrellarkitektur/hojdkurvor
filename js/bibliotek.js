@@ -6,15 +6,14 @@
  * husen i hämtningen och gör kroppar av dem i arbetszonen. Allt som räknas här är rena funktioner, så att de
  * kan provas i Node (test/bibliotek.test.js).
  *
- * En modell: { id, version, namn, av, licens, datum, hashar: [kontrollsumma], fot: [[E, N]] (SWEREF 99 TM),
+ * En modell: { id, version, namn, av, licens, datum, fot: [[E, N]] (SWEREF 99 TM),
  *              kroppar: [kropp i SWEREF 99 TM, som i projektfilen] }
  *
- * Matchningen (beslut 27 november 2026): biblioteket sparar ingenting ur Lantmäteriets byggnadsskikt, inte
- * heller objektidentiteten. Modellen har en kontrollsumma av fotavtrycket på huset som pekades ut med Ersätt.
- *   1. Kontrollsumman stämmer med ett hus i hämtningen: det huset ersätts.
- *   2. Annars överlapp: ett hus ersätts när minst halva modellens fotavtryck och halva husets täcker varandra.
+ * Matchningen (beslut 27 november 2026, ändrat 21 december 2026): biblioteket sparar ingenting ur Lantmäteriets
+ * byggnadsskikt, inte heller objektidentiteten eller (sedan 0.17.10) en kontrollsumma av fotavtrycket.
+ *   1. Överlapp: ett hus ersätts när minst halva modellens fotavtryck och halva husets täcker varandra.
  *      Flera hus under en modell går (ett kvarter som Lantmäteriet delat i flera hus).
- *   3. Ingen träff: modellen visas ändå och markeras för översyn.
+ *   2. Ingen träff: modellen visas ändå och markeras för översyn.
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -42,12 +41,7 @@
    * Kontrollsumman av ett fotavtryck i SWEREF 99 TM (SHA-256, de första 32 tecknen). Samma hus ger samma summa
    * så länge Lantmäteriet inte ändrar det, men geometrin går inte att räkna tillbaka ur summan.
    */
-  async function kontrollsumma(fotTM) {
-    const text = 'hk1:' + normFot(fotTM).map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(';');
-    const sub = (typeof crypto !== 'undefined' && crypto.subtle) ? crypto.subtle : (typeof require === 'function' ? require('crypto').webcrypto.subtle : null);
-    if (!sub) throw new Error('Webbläsaren saknar SHA-256.');
-    return hex(await sub.digest('SHA-256', new TextEncoder().encode(text))).slice(0, 32);
-  }
+
 
   function inuti(p, x, y) {
     let in_ = false;
@@ -74,14 +68,12 @@
   }
 
   /**
-   * Matchar modellerna mot husen. hus = [{ id, fotTM, hash }] (hash kan saknas). Ger
-   * [{ modell, hus: [id], metod: 'summa' | 'overlapp' | null }], en per modell.
+   * Matchar modellerna mot husen på överlapp. hus = [{ id, fotTM }]. Ger [{ modell, hus: [id], metod: 'overlapp' | null }],
+   * en per modell. Kontrollsumman av fotavtrycket (0.17.7) är borta sedan 0.17.10 (ägarens besked 21 december, JF och JL):
+   * inget som härrör ur Byggnad sparas hos One.com.
    */
   function matcha(modeller, hus) {
     return (modeller || []).map(m => {
-      const hashar = new Set(m.hashar || []);
-      const avSumma = hus.filter(h => h.hash && hashar.has(h.hash)).map(h => String(h.id));
-      if (avSumma.length) return { modell: m, hus: avSumma, metod: 'summa' };
       if (!Array.isArray(m.fot) || m.fot.length < 3) return { modell: m, hus: [], metod: null };
       const lm = lada(m.fot);
       const avYta = hus.filter(h => {
@@ -170,5 +162,5 @@
     return d;
   }
 
-  return { LICENS, OVERLAPP, normFot, kontrollsumma, overlapp, matcha, forBibliotek, iZon, kallrad, hamta, skicka, inuti };
+  return { LICENS, OVERLAPP, normFot, overlapp, matcha, forBibliotek, iZon, kallrad, hamta, skicka, inuti };
 }));

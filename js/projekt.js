@@ -41,7 +41,7 @@
       projekt: { id: id || nyttId(), namn: '', kommun: '', fastighet: '', uppdrag: '', anteckning: '' },
       plats: {
         crs: 'EPSG:3006', zon: null, zonManuell: false, utsnitt: null, mitt: null, radie: null,
-        nollpunkt: { typ: 'auto' }, vridning: { typ: 'ingen', grader: 0 }, horisontpunkt: null, last: false,
+        nollpunkt: { typ: 'auto' }, vridning: { typ: 'ingen', grader: 0 }, horisontpunkt: null, fastighetspunkt: null, last: false,
       },
       val: {},
       inmatning: {
@@ -210,6 +210,8 @@
       && u.xmax - u.xmin <= MAX_SIDA && u.ymax - u.ymin <= MAX_SIDA && (u.xmax - u.xmin) * (u.ymax - u.ymin) <= MAX_YTA && Math.abs(u.xmin) < 1e7 && Math.abs(u.ymin) < 1e8)) ut.plats.utsnitt = null;
     if (ut.plats.mitt && !arPunkt(ut.plats.mitt)) ut.plats.mitt = null;
     if (ut.plats.horisontpunkt && !arPunkt(ut.plats.horisontpunkt)) ut.plats.horisontpunkt = null;
+    // punkten i den valda fastigheten (Hämta från kartan), för fastighetsgränserna utan konto (0.17.10)
+    if (ut.plats.fastighetspunkt && !arPunkt(ut.plats.fastighetspunkt)) ut.plats.fastighetspunkt = null;
     if (typeof ut.plats.last !== 'boolean') ut.plats.last = false;
     if (!ut.inmatning.forslag.length) ut.inmatning.forslag = [{ id: nyttId(), namn: 'Basfall', aktivt: true }];
     if (!Array.isArray(ut.historik)) ut.historik = [];

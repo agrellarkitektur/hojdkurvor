@@ -59,6 +59,9 @@ function las(env = process.env) {
     ytaPerDygn: tal(env.PU_YTA_PER_DYGN, 100e6),
     /** Nya kommunfiler (inte i cachen) som en IP-adress får få hämtade per dygn. */
     nyaKommunerPerDygn: tal(env.PU_NYA_KOMMUNER_PER_DYGN, 6),
+    /** Markhöjdmodell (öppna data) i läget utan konto: Range-förfrågningar per minut och byte per dygn. */
+    hojdPerMinut: tal(env.PU_HOJD_PER_MINUT, 900),
+    hojdBytePerDygn: tal(env.PU_HOJD_BYTE_PER_DYGN, 3e9),
     /** Om proxyn ligger bakom nginx på samma server: läs klientens adress ur X-Real-IP. */
     bakomNginx: env.PU_BAKOM_NGINX == null ? true : ja(env.PU_BAKOM_NGINX),
   };

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Agrell Arkitektur AB
 /*
- * Biblioteket (0.17.7): kontrollsumman, överlappet, matchningen, kropparna till och från biblioteket,
+ * Biblioteket (0.17.7): överlappet, matchningen, kropparna till och från biblioteket,
  * källraden, valet i projektfilen och bibliotek.php (om PHP finns).
  *
  *   node test/bibliotek.test.js
@@ -21,17 +21,6 @@ const prov = (namn, fn) => jobb.push(async () => { await fn(); antal++; console.
 
 const ruta = (x, y, b, d) => [[x, y], [x + b, y], [x + b, y + d], [x, y + d]];
 
-prov('kontrollsumman beror inte på startpunkt, riktning eller millimetrar', async () => {
-  const a = ruta(674000, 6580000, 30, 20);
-  const h1 = await B.kontrollsumma(a);
-  const h2 = await B.kontrollsumma(a.slice(2).concat(a.slice(0, 2)).reverse());
-  const h3 = await B.kontrollsumma(a.map(p => [p[0] + 0.004, p[1] - 0.003]).concat([a[0]]));
-  assert.strictEqual(h1, h2, 'annan startpunkt och riktning');
-  assert.strictEqual(h1, h3, 'avrundningen och stängande punkt');
-  assert.match(h1, /^[0-9a-f]{32}$/);
-  assert.notStrictEqual(h1, await B.kontrollsumma(ruta(674000, 6580000, 30, 21)), 'ett annat hus');
-});
-
 prov('överlappet', () => {
   const o = B.overlapp(ruta(0, 0, 10, 10), ruta(5, 0, 10, 10));
   assert(Math.abs(o.a - 0.5) < 0.04 && Math.abs(o.b - 0.5) < 0.04, JSON.stringify(o));
@@ -41,17 +30,18 @@ prov('överlappet', () => {
   assert(o2.b < 0.02, 'inte i L:ets hål');
 });
 
-prov('matchningen: kontrollsumma, överlapp, flera hus och ingen träff', async () => {
+prov('matchningen: överlapp, flera hus och ingen träff, utan kontrollsumma (0.17.10)', async () => {
   const hus1 = ruta(674000, 6580000, 30, 20), hus2 = ruta(674040, 6580000, 10, 10), hus3 = ruta(674050, 6580000, 10, 10);
-  const h1 = await B.kontrollsumma(hus1);
+  assert.strictEqual(B.kontrollsumma, undefined, 'kontrollsumman är borta');
   const modeller = [
-    { id: 'a', namn: 'Med summa', hashar: [h1], fot: ruta(673990, 6579990, 5, 5) },             // summan går före fotavtrycket
-    { id: 'b', namn: 'Kvarteret', hashar: ['0'.repeat(32)], fot: ruta(674039, 6579999, 22, 12) },   // två hus under modellen
-    { id: 'c', namn: 'Ingenstans', hashar: [], fot: ruta(675000, 6581000, 10, 10) },
+    { id: 'a', namn: 'Stadshuset', hashar: ['ff'.repeat(16)], fot: ruta(674002, 6580001, 28, 19) },   // gamla summor används inte
+    { id: 'b', namn: 'Kvarteret', fot: ruta(674039, 6579999, 22, 12) },                                // två hus under modellen
+    { id: 'c', namn: 'Ingenstans', fot: ruta(675000, 6581000, 10, 10) },
+    { id: 'd', namn: 'Bara summa', hashar: ['ff'.repeat(16)], fot: ruta(673900, 6579900, 5, 5) },      // summan ensam räcker inte
   ];
-  const hus = [{ id: 'H1', fotTM: hus1, hash: h1 }, { id: 'H2', fotTM: hus2 }, { id: 'H3', fotTM: hus3 }];
+  const hus = [{ id: 'H1', fotTM: hus1, hash: 'ff'.repeat(16) }, { id: 'H2', fotTM: hus2 }, { id: 'H3', fotTM: hus3 }];
   const t = B.matcha(modeller, hus);
-  assert.deepStrictEqual(t.map(x => [x.modell.id, x.hus, x.metod]), [['a', ['H1'], 'summa'], ['b', ['H2', 'H3'], 'overlapp'], ['c', [], null]]);
+  assert.deepStrictEqual(t.map(x => [x.modell.id, x.hus, x.metod]), [['a', ['H1'], 'overlapp'], ['b', ['H2', 'H3'], 'overlapp'], ['c', [], null], ['d', [], null]]);
 });
 
 prov('kropparna till biblioteket och tillbaka till en annan zon', () => {
@@ -117,7 +107,21 @@ prov('bibliotek.php (om PHP finns)', async () => {
     assert.strictEqual((await post(Object.assign({}, modell, { fot: ruta(10, 10, 5, 5) }), 'hemlig')).status, 400, 'utanför Sverige');
     r = await (await fetch(bas + '?bbox=674000,6580000,674100,6580100')).json();
     assert.strictEqual(r.modeller.length, 1); assert.strictEqual(r.modeller[0].version, 2); assert.strictEqual(r.modeller[0].namn, 'Stadshuset, rättat');
-    assert.deepStrictEqual(r.modeller[0].hashar, ['a'.repeat(32)], 'bara riktiga kontrollsummor');
+    assert.strictEqual(r.modeller[0].hashar, undefined, 'inga kontrollsummor sparas (0.17.10)');
+    // gamla kontrollsummor (från 0.17.7) rensas bort ur databasen nästa gång biblioteket öppnas
+    {
+      const { DatabaseSync } = require('node:sqlite');
+      const dbFil = path.join(mapp, 'data', 'bibliotek.sqlite');
+      let db = new DatabaseSync(dbFil);
+      const rad = db.prepare('SELECT id, version, data FROM modell LIMIT 1').get();
+      const gammal = Object.assign(JSON.parse(rad.data), { hashar: ['b'.repeat(32)] });
+      db.prepare('UPDATE modell SET data = ? WHERE id = ? AND version = ?').run(JSON.stringify(gammal), rad.id, rad.version);
+      db.close();
+      await fetch(bas + '?bbox=674000,6580000,674100,6580100');
+      db = new DatabaseSync(dbFil);
+      assert.strictEqual(db.prepare("SELECT COUNT(*) AS n FROM modell WHERE data LIKE '%hashar%'").get().n, 0, 'kontrollsummorna rensade');
+      db.close();
+    }
     assert.strictEqual((await (await fetch(bas + '?bbox=600000,6500000,600100,6500100')).json()).modeller.length, 0, 'utanför rutan');
     assert.strictEqual((await (await fetch(bas + '?id=' + r.modeller[0].id)).json()).versioner.length, 2);
     // dölja
