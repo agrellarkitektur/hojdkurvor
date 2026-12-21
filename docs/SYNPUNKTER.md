@@ -853,14 +853,23 @@ leverantör om den byts.
    Ortofotot följer med som bild (JPG med världsfil), också i Archicad-paketet; att drapera den över en modell kan
    användaren göra själv. Byggnadernas CSV följer inte med i läget utan konto (den är en lista med attributen, som
    ändå tas bort). Fastighet + 100 m (JM) och inga sammanställningar (JO, listan över fastigheter i info-filen) gäller
-   oförändrat, eftersom de står uttryckligen i blanketten.
+   oförändrat, eftersom de står uttryckligen i blanketten. *Tillägg samma dag:* listan över fastigheterna i utsnittet
+   (med yta) tas bort ur info-filen i **alla** lägen, också med eget konto; den behövs inte. Fastighet + 100 m byggs
+   som en inställning på servern, så att den kan slås av direkt om Lantmäteriet beviljar kompletteringen om hela
+   utsnittet.
 4. **Proxyns kod i det här repot** (`pu/`, Node, återanvänder `kommunfil.js`, `fastighet.js`, `byggnad.js` och
    `ortofoto.js`), serverns uppsättning och drift i agrellarkitektur/apps.
 5. **Kommunfilerna cachas på UpCloud.** De kommer från Lantmäteriets nedladdningstjänst (dl1.lantmateriet.se, en zip
    per kommun och produkt, bakom inloggning) och är just PU-produkterna, så de får inte ligga hos One.com och kan inte
    hämtas av besökaren utan konto. Filen hämtas igen om Lantmäteriet har ändrat den och raderas 30 dagar efter
-   hämtningen (JG). Ortofotot cachas inte; det läses med Range vid varje anrop.
+   hämtningen (JG). Ortofotot cachas inte; det läses med Range vid varje anrop. Cachen får ett tak (förslag 12 GB på
+   en server med 20 GB disk); når den taket raderas de filer som användes längst tillbaka först. Bara den uppackade
+   GeoPackagen sparas, inte zip-filen.
 6. **Adressen blir `pu.hojdkurvor.se`.**
+7. **På sikt tas den egna inloggningen mot Lantmäteriet bort**, så att allt fungerar fullt ut utan konto via
+   proxyn. Ett eget Geotorget-konto skulle då bara behövas för att länka in särskilda betaldatamängder för
+   proffsanvändare. Det byggs inte nu (ägaren har inga sådana att utveckla mot). Bygg proxyläget så att det kan bli
+   det enda läget.
 
 **Byggs i tre delar:** proxyn på UpCloud-servern (serversidan i agrellarkitektur/apps, klienten här), läget utan konto
 i gränssnittet med upplysningen och märkningen, och kontrollen JV. Texterna (intresseavvägning, registerförteckning,
