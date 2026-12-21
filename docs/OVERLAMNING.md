@@ -1,10 +1,18 @@
 # Överlämning
 
 Läget när en session slutar, så att nästa kan ta vid. Skrivs om vid varje
-överlämning; historiken finns i git. Senast: 15 december 2026, 0.17.9.1.
+överlämning; historiken finns i git. Senast: 21 december 2026, dokumentationsrunda efter Lantmäteriets beslut
+(ingen ny version; koden är 0.17.9.1).
 
 ## Läget
 
+- **21 december: publik visning beviljad** (bara dokumentation, ingen kod). Lantmäteriet beviljade publik visning av
+  Fastighetsindelning, Byggnad och Ortofoto för besökare utan eget konto, med organisationens systemkonto och UpCloud
+  Oy i Stockholm som lagring (beslut LM2026/189237). Det blir en egen version, **0.17.10 (PU-proxyn)**, före 0.18.0.
+  Kraven ur blanketterna är JE–JV under *0.17.10* i `docs/SYNPUNKTER.md`; reglerna och var delarna ska ligga står i
+  avsnittet *Publik visning (0.17.10)* nedan. Samma runda förde in ägarens prov 8 december (JB godkänd, JC delvis,
+  JD i inkorgen, *Reload scripts* i `archicad/README.md`) och de punkter som återstod av P1 och P3 i granskningen 10
+  december (`granskning-2026-12-10.md` i claude.ai-projektet). **Inget PU-data visas utan konto förrän JV är klar.**
 - **0.17.9.1** 15 december (på `main`): rättelse efter en användares felrapport (via e-post, 15 december): ett eget
   konto hos Lantmäteriet *utan behörigheter* gav *Kunde inte nå Lantmäteriets server. Kontrollera nätverket*, fast
   konsolen visade 403. Orsaken: Lantmäteriets 403 saknar CORS-huvuden (401 har dem, kontrollerat med curl 15
@@ -615,6 +623,41 @@ Läget när en session slutar, så att nästa kan ta vid. Skrivs om vid varje
   generellt bra ut.
 - **0.8.1** godkänd på Windows 27 oktober. iPhone (två fingrar i 3D) är
   fortfarande inte testad.
+
+## Publik visning (0.17.10)
+
+Lantmäteriets beslut 21 december 2026, **LM2026/189237**, beviljar alla tre kompletteringsansökningarna: Fastighetsindelning
+Nedladdning, vektor (tidigare LM2026/156925; ändamål 2 § 4 FRL), Byggnad Nedladdning, vektor (LM2026/157274; art. 6.1 f
+GDPR) och Ortofoto Nedladdning (LM2026/157277; art. 6.1 f), med UpCloud Oy som extern lagring. Det som beviljades är
+blanketterna som de skickades in, och allt i dem är åtaganden; Lantmäteriet kan göra stickprov och återkalla beslutet.
+Beslutet och de stämplade blanketterna ligger som PDF i claude.ai-projektet och gäller om något skiljer sig. Planen är
+`plan-publik-visning.md`, bakgrunden `ansokan-lantmateriet-publik-visning.md` (båda i claude.ai-projektet).
+
+**Historik i korthet:** ansökningarna 4 december avslogs samma dag enbart för lagringen hos One.com (amerikanskt
+fotavtryck i ägarkedjan, VPS i Leipzig, personal utanför EU med åtkomst). Ingen överklagan. Nya ansökningar med
+UpCloud Oy (finskt, privatägt, datacenter SE-STO1, inga underbiträden, åtkomst bara från EU, säkerhetskopior i
+Stockholm; skriftligt besked 16 december) skickades 17 december och beviljades 21 december.
+
+**Var delarna ska ligga:**
+
+- **PU-proxyn** på en egen VPS hos UpCloud i Stockholm. Bara den: Höjdkurvor i övrigt, `geodata.php`, `stac.php`,
+  `synpunkter.php` och `bibliotek.php` ligger kvar hos One.com (apps.danaid.cloud). Serveruppsättningen i
+  agrellarkitektur/apps, klienten här.
+- Webbläsaren frågar proxyn direkt (egen adress), aldrig via One.com. Systemkontots inloggning ligger som hemlighet
+  på UpCloud-servern och lämnar den aldrig.
+- Dagens väg med besökarens eget konto finns kvar oförändrad: webbläsaren hämtar från dl1.lantmateriet.se och sparar i
+  IndexedDB (30 dagar). Kontrollerat i 0.17.7: inget PU-data passerar One.com den vägen, utom kontrollsumman i
+  biblioteket (K2 i granskningen 10 december, se JL och JF).
+
+**Regler tills JV är klar:** inget PU-data visas för besökare utan konto; inget PU-data hos One.com, inte i loggar eller
+säkerhetskopior; inga lösenord eller nycklar för systemkontot i något repo. Fastighetsgränser bara för den valda
+fastigheten + 100 m (JM) tills Lantmäteriet har beviljat ägarens kompletteringsansökan om hela utsnittet (skickas 21
+december).
+
+**Ordningen (planen):** ägaren beställer servern och kontrollerar systemkontot → proxyn (urval, attribut,
+ytkontroll, spärrar, cache, gallring) → läget utan konto i appen, upplysningen före nedladdning, märkningen i alla
+filer, kontroll av biblioteket och snäpp → texterna (intresseavvägning, registerförteckning, integritetstext) →
+kontrollen JV och ägarens prov.
 
 ## 0.17.8
 
@@ -1961,9 +2004,11 @@ vilka andra system som passar. Text med EPSG eller SWEREF-namn går före.
 
 ## Nästa session
 
-Flytten är klar (se `docs/FLYTT.md`). Kvar utanför repot: `url` i
-`apps/hojdkurvor/app.json` i agrellarkitektur/apps, och att ta bort
-FTP-secrets och `stang-webbhotellet.yml` när avstängningen är gjord.
+Först **0.17.10, PU-proxyn** (se *Publik visning (0.17.10)*): gå igenom koden mot JE–JV, föreslå proxyn och vänta på
+ägarens klartecken innan något byggs. Servern hos UpCloud är inte beställd än (21 december).
+
+Kvar från flytten (se `docs/FLYTT.md`): ta bort FTP-hemligheterna och `stang-webbhotellet.yml` när avstängningen är
+gjord. (`url` i `apps/hojdkurvor/app.json` i agrellarkitektur/apps är klar: <https://hojdkurvor.se/>.)
 
 Versionsplanen (24 november, ändrad av ägaren 1 december; omgivningen är en del av Skissa i 3D, beslut 24
 november). Besluten 1 december står under *Besked 1 december 2026* i `docs/SYNPUNKTER.md`:
@@ -1993,16 +2038,21 @@ november). Besluten 1 december står under *Besked 1 december 2026* i `docs/SYNP
 | 0.17.7.x | Rättelser efter testet av 0.17.7 vid behov |
 | 0.17.8 | Platsen för Archicad, steg 1–2 i `plan-archicad-tillagg.md`: paketet och skriptet i `archicad/` (byggd 8 december; testas som IY–JA) |
 | 0.17.8.1 | Våningen på Z 0 och marken utan kjol (JB, byggd 8 december) |
-| 0.17.9 | Proxybytet som eget skript (JC, byggd 8 december) |
-| 0.18.0 | Arbetsgången (CD, CC, BK; Skapa delas i Hämta underlag och Skapa analys) och ikonbaserat gränssnitt (BL); förslag 2 december: omtaget av gränssnittet (HÖ, IA, IB) i samma version |
+| 0.17.9 | Proxybytet som eget skript (JC, byggd 8 december; första körningen godkänd 8 december) |
+| 0.17.9.1 | Tydligt besked när kontot saknar behörighet (403 utan CORS-huvuden; byggd 15 december) |
+| 0.17.10 | **PU-proxyn**: publik visning av fastighetsgränser, byggnader och ortofoto för besökare utan konto, efter Lantmäteriets beslut LM2026/189237. Proxyn på en egen server hos UpCloud (SE-STO1), läget utan konto, upplysningen och märkningen, kontrollen före publicering (JE–JV) |
+| 0.18.0 | Skalet och flik 01–03 (`plan-0.18.0.md`): arbetsgången (CD, CC, BK; Skapa delas i Hämta underlag och Skapa analys), ikonbaserat gränssnitt (BL) och omtaget av gränssnittet (HÖ, IA, IB). Mockupen godkänns först |
+| 0.18.1 | Alternativen och Testa skissen (`plan-0.18.0.md`): alternativ med namn, analyserna per alternativ, rapporten och nedladdningarna |
+| efter 0.18.1 | Vägbyggaren, steg 1–3 i `plan-vagbyggaren.md` (prototyp 1 finns; ägarens besked 4 december). Rättar också IO |
 | 0.19.0 | Bedömning med regelbok för befintliga analyser |
 | 0.20.0 | Förslag och sparade vyer (projektfilen etapp 3); förslagen jämförs också på bedömningen; IFC-import som förslag (EB) |
 | 0.21.0 | Nya analyser, omgång 1: dagsljus på fasaderna, lutning/tillgänglighet, klimat, utsikt |
 | 0.22.0 → | Geologi (etapp 0–4), bilagor (AM, AN, DS) och resten; nya analyser omgång 2 |
 | ej bestämd | Omgivningen etapp 4 (CÄ, efter juristgranskning); sol på fasaderna: pagoda, STRÅNG, reflexer, krökta ytor, parametrar per träd, åtgärder (CW–CY, GS, FQ, FR; inte prioriterat) |
 
-1. För in ägarens svar på 0.17.8–0.17.9 (IY–JC, skripten i Archicad; rapporterna `hojdkurvor_archicad_rapport.txt` och
-   `hojdkurvor_proxies_rapport.txt`). Rättelserna blir 0.17.9.x. Sedan i Archicad-planen: paletten (`ShowScriptUI`)
+1. För in ägarens svar på 0.17.8 (IY–JA) och resten av JC (provet 8 december lyckades, men punkterna är inte besvarade
+   en och en, och rapporterna `hojdkurvor_archicad_rapport.txt` och `hojdkurvor_proxies_rapport.txt` är inte
+   inklistrade). JD (den vita lådan) behöver en plats att titta på. Rättelserna blir 0.17.9.x. Sedan i Archicad-planen: paletten (`ShowScriptUI`)
    med importen, vad som ska med och proxybytet, lagerkombinationerna, vägarna.
 2. För in ägarens svar på 0.17.7 (IP–IV under *Måste testas före nästa version* i `docs/SYNPUNKTER.md`; IW–IX och de
    äldre under *Bra*). Rättelserna blir 0.17.7.x. Fråga om `bibliotek-config.php` ligger på servern och om

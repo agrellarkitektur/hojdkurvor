@@ -17,6 +17,10 @@ själv. Licens: AGPL-3.0-or-later, som resten av Höjdkurvor.
 3. *Reload scripts...*. Skriptet heter *Hojdkurvor_las_in_platsen (agrellarkitektur/hojdkurvor)* i
    listan.
 
+När ett nytt skript har kommit till i repot (som *Hojdkurvor_byt_till_proxies* i 0.17.9) räckte inte
+*Reload scripts...* vid provet 8 december: Tapir hämtade bara de skript det redan kände till. Ta då bort
+repot i Script Manager och lägg till det igen (troligen räcker också att starta om Archicad).
+
 ## Läsa in en plats
 
 1. I Höjdkurvor: kryssa i *Platsen för Archicad* under 02 Underlag, Terräng (och gärna Ortofoto,

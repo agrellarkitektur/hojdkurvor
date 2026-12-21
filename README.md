@@ -300,6 +300,9 @@ webbkarta Nedladdning, raster. Platsanalysens kapitel Skydd kräver ingen inlogg
   på innergården, handtagen för nockände, halvvalm och gering, gården i situationsplanens skal, kropparna i den nya
   modellen att ändra med hörnen i planvyn.
 - Biblioteket: öppet inskick utan konto, med villkor, hantera-länk och rapportering, efter juristgranskning (CÄ).
+- Publik visning av fastighetsgränser, byggnader och ortofoto för besökare utan eget konto hos Lantmäteriet
+  (beviljad 21 december 2026, beslut LM2026/189237), via en egen server hos UpCloud i Stockholm (0.17.10, JE–JV i
+  `docs/SYNPUNKTER.md`). Inget visas utan konto förrän alla krav är byggda och kontrollerade.
 - Redigerbart lager för vägarna, efter en utredning med mockup (IO).
 - Archicad-tillägget, steg 3 och senare (`plan-archicad-tillagg.md`): paletten (`ShowScriptUI`) med val av vad som
   ska med och proxybytet (finns som eget skript från 0.17.9), lagerkombinationer, vägarna.

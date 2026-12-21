@@ -7,12 +7,17 @@ går att hänvisa till. Nya punkter får nästa lediga nummer och läggs i
 den version där de ska byggas. En punkt som är klar stryks och nämns i
 CHANGELOG.md; numret används inte igen.
 
-Senast använda nummer: **JC**.
+Senast använda nummer: **JV**.
 
 ## Inkorg
 
-Tom. Sorterad 29 november 2026 (BÅ, CF, DR–DS, DY–ED): se *Lämpligt att ta i respektive version* under
-*Önskemål*.
+Sorterad 29 november 2026 (BÅ, CF, DR–DS, DY–ED): se *Lämpligt att ta i respektive version* under *Önskemål*.
+Sedan dess:
+
+- **JD** (provet 8 december, iakttagelse i chatten) En smal, hög vit låda vid en väg i Archicad, och en liknande uppe
+  till vänster i bilden. Troligen små hus (förråd, transformatorstationer) som fått höjden av ett träd eller en stolpe
+  intill: laserdatan tar den högsta punkten inom fotavtrycket. *Behöver fastighetsbeteckningen eller en skärmbild från
+  planvyn för att se om det går att filtrera bort.*
 
 ## Måste testas före nästa version
 
@@ -20,27 +25,16 @@ Det som kan ge fel underlag eller filer, och det som nästa version bygger vidar
 bekvämlighet och kan vänta tills tjänsten har använts mer; det står under *Bra att testa vid tillfälle*. En punkt
 kan flyttas mellan rubrikerna när det visar sig att den behövs (eller inte).
 
-### 0.17.9
-
-- **JC** Proxybytet (ägarens fråga 8 december: hur byter jag proxyträden?). Byggt i 0.17.9 som skriptet
-  *Hojdkurvor_byt_till_proxies*. Lägg några Enscape-träd på *HK Proxies* (gärna två granar), kör skriptet och kryssa i.
-  Visas rutan, och står proxyerna på träden med rätt höjd (jämför med de enkla träden)? Kör det igen: samma träd,
-  inga dubbletter? Läs in platsen igen och kör bytet: följer proxyerna med? Klistra in `hojdkurvor_proxies_rapport.txt`
-  (i Dokument).
-
-### 0.17.8.1
-
-- **JB** Våningen på Z 0 (ägarens prov 8 december: importen hamnade på våning 0, som låg på 4 m, och marken fel mot
-  husen; ägaren lägger alltid sådant på en nollplansvåning). Byggd i 0.17.8.1: allt på våningen på Z 0, *Nollplan*
-  skapas under den lägsta om den saknas, marken utan kjol under Z 0. Testa i ett projekt utan våning på 0 (skapas
-  Nollplan, flyttas inga andra våningar?) och i ett med (används den?). Står husen, träden och vattnet på marken?
-
 ### 0.17.8
 
 Platsen för Archicad, steg 1 och 2 i `plan-archicad-tillagg.md` (byggd 8 december). Skriptet är provat mot ett
 låtsas-Archicad med Tapir 2.2.0:s schema, inte i en riktig Archicad. Kör det i ett tomt testprojekt först: det ändrar
 platsinställningarna. Rapporten hamnar bredvid `plats.json` (`hojdkurvor_archicad_rapport.txt`); klistra in den i
 chatten.
+
+*Provet 8 december (0.17.9, lyckat):* platsen kom in med ortofoto, hus och Enscape-träd på marken, och ortofotot
+stämde mot husen och vägarna (bild i chatten). Punkterna nedan är inte besvarade en och en, och rapportfilerna är inte
+inklistrade.
 
 - **IY** Installationen: lägg till repot i Tapirs Script Manager (*Add scripts > A GitHub repository*,
   `agrellarkitektur/hojdkurvor`, mappen `archicad`) och *Reload scripts*. Syns *Hojdkurvor_las_in_platsen* i listan, och
@@ -86,6 +80,12 @@ mus med mitthjulet saknas i testmiljön.
 
 Bekvämlighet, utseende, mobilen och sådant som inte ger fel underlag. Grupperat efter den version där
 testbehovet uppstod.
+
+### 0.17.9
+
+- **JC** Proxybytet, det som inte provades 8 december (första körningen gick bra: Enscape-träden stod på marken med
+  rimliga höjder). Kör skriptet igen: samma träd, inga dubbletter? Läs in platsen igen och kör bytet: följer
+  proxyerna med? Klistra in `hojdkurvor_proxies_rapport.txt` (i Dokument).
 
 ### 0.17.7
 
@@ -251,6 +251,23 @@ bara det enklare flödet (markera, skicka till datorn, beställ), inte 3D-vyn.
 ## Inarbetat ur inkorgen
 
 Det som lämnades i inkorgen och byggdes direkt, så som det lämnades. Testas under *Att testa*.
+
+### 21 december 2026 → 0.17.10 (Lantmäteriets beslut LM2026/189237)
+
+Lantmäteriet beviljade publik visning av Fastighetsindelning, Byggnad och Ortofoto med UpCloud i Stockholm som
+lagring. Kraven ur de beviljade blanketterna står som JE–JV under *0.17.10* nedan. CF är besvarad och struken. BÅ
+står kvar under *Avvaktar* med en ny not.
+
+### 8 december 2026: ägarens prov av 0.17.8.1 och 0.17.9
+
+Ordagrant: *FYI, great success, se bifogat. Var dock tvungen att ta bort githubmappen och lägga till den igen för att
+den skulle hämta in det nya skriptet också (refresh funkade inte ensamt) men det hade kanske löst sig med en omstart
+annars också.*
+
+- **JB** godkänd och struken: marken, husen och träden stod rätt mot varandra på våningen på Z 0.
+- **JC** delvis: första körningen gick bra. Resten står under *Bra att testa*.
+- *Reload scripts* hämtade inte det nya skriptet: står nu under *Installera* i `archicad/README.md`.
+- Den vita lådan vid vägen blev JD i inkorgen.
 
 ### 3 december 2026 → 0.17.7 (testet av 0.17.6)
 
@@ -614,6 +631,7 @@ Grupperat efter den version där de är planerade.
   IFC för terrängen och skissen (båda byggda ändå: skissen i 0.17.4, terrängen i 0.17.5 på ägarens fråga) och
   exempelprojekt. Schakt och fyll följer med geologin.
 - Behålls utan version: AQ (xref). Avvaktar: AP (Lantmäteriet), ED steg 2 (ägarens test av GV).
+- *21 december:* Lantmäteriets beslut om publik visning blev en egen version, **0.17.10** (PU-proxyn), före 0.18.0.
 - Ja: ortofoto i platsanalysbladets kartor och IfcMapConversion i IFC-filerna (båda i 0.17.6), höjd för hus utan
   laserhöjd med Ersätt (0.17.5).
 
@@ -628,7 +646,7 @@ Förslag, ägaren kan flytta punkterna. Punkterna står med full text under sin 
 | 0.20.0 | EB | En inläst IFC-modell blir naturligt ett förslag att jämföra med de andra. Kräver ett IFC-bibliotek (web-ifc). |
 | 0.22.0 → | DS | Samma inpassning som AM (bilagor, etapp 4): PDF:en har skala men måste passas in med punkter. |
 | Inte bestämd | ED steg 2 | Automatiskt byte mot Enscape-proxies kräver ett skript eller insticksprogram per program. |
-| Avvaktar | BÅ, CF | Svar från Lantmäteriet (frågorna skickade 27 november). |
+| Avvaktar | BÅ | Svar från Lantmäteriet (frågorna skickade 27 november). CF besvarad av beslutet 21 december (0.17.10). |
 
 ### 0.16.7 – rättelser efter testet av 0.16.6
 
@@ -740,6 +758,94 @@ de syns bara som tonad referens, utan snäpp eller mätning, och kan döljas.
 standardhusen), hur användarskapade modeller anges i utskrifter (förslag: en källrad med modellnamn,
 bidragsgivare och licens).
 
+### 0.17.10 – PU-proxyn: publik visning av fastighetsgränser, byggnader och ortofoto
+
+Lantmäteriet beviljade 21 december (beslut **LM2026/189237**, fattat av Suzana Velevska Skarin, föredragande för
+Fastighetsindelning Marie Eriksson) att Höjdkurvor visar Fastighetsindelning (ändamål 2 § 4 FRL), Byggnad och Ortofoto
+(art. 6.1 f GDPR) för besökare utan eget konto, med organisationens systemkonto och UpCloud Oy i Stockholm (SE-STO1)
+som lagring. Det som beviljades är **blanketterna som de skickades in**: allt i dem är åtaganden. Lantmäteriet kan
+göra stickprov och återkalla beslutet. Beslutet och de stämplade blanketterna finns som PDF i claude.ai-projektet och
+gäller om något här skiljer sig; planen är `plan-publik-visning.md` där.
+
+**Regler tills listan är klar:**
+
+- Inget PU-data (fastighetsgränser, byggnader, ortofoto) visas för besökare utan konto förrän alla punkter nedan är
+  byggda, kontrollerade mot koden (fil och rad) och ägaren har testat.
+- Inget PU-data får passera eller lagras på servern hos One.com (apps.danaid.cloud), inte heller i loggar eller
+  säkerhetskopior. Bara PU-proxyn ligger hos UpCloud; resten av appen ligger kvar.
+- Systemkontots lösenord och nycklar skrivs aldrig i något repo. De läggs som hemligheter på servern.
+- Dagens väg med besökarens eget konto (webbläsaren hämtar direkt från dl1.lantmateriet.se) finns kvar oförändrad.
+- Fastighetsgränser bara för den valda fastigheten med 100 m runt om (JM), tills Lantmäteriet har beviljat
+  kompletteringen om hela utsnittet (se *Öppna frågor* nedan).
+
+**Gemensamt för alla tre:**
+
+- **JE** Hämtning på begäran: systemkontot hämtar först när en besökare begär ett utsnitt. Ingen förhämtning av
+  områden.
+- **JF** Lagring och behandling bara hos UpCloud i Stockholm. Inget PU-data hos One.com, inte i loggar eller
+  säkerhetskopior.
+- **JG** Gallring: cachen raderas automatiskt efter 30 dagar, av ett jobb på servern, och det ska gå att visa att det
+  körs (logg eller status).
+- **JH** Spärrar mot massnedladdning och automatiserad hämtning, på servern: gräns per IP och tidsenhet,
+  Origin-kontroll och avvisning av uppenbara skript. Systemkontots inloggning lämnar aldrig servern (token till
+  webbläsaren avfärdades 5 december).
+- **JI** Märkning i varje fil med PU-data (DXF, PDF, terrängmodell, kartbilder i zip): produktnamn, © Lantmäteriet,
+  att datat är bearbetat, CC BY 4.0, och att uppgifterna bara får användas för det egna ritarbetet (Fastighetsindelning:
+  *för ritarbetet för den aktuella fastigheten*).
+- **JJ** Samma upplysning visas för besökaren innan nedladdningen, inte bara i filen.
+- **JK** Ingen samkörning med person-, kund- eller medlemsregister, ingen sökning på person, och inga uppgifter om
+  ägare, inskrivningar eller taxering hämtas.
+- **JL** Biblioteket sparar inga data från Lantmäteriet utöver en icke återskapbar kontrollsumma av fotavtrycket.
+  Volymer ritas efter ögonmått, utan snäpp eller mätning mot Lantmäteriets geometri (står i Byggnad och Ortofoto, och
+  stämmer med beslutet 22 november). Kontrollera att inget snäpp mot fotavtryck eller fastighetsgränser är aktivt när
+  man ritar omgivning för biblioteket. *Obs: kontrollsumman sparas i dag i `bibliotek.php` hos One.com (K2 i
+  granskningen 10 december); se JF.*
+
+**Fastighetsindelning (2 § 4 FRL):**
+
+- **JM** Urvalet är den valda fastigheten med 100 m runt om, inte hela utsnittet.
+- **JN** Alla attribut tas bort utom fastighetsbeteckningen, på servern och innan något skickas till webbläsaren.
+- **JO** Inga sammanställningar över flera fastigheter eller ägare.
+- **JP** Spridning bara i kartan, 3D-vyn och nedladdade ritunderlag (DXF, situationsplan som PDF). Ingen annan
+  utlämning, till exempel inget öppet API och ingen GeoJSON-export.
+
+**Byggnad (art. 6.1 f GDPR):**
+
+- **JQ** Bara fotavtryckets geometri. Ändamål, husnummer, adress och objektidentitet tas bort på servern. Kontrollera
+  att ingenting (biblioteket, valen per hus i projektet) använder objektidentiteten.
+- **JR** Högst 4 km² per hämtning, kontrollerat på servern.
+- **JS** Spridning bara i kartan, 3D-vyn, DXF och terrängmodell.
+
+**Ortofoto (art. 6.1 f GDPR):**
+
+- **JT** Högst 4 km² per hämtning, kontrollerat på servern.
+- **JU** Spridning bara i kartan, 3D-vyn, DXF och terrängmodell med ortofoto som textur.
+
+**Före publicering:**
+
+- **JV** Kontroll punkt för punkt: JE–JU mot koden (fil och rad), sedan ägarens prov med en besökare utan konto, och
+  prov på massnedladdning och för stora utsnitt så att de verkligen stoppas. Först därefter visas PU-data utan konto.
+
+**Ägarens del (inte kod):** beställa VPS:en hos UpCloud i SE-STO1 (minsta planen räcker för proxyn); godkänna DPA:n
+och gärna begära UpClouds separata DPA, och spara den med beslutet och UpClouds svar 16 december; kontrollera att
+systemkontot har behörighet till de tre produkterna och vilka tjänster (STAC eller nedladdning) som ska användas;
+intresseavvägning (art. 6.1 f) för Byggnad och Ortofoto, registerförteckning (art. 30) för alla tre och en
+integritetstext på hojdkurvor.se (Claude kan skriva dem); meddela Lantmäteriet innan uppgifter lagras hos en ny
+leverantör om den byts.
+
+**Öppna frågor:**
+
+1. Fastighet + 100 m eller hela utsnittet (högst 4 km²) för fastighetsgränserna? Blanketten som beviljades säger
+   fastighet + 100 m. Ägaren skickar 21 december en kompletteringsansökan (bara fältet Spridning/bearbetning) om hela
+   utsnittet. Till dess gäller JM: besökaren utan konto måste välja en fastighet för att se gränser, och kartan visar
+   gränser bara inom fastigheten + 100 m.
+2. Flera fastigheter i samma projekt (t.ex. grannfastigheter vid en fastighetsreglering)? Blanketten säger *den valda
+   fastigheten*, så nej tills vidare.
+
+**Byggs i tre delar:** proxyn på UpCloud-servern (serversidan i agrellarkitektur/apps, klienten här), läget utan konto
+i gränssnittet med upplysningen och märkningen, och kontrollen JV. Texterna (intresseavvägning, registerförteckning,
+integritetstext) skrivs parallellt.
+
 ### 0.18.0 – arbetsgången och ikoner
 
 Förslag 2 december: ägarens tankar om ett omtag av gränssnittet (HÖ, IA, IB) hör ihop med ikonerna (BL) och den nya
@@ -827,7 +933,6 @@ AO (punkt och radie sparas i projektet) är klar och struken. Kvar, i planens or
 
 ### Avvaktar
 
-- **BÅ** Skicka med datan: kan zip-filen och projektfilen räcka för att någon annan ska kunna öppna platsen och snurra i 3D, utan egen inloggning hos Lantmäteriet? *Bedömning: går, eftersom Lantmäteriets öppna data får spridas med källangivelse (CC BY 4.0). Det sparade resultatet (0.13.6) är redan det som behövs; det skulle läggas i projektfilen som bilaga (etapp 4) eller läsas ur zip-filen. Hänger ihop med AP. Inte gjort. Väntar på svar från Lantmäteriet (frågorna skickade 27 november).*
-- **CF** Konkurrent: hojdkartan.se (C. Frid AB) läser in allt underlag dynamiskt utan att man anger inloggning till Lantmäteriet. Går det med licensvillkoren? *Bedömning: Markhöjdmodellen är en värdefull datamängd under CC BY 4.0 utan personuppgifter och får spridas fritt med källangivelse, också från egen server. Byggnad, Fastighetsindelning och Ortofoto räknar Lantmäteriet som personuppgifter, med egna villkor (prövning, lagring inom EU/EES) som måste läsas innan de visas fritt. Rätten till datan är inte rätt att låta andra använda ditt konto mot tjänsten: det kräver att data hämtas och lagras på egen server, eller besked från Lantmäteriet. Att vem som helst kan hämta datan är redan fallet: den är öppen. Fråga Lantmäteriet (geodatasupport@lm.se) innan något byggs. Hänger ihop med BÅ. Frågorna skickade 27 november: om höjddatan får hämtas med vårt systemkonto och lämnas vidare utan inloggning (och sparas tillfälligt på servern), medan användarens konto hämtar resten; vad som krävs för att visa fastighetsgränser, Byggnad och Ortofoto fritt; och om det går att rita egna modeller efter ögonmått ovanpå fotavtryck och ortofoto. Väntar på svar.*
+- **BÅ** Skicka med datan: kan zip-filen och projektfilen räcka för att någon annan ska kunna öppna platsen och snurra i 3D, utan egen inloggning hos Lantmäteriet? *Bedömning: går, eftersom Lantmäteriets öppna data får spridas med källangivelse (CC BY 4.0). Det sparade resultatet (0.13.6) är redan det som behövs; det skulle läggas i projektfilen som bilaga (etapp 4) eller läsas ur zip-filen. Hänger ihop med AP. Inte gjort.* *21 december: beslutet LM2026/189237 gäller visning och nedladdning för besökarens eget ritarbete (JE–JV), inte att filerna lämnas vidare till andra. För Markhöjdmodellen och de andra öppna datamängderna går det redan; för fastighetsgränser, byggnader och ortofoto behövs ett nytt besked från Lantmäteriet. Prövas efter 0.17.10.*
 
 - **CK** (0.15.0) Platsen till cad-apa har fältet `fasadsol`; prova att *Rita i cad-apa* fungerar som förut. Avvaktar tills cad-apa är i beta och knapparna visas igen (28 november).
