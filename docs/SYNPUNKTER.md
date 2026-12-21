@@ -842,6 +842,26 @@ leverantör om den byts.
 2. Flera fastigheter i samma projekt (t.ex. grannfastigheter vid en fastighetsreglering)? Blanketten säger *den valda
    fastigheten*, så nej tills vidare.
 
+**Ägarens besked 21 december (avstämning före bygget):**
+
+1. **Kontrollsumman tas bort ur biblioteket** (K2 i granskningen 10 december), om matchningen på överlapp blir lika
+   bra (`Bibliotek.matcha`). Rensa `hashar` ur modellerna i databasen. Då sparas inget ur Byggnad hos One.com.
+2. **Snäpp och Ersätt är avstängda när man ritar för biblioteket**, men på för det man bara ritar i sitt eget projekt
+   (JL).
+3. **Syftet styr, inte varje filformat.** De beviljade ändamålen rymmer den användning appen har, med de begränsningar
+   som står i JE–JV. PDF är okej (går inte att mäta exakt i). IFC räknas som modell, likvärdig med en 3D-DXF.
+   Ortofotot följer med som bild (JPG med världsfil), också i Archicad-paketet; att drapera den över en modell kan
+   användaren göra själv. Byggnadernas CSV följer inte med i läget utan konto (den är en lista med attributen, som
+   ändå tas bort). Fastighet + 100 m (JM) och inga sammanställningar (JO, listan över fastigheter i info-filen) gäller
+   oförändrat, eftersom de står uttryckligen i blanketten.
+4. **Proxyns kod i det här repot** (`pu/`, Node, återanvänder `kommunfil.js`, `fastighet.js`, `byggnad.js` och
+   `ortofoto.js`), serverns uppsättning och drift i agrellarkitektur/apps.
+5. **Kommunfilerna cachas på UpCloud.** De kommer från Lantmäteriets nedladdningstjänst (dl1.lantmateriet.se, en zip
+   per kommun och produkt, bakom inloggning) och är just PU-produkterna, så de får inte ligga hos One.com och kan inte
+   hämtas av besökaren utan konto. Filen hämtas igen om Lantmäteriet har ändrat den och raderas 30 dagar efter
+   hämtningen (JG). Ortofotot cachas inte; det läses med Range vid varje anrop.
+6. **Adressen blir `pu.hojdkurvor.se`.**
+
 **Byggs i tre delar:** proxyn på UpCloud-servern (serversidan i agrellarkitektur/apps, klienten här), läget utan konto
 i gränssnittet med upplysningen och märkningen, och kontrollen JV. Texterna (intresseavvägning, registerförteckning,
 integritetstext) skrivs parallellt.
