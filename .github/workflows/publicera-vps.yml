@@ -34,6 +34,7 @@ on:
       - '**.md'
       - 'test/**'
       - 'archicad/**'
+      - 'pu/**'
   workflow_dispatch:
 
 concurrency:
@@ -81,7 +82,7 @@ jobs:
       - name: Packa urvalet
         run: |
           mkdir -p ut
-          git archive HEAD -- . ':!test' ':!docs' ':!archicad' ':!.github' ':!CLAUDE.md' ':!.gitignore' | tar -x -C ut
+          git archive HEAD -- . ':!test' ':!docs' ':!archicad' ':!pu' ':!.github' ':!CLAUDE.md' ':!.gitignore' | tar -x -C ut
           # Länken till källkoden går till just den här commiten (AGPL §13, js/kalla.js).
           grep -q "commit: ''" ut/js/kalla.js || { echo "::error::js/kalla.js saknar raden commit: ''"; exit 1; }
           sed -i "s/commit: ''/commit: '$GITHUB_SHA'/" ut/js/kalla.js

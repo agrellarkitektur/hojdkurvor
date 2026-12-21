@@ -1,0 +1,18 @@
+{
+  "name": "hojdkurvor-pu",
+  "version": "0.17.10",
+  "private": true,
+  "description": "PU-proxyn för Höjdkurvor: fastighetsgränser, byggnader och ortofoto för besökare utan eget konto (Lantmäteriets beslut LM2026/189237).",
+  "license": "AGPL-3.0-or-later",
+  "main": "server.js",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node server.js",
+    "gallra": "node gallra.js",
+    "test": "node test/pu.test.js"
+  },
+  "dependencies": {
+    "clipper-lib": "6.4.2",
+    "jpeg-js": "0.4.4"
+  }
+}

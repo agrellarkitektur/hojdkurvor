@@ -321,6 +321,16 @@
     const d = new SQL.Database(new Uint8Array(gpkgBytes));
     try {
       const fraga = (q, p) => { const st = d.prepare(q); if (p) st.bind(p); const rader = []; while (st.step()) rader.push(st.getAsObject()); st.free(); return rader; };
+      return lasDatabas(fraga, tmBox, opt);
+    } finally { d.close(); }
+  }
+
+  /**
+   * Samma som lasGpkg, men med en färdig frågefunktion fraga(sql, parametrar) → [rad]. Används av
+   * PU-proxyn (0.17.10, pu/), som läser GeoPackagen från disken med node:sqlite i stället för sql.js.
+   */
+  function lasDatabas(fraga, tmBox, opt = {}) {
+    {
       const alla = fraga("SELECT c.table_name AS t, g.column_name AS g, g.srs_id AS srs FROM gpkg_contents c JOIN gpkg_geometry_columns g ON g.table_name = c.table_name WHERE c.data_type = 'features'");
       const ut = [], info = [];
       const q = n => `"${String(n).replace(/"/g, '""')}"`;
@@ -356,7 +366,7 @@
         }
       }
       return { objekt: ut, tabeller: info };
-    } finally { d.close(); }
+    }
   }
 
   // ------------------------------------------------------------------
@@ -403,5 +413,5 @@
     return { objekt, tabeller };
   }
 
-  return { PRODUKTER, hamtaKommun, listaSparade, taBort, sql, lasGeometri, klippRing, klippLinje, rtreeSok, huvudBox, lasGpkg, tmRuta, lasUtsnitt };
+  return { PRODUKTER, hamtaKommun, listaSparade, taBort, sql, lasGeometri, klippRing, klippLinje, rtreeSok, huvudBox, lasGpkg, lasDatabas, tmRuta, lasUtsnitt };
 }));

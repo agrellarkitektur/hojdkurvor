@@ -35,6 +35,18 @@ Joseph Myers (ingen särskild licens, fri att använda), delar av FPDF
 (tillåtande licens) och pako (MIT och Zlib). De följer med jsPDF:s egen
 licenstext.
 
+## PU-proxyn (`pu/`, 0.17.10)
+
+Proxyn körs bara på servern hos UpCloud och följer inte med appen eller releaserna. Den läser
+`js/` och `vendor/` ovan (proj4js, geotiff.js, JSZip) och har två egna beroenden från npm, som
+installeras med `npm ci` i `pu/` (låsta i `pu/package-lock.json`). Licenstexterna följer med
+paketen i `pu/node_modules/`.
+
+| Paket | Version | Används till | Licens |
+|---|---|---|---|
+| [clipper-lib](https://sourceforge.net/projects/jsclipper/) (Angus Johnsons Clipper i JavaScript) | 6.4.2 | Fastigheten + 100 m: bufferten och klippningen | BSL-1.0 (Boost Software License) |
+| [jpeg-js](https://github.com/jpeg-js/jpeg-js) | 0.4.4 | Ortofotot som JPEG | BSD-3-Clause |
+
 ## Typsnitt (`vendor/fonts/`)
 
 | Typsnitt | Används till | Licens | Licenstext |

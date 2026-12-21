@@ -66,7 +66,7 @@ assert.ok(las('LICENSES/GPL-3.0.txt').startsWith('GNU GENERAL PUBLIC LICENSE'), 
 
 // Licenshuvudet i alla egna källfiler (inte vendor/)
 const MONSTER = [['js', /\.js$/], ['.', /^(config\.js|app\.css|.*\.php|.*\.html)$/], ['test', /\.(js|py|html)$/],
-  ['test/data', /\.py$/], ['.github/workflows', /\.yml$/]];
+  ['test/data', /\.py$/], ['.github/workflows', /\.yml$/], ['pu', /\.js$/], ['pu/test', /\.js$/]];
 let antal = 0;
 for (const [kat, re] of MONSTER) {
   for (const f of fs.readdirSync(path.join(rot, kat)).filter(n => re.test(n))) {
