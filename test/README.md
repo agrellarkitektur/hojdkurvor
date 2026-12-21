@@ -458,6 +458,30 @@ Gränssnittstestet (testservern ska vara igång): kryssrutan och raden med antal
 Archicad, mappen `archicad/` i zip-filen med egen vridning (ortofotot, TIN:en, talen), och skriptet som läser zip-filen
 i låtsas-Archicad.
 
+## PU-proxyn och läget utan konto (0.17.10)
+
+```
+node test/pu.test.js
+```
+
+Klienten (`js/pu.js`) mot låtsade svar: provnyckeln, frågorna, formen på resultaten, märkningen och texten i
+JPEG och PNG.
+
+```
+cd pu && npm ci && node --disable-warning=ExperimentalWarning test/pu.test.js
+```
+
+Proxyn mot ett låtsas-Lantmäteriet med låtsasfilerna i `test/data`: spärrarna, urvalet fastighet + 100 m,
+attributen, ytkontrollen, cachen, gallringen, taket, höjddatan med Range och loggen.
+
+```
+python3 test/pu_test.py test/ut ritning
+```
+
+Hela flödet i Chromium mot testservern och den riktiga proxyn (startas av testet på port 8417): utan
+provnyckel som förut, med provnyckeln Skapa utan inloggning, inget direkt till Lantmäteriet, upplysningen
+och märkningen i zip-filen. Kräver `npm ci` i `pu/`.
+
 ## Testdata
 
 Testservern behöver ett syntetiskt landskap kring testtomten i Kinda

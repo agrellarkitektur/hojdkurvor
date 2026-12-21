@@ -99,6 +99,9 @@ Internt heter temana `ritning`, `lugn` och `mork`.
 - `cadApaUrl` – adress till cad-apa. Standard `https://cad-apa.danaid.cloud/`.
 - `visaCadApa` – visar knapparna som skickar platsen till cad-apa (*Rita i cad-apa*, *Fortsätt rita i cad-apa*, *Spara platsfil för cad-apa*). `false` sedan 0.16.6, tills cad-apa är i beta.
   Skissen tillbaka tas bara emot från samma ursprung.
+- `puProxy` – PU-proxyn för läget utan konto (0.17.10), `https://pu.hojdkurvor.se`. Tomt värde stänger av läget.
+- `puOppen` – `true` först när kontrollen JV är klar och ägaren har testat (`docs/PU-KONTROLL.md`). Till dess används
+  läget bara i en webbläsare som har öppnat sidan med provnyckeln (`?puprov=…`, `?puprov=bort` tar bort den).
 - `inloggning` – endast för intranät: förifylld inloggning till Lantmäteriet
   för alla som öppnar sidan. Använd organisationens systemkonto.
 
@@ -140,8 +143,9 @@ byter värdnamn måste proxyn skicka med det ursprungliga `Host`.
 Användarskapade omgivningsbyggnader (0.17.7), till exempel landmärken som standardhusen ur laserdatan gör fel. Alla
 kan läsa (`GET bibliotek.php?bbox=E1,N1,E2,N2` i SWEREF 99 TM, `?id=` för en modell med versioner); bara den som har
 bibliotekets nyckel kan lägga in modeller och ändra status (POST, rubriken `X-Bibliotek-Nyckel`). Öppet inskick med
-villkor kommer senare. Biblioteket sparar inget ur Lantmäteriets byggnadsskikt: modellen har en kontrollsumma av
-husets fotavtryck och sitt eget fotavtryck för matchningen (`js/bibliotek.js`).
+villkor kommer senare. Biblioteket sparar inget ur Lantmäteriets byggnadsskikt: modellen har bara sitt eget fotavtryck
+för matchningen på överlapp (`js/bibliotek.js`). Kontrollsumman av husets fotavtryck togs bort i 0.17.10, och gamla
+summor rensas ur databasen nästa gång biblioteket öppnas.
 
 Inställningarna står i `bibliotek-config.php` på servern, i mappen ovanför appen eller i appens mapp (publiceringen
 skickar aldrig `*-config.php` och tar aldrig bort den):
@@ -154,6 +158,26 @@ skickar aldrig `*-config.php` och tar aldrig bort den):
 (`bibliotek.sqlite`) om PHP har pdo_sqlite, annars en JSON-fil (`bibliotek.json`). Öppna
 <https://hojdkurvor.se/bibliotek.php> för att se om biblioteket är uppsatt. Utan inställningar svarar läsningen med
 en tom lista, och appen använder standardhusen.
+
+## PU-proxyn (pu/, 0.17.10)
+
+Fastighetsgränser, byggnader och ortofoto för besökare utan eget konto hos Lantmäteriet, med organisationens
+systemkonto (Lantmäteriets beslut LM2026/189237). Node-tjänst på en egen server hos UpCloud i Stockholm
+(<https://pu.hojdkurvor.se>), aldrig på VPS:en hos One.com. Den läser kommunfilerna med samma kod som appen
+(`js/kommunfil.js`, `fastighet.js`, `byggnad.js`, `ortofoto.js`) och tar bort attributen och gör urvalet innan
+något skickas:
+
+- `GET /v1/fastighet` – den valda fastigheten med 100 m runt om (`PU_FASTIGHET_BUFFERT`), bara beteckningar,
+  gränstyp och lägesosäkerhet. `GET /v1/fastighet/vid` – beteckningen vid en punkt.
+- `GET /v1/byggnad` – fotavtrycken, utan attribut. `GET /v1/ortofoto` – bilden över utsnittet som JPEG.
+- `GET /v1/hojd/<ruta>.tif` – Markhöjdmodell (öppna data) med Range, så att Skapa går utan konto.
+- `GET /status` – öppen eller stängd, gallringen och cachen.
+
+Högst 4 km² per hämtning, gränser per IP-adress, bara anrop från Höjdkurvor i en webbläsare. Kommunfilerna sparas
+på servern och raderas 30 dagar efter hämtningen (timern `hojdkurvor-pu-gallring`). Stängd tills ägaren öppnar den
+(`pu-drift oppna`). Tester: `pu/test/pu.test.js` (efter `npm ci` i `pu/`). Publiceras av
+`.github/workflows/publicera-pu.yml`; driften står i `drift/pu/` i agrellarkitektur/apps. Kraven mot koden:
+`docs/PU-KONTROLL.md`.
 
 ## stac.php och geodata.php
 
@@ -193,6 +217,7 @@ Vanlig JavaScript utan byggsteg. Varje fil lägger ett globalt objekt på `windo
 - `js/byggnad.js` – befintliga byggnader: höjd och takform ur laserdatan, DXF, CSV och volymer; tar bort träd vid husen
 - `js/ifc.js` (`Ifc`) – befintliga byggnader som IFC4 (extruderade volymer, egenskaper, stabila GlobalId) och från 0.17.3 träden (ett IfcGeographicElement per träd); från 0.17.4 skissen och den samlade filen, från 0.17.5 terrängen (`terrang`) och ersatta hus i byggnadernas fil
 - `js/fastighet.js` – fastighetsgränser, gränspunkter och beteckningar, DXF
+- `js/pu.js` (`Pu`, 0.17.10) – läget utan konto: frågorna till PU-proxyn, provnyckeln, märkningen (`markning`) och märkningen i JPEG och PNG
 - `js/archicad.js` (`Archicad`, 0.17.8) – platsen för Archicad-skriptet: Archicads koordinater (ramen), survey point och nord, ortofotot i Archicads axlar, marken som TIN, vattenytor och byggnadernas ytor; steget `skapaArchicad` i `app.js` skriver `archicad/` i zip-filen
 - `archicad/` (0.17.8, proxybytet 0.17.9) – skripten för Archicad (Tapir, Python med standardbiblioteket), se `archicad/README.md`. Följer inte med till servern
 - `js/stompunkt.js` – Stompunkt Direkt: sökning inom utsnittet, DXF och CSV

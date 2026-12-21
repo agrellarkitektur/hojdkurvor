@@ -190,6 +190,14 @@ node test/behorighet.test.js
 ```
 
 ```
+node test/pu.test.js
+```
+
+```
+node pu/test/pu.test.js
+```
+
+```
 python3 test/archicad_test.py
 ```
 
@@ -296,6 +304,12 @@ python3 test/archicad_0178_test.py test/ut ritning
 ```
 python3 test/behorighet_test.py test/ut ritning
 ```
+
+```
+python3 test/pu_test.py test/ut ritning
+```
+
+`pu/test/pu.test.js` och `pu_test.py` kräver `npm ci` i `pu/` (PU-proxyn, 0.17.10).
 
 Kör enhetstestet efter ändringar i beräkningarna och gränssnittstesterna efter
 ändringar i panelen. Titta på skärmbilderna i alla tre teman, och rendera

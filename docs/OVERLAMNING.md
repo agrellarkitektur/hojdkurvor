@@ -1,12 +1,41 @@
 # Överlämning
 
 Läget när en session slutar, så att nästa kan ta vid. Skrivs om vid varje
-överlämning; historiken finns i git. Senast: 21 december 2026, dokumentationsrunda efter Lantmäteriets beslut
-(ingen ny version; koden är 0.17.9.1).
+överlämning; historiken finns i git. Senast: 21 december 2026, 0.17.10 (PU-proxyn och läget utan konto) byggt på
+grenen `v0.17.10`, inte publicerat (`main` är 0.17.9.1).
 
 ## Läget
 
-- **21 december: publik visning beviljad** (bara dokumentation, ingen kod). Lantmäteriet beviljade publik visning av
+- **0.17.10 på grenen `v0.17.10`** (21 december, ägarens klartecken samma dag), inte på `main` och inte publicerad.
+  Versionsnumret är inte höjt än (`js/version.js` är 0.17.9.1). Byggt:
+  - **PU-proxyn** `pu/` (Node 22.13+, `node:sqlite`, beroendena clipper-lib och jpeg-js i `pu/package.json`):
+    `server.js` (adresserna), `urval.js` (fastighet + 100 m med Clipper, attributen bort, 4 km²), `cache.js`
+    (kommunfilerna på disken, HEAD högst en gång i timmen, gallring 30 dagar och tak 12 GB), `sparrar.js`
+    (Origin, User-Agent, Sec-Fetch, gränser per IP, stängd utan provnyckel), `gallra.js` (jobbet),
+    `installningar.js` (miljön). `js/kommunfil.js` har fått `lasDatabas` så att proxyn läser GeoPackagen från
+    disken. Publiceras av `.github/workflows/publicera-pu.yml` (testar vid varje push som rör `pu/`, laddar upp vid
+    `main` eller för hand); `pu/` är undantagen i de andra arbetsflödena. Värdnycklarna i `.github/known_hosts_pu`.
+  - **Serverns uppsättning** i agrellarkitektur/apps, grenen `pu-proxy`: `drift/pu/pu-drift.sh` (installera,
+    hemligheter, nyckel, status, oppna/stang, buffert, gallra), `drift/pu/known_hosts`, `drift/pu/README.md`.
+    Inte körd på servern än.
+  - **Läget utan konto** i appen (`js/pu.js`, `config.js` `puProxy`/`puOppen`): Skapa utan inloggning när
+    provnyckeln finns i webbläsaren (`?puprov=…`) eller `puOppen` är satt. Höjddata genom proxyn
+    (`Terrang.huvud`, `opts.urlFor`), fastighetsgränser för den valda fastigheten (+ 100 m; punkten ur *Hämta från
+    kartan* sparas som `plats.fastighetspunkt`), byggnader utan attribut (nyckeln `g:x:y` ur geometrin), ortofoto som
+    JPEG från proxyn. Laserdata, träd, ytmodell, skuggor, sol på fasaderna, byggnadshöjder, stompunkter och marktäcke
+    hoppas över med en varning. Märkningen (JI) i info-filen, DXF (lagret KALLA), JPG (kommentar), PNG (iTXt) och
+    PDF:ernas källrad; upplysningen (JJ) ovanför *Ladda ner* och före 3D-bilderna. Ingen byggnads-CSV utan konto.
+  - **I alla lägen:** listan över fastigheterna i utsnittet är borta ur info-filen (besked 3), och bibliotekets
+    kontrollsumma är borta (besked 1; `bibliotek.php` rensar gamla summor och kör VACUUM).
+  - Ägarens besked under bygget (8–10 i `docs/SYNPUNKTER.md`): höjddata via proxyn, objekttypen bort, gränstyp och
+    lägesosäkerhet kvar.
+  - **Kontrollen JV:** `docs/PU-KONTROLL.md` (krav, fil och rad, status). Prövat: `pu/test/pu.test.js`,
+    `test/pu.test.js`, `test/pu_test.py` (alla tre teman), alla enhetstester, `ui_test.py`, `fastighetsnamn_test.py`,
+    `behorighet_test.py`, `bibliotek_0177_test.py` (nu matchning på överlapp), `projekt_test.py`.
+  - **Inte gjort:** besked 2 (snäpp och Ersätt avstängda när man ritar för biblioteket), PDF:erna och 3D-bilderna
+    lästa i läget utan konto, CHANGELOG/Om-sidan/instruktioner, versionen, och allt på servern.
+
+- **21 december: publik visning beviljad** (dokumentationsrundan, commit 8e94cfb). Lantmäteriet beviljade publik visning av
   Fastighetsindelning, Byggnad och Ortofoto för besökare utan eget konto, med organisationens systemkonto och UpCloud
   Oy i Stockholm som lagring (beslut LM2026/189237). Det blir en egen version, **0.17.10 (PU-proxyn)**, före 0.18.0.
   Kraven ur blanketterna är JE–JV under *0.17.10* i `docs/SYNPUNKTER.md`; reglerna och var delarna ska ligga står i
@@ -658,6 +687,19 @@ december).
 ytkontroll, spärrar, cache, gallring) → läget utan konto i appen, upplysningen före nedladdning, märkningen i alla
 filer, kontroll av biblioteket och snäpp → texterna (intresseavvägning, registerförteckning, integritetstext) →
 kontrollen JV och ägarens prov.
+
+**Gjort 21 december** (grenen `v0.17.10`, se *Läget* överst): servern är beställd och grundinstallerad
+(`overlamning-upcloud-server.md` i claude.ai-projektet), proxyn och läget utan konto är byggda och prövade, serverns
+uppsättning ligger på grenen `pu-proxy` i apps. Kvar: besked 2, märkningen i PDF:erna och 3D-bilderna läst,
+installationen på servern, texterna och ägarens prov.
+
+**Så fungerar läget utan konto:** `Pu.aktiv()` (`js/pu.js`) kräver `puProxy` och antingen `puOppen` eller
+provnyckeln i `localStorage` (`hk-pu-prov`, sparas av `?puprov=…`). Proxyn är också stängd utan provnyckeln
+(`PU_OPPEN=0`). `lasSkapaVal` sätter `kor.pu` när inloggningen saknas; `planeraSkapa` gör `kor.auth` till proxyns
+huvuden (`Terrang.huvud` i `karna.js` tar Basic-sträng eller huvuden) och `kor.hojdOpt` till `{ urlFor: Pu.hojdUrl }`,
+och stänger av det som kräver eget konto (`PU_KRAVER_KONTO`). Stegen för byggnader, fastigheter och ortofoto har en
+gren för `kor.pu`; `kor.puProdukter` samlar vilka produkter som kom med, och `forberedZip` sätter `state.puMarkning`
+(sparas också i `senaste.puMarkning` för inlästa resultat). Testservern + proxyn: `test/pu_test.py`.
 
 ## 0.17.8
 
@@ -2004,8 +2046,15 @@ vilka andra system som passar. Text med EPSG eller SWEREF-namn går före.
 
 ## Nästa session
 
-Först **0.17.10, PU-proxyn** (se *Publik visning (0.17.10)*): gå igenom koden mot JE–JV, föreslå proxyn och vänta på
-ägarens klartecken innan något byggs. Servern hos UpCloud är inte beställd än (21 december).
+Först **resten av 0.17.10** (se *Publik visning (0.17.10)* och `docs/PU-KONTROLL.md`):
+
+1. Besked 2: snäpp mot Lantmäteriets fotavtryck och gränser och *Ersätt* avstängda när man ritar för biblioteket
+   (fråga ägaren hur *ritar för biblioteket* ska avgöras: rollen Omgivning, Dela-dialogen eller ett eget läge).
+2. Rendera PDF:erna och 3D-bilderna i läget utan konto och läs märkningen; fyll i `docs/PU-KONTROLL.md`.
+3. Ägaren installerar servern (`drift/pu/README.md` i apps, efter att grenen `pu-proxy` är sammanslagen) och lägger
+   `PU_SSH_KEY`; publicera proxyn för hand från grenen; `pu-drift status`.
+4. Höj till 0.17.10, CHANGELOG, Om-sidan, instruktionerna (läget utan konto), slå ihop med `main` (`puOppen: false`)
+   så att ägaren kan prova med provnyckeln på hojdkurvor.se. Öppna (`pu-drift oppna`, `puOppen: true`) först efter JV.
 
 Kvar från flytten (se `docs/FLYTT.md`): ta bort FTP-hemligheterna och `stang-webbhotellet.yml` när avstängningen är
 gjord. (`url` i `apps/hojdkurvor/app.json` i agrellarkitektur/apps är klar: <https://hojdkurvor.se/>.)

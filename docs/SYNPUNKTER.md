@@ -875,6 +875,20 @@ leverantör om den byts.
 i gränssnittet med upplysningen och märkningen, och kontrollen JV. Texterna (intresseavvägning, registerförteckning,
 integritetstext) skrivs parallellt.
 
+**Ägarens besked 21 december (under bygget):**
+
+8. **Höjddata via proxyn.** Skapa kräver höjddata, så utan konto läses Markhöjdmodell (öppna data) genom proxyn
+   (`/v1/hojd/`, Range, inget sparas). Laserdata, stompunkter och marktäcke kräver fortfarande eget konto.
+9. **Byggnadernas objekttyp tas också bort** (bara fotavtrycket, som blanketten säger).
+10. **Gränstyp och lägesosäkerhet behålls** för fastighetsgränserna: *vilken gränstyp det är och om den är osäker
+    eller inte ingår nog i begreppet att vi redovisar gränser.* Mätmetoden och gränspunkternas attribut följer inte med.
+
+**Läget 21 december (grenen `v0.17.10`):** proxyn (`pu/`) och läget utan konto (`js/pu.js`) är byggda och prövade,
+servern har sin uppsättning i agrellarkitektur/apps (`drift/pu/`). Kraven mot koden, fil och rad, står i
+`docs/PU-KONTROLL.md`. Kvar före ägarens prov: besked 2 (snäpp och Ersätt för biblioteket), PDF:erna och
+3D-bilderna lästa i läget utan konto, och installationen på servern. Besked 1 (kontrollsumman bort) är byggt:
+matchningen på överlapp ger samma träff i `bibliotek_0177_test.py`.
+
 ### 0.18.0 – arbetsgången och ikoner
 
 Förslag 2 december: ägarens tankar om ett omtag av gränssnittet (HÖ, IA, IB) hör ihop med ikonerna (BL) och den nya

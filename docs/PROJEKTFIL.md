@@ -63,6 +63,7 @@ Lantmäteriets objektidentitet (hus) eller läget (träd) och användarens egna 
     "nollpunkt": { "typ": "auto" },     // eller { "typ": "egen", "x", "y", "z" } i zonen och RH 2000
     "vridning": { "typ": "ingen", "grader": 0 },   // ingen | sann | egen (grader medurs)
     "horisontpunkt": null,              // [x, y] i SWEREF 99 TM, eller null = utsnittets mitt
+    "fastighetspunkt": null,            // [x, y] i SWEREF 99 TM från Hämta från kartan (0.17.10), eller null
     "last": false                       // området är låst (0.14.3); saknas = false
   },
 
