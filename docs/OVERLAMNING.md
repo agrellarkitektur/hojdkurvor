@@ -32,7 +32,7 @@ grenen `v0.17.10`, inte publicerat (`main` är 0.17.9.1).
   - **Kontrollen JV:** `docs/PU-KONTROLL.md` (krav, fil och rad, status). Prövat: `pu/test/pu.test.js`,
     `test/pu.test.js`, `test/pu_test.py` (alla tre teman), alla enhetstester, `ui_test.py`, `fastighetsnamn_test.py`,
     `behorighet_test.py`, `bibliotek_0177_test.py` (nu matchning på överlapp), `projekt_test.py`.
-  - **Inte gjort:** besked 2 (snäpp och Ersätt avstängda när man ritar för biblioteket), PDF:erna och 3D-bilderna
+  - **Inte gjort:** laserdata och marktäcke utan konto (besked 11), stompunkterna bort, besked 2 (snäpp och Ersätt avstängda när man ritar för biblioteket), PDF:erna och 3D-bilderna
     lästa i läget utan konto, CHANGELOG/Om-sidan/instruktioner, versionen, och allt på servern.
 
 - **21 december: publik visning beviljad** (dokumentationsrundan, commit 8e94cfb). Lantmäteriet beviljade publik visning av
@@ -2048,12 +2048,19 @@ vilka andra system som passar. Text med EPSG eller SWEREF-namn går före.
 
 Först **resten av 0.17.10** (se *Publik visning (0.17.10)* och `docs/PU-KONTROLL.md`):
 
-1. Besked 2: snäpp mot Lantmäteriets fotavtryck och gränser och *Ersätt* avstängda när man ritar för biblioteket
+1. **Allt som går ska fungera utan inloggning** (ägarens besked 21 december, 11 i `docs/SYNPUNKTER.md`). I dag
+   hoppas laserdata och marktäcke över utan konto (`PU_KRAVER_KONTO` i `app.js`). Bygg dem genom proxyn, som
+   höjddatan: laserdatans COPC-rutor med Range (`/v1/laser/…`, egna gränser per IP och i nginx, inget sparas), och
+   marktäckets kommunfil cachad på servern med samma gallring och skickad vidare till webbläsaren (öppna data, inga
+   attribut tas bort). Då kommer träd, ytmodell, skuggstudie, sol på fasaderna och byggnadshöjder med utan konto.
+   **Stompunkter avvecklas**: Lantmäteriet slutar med Stompunkt Direkt som gratisprodukt nästa år. Inte genom proxyn;
+   ta bort funktionen helt när den upphör (fråga ägaren om datumet, eller ta bort den direkt om ägaren vill).
+2. Besked 2: snäpp mot Lantmäteriets fotavtryck och gränser och *Ersätt* avstängda när man ritar för biblioteket
    (fråga ägaren hur *ritar för biblioteket* ska avgöras: rollen Omgivning, Dela-dialogen eller ett eget läge).
-2. Rendera PDF:erna och 3D-bilderna i läget utan konto och läs märkningen; fyll i `docs/PU-KONTROLL.md`.
-3. Ägaren installerar servern (`drift/pu/README.md` i apps, efter att grenen `pu-proxy` är sammanslagen) och lägger
+3. Rendera PDF:erna och 3D-bilderna i läget utan konto och läs märkningen; fyll i `docs/PU-KONTROLL.md`.
+4. Ägaren installerar servern (`drift/pu/README.md` i apps, efter att grenen `pu-proxy` är sammanslagen) och lägger
    `PU_SSH_KEY`; publicera proxyn för hand från grenen; `pu-drift status`.
-4. Höj till 0.17.10, CHANGELOG, Om-sidan, instruktionerna (läget utan konto), slå ihop med `main` (`puOppen: false`)
+5. Höj till 0.17.10, CHANGELOG, Om-sidan, instruktionerna (läget utan konto), slå ihop med `main` (`puOppen: false`)
    så att ägaren kan prova med provnyckeln på hojdkurvor.se. Öppna (`pu-drift oppna`, `puOppen: true`) först efter JV.
 
 Kvar från flytten (se `docs/FLYTT.md`): ta bort FTP-hemligheterna och `stang-webbhotellet.yml` när avstängningen är

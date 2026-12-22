@@ -882,6 +882,8 @@ integritetstext) skrivs parallellt.
 9. **Byggnadernas objekttyp tas också bort** (bara fotavtrycket, som blanketten säger).
 10. **Gränstyp och lägesosäkerhet behålls** för fastighetsgränserna: *vilken gränstyp det är och om den är osäker
     eller inte ingår nog i begreppet att vi redovisar gränser.* Mätmetoden och gränspunkternas attribut följer inte med.
+11. **Allt som går ska finnas utan inloggning** (21 december, efter bygget): laserdata och marktäcke ska också gå
+    genom proxyn (öppna data). Stompunkter avvecklas, eftersom Lantmäteriet slutar med dem som gratisprodukt nästa år.
 
 **Läget 21 december (grenen `v0.17.10`):** proxyn (`pu/`) och läget utan konto (`js/pu.js`) är byggda och prövade,
 servern har sin uppsättning i agrellarkitektur/apps (`drift/pu/`). Kraven mot koden, fil och rad, står i
