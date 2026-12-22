@@ -2058,8 +2058,10 @@ Först **resten av 0.17.10** (se *Publik visning (0.17.10)* och `docs/PU-KONTROL
 2. Besked 2: snäpp mot Lantmäteriets fotavtryck och gränser och *Ersätt* avstängda när man ritar för biblioteket
    (fråga ägaren hur *ritar för biblioteket* ska avgöras: rollen Omgivning, Dela-dialogen eller ett eget läge).
 3. Rendera PDF:erna och 3D-bilderna i läget utan konto och läs märkningen; fyll i `docs/PU-KONTROLL.md`.
-4. Ägaren installerar servern (`drift/pu/README.md` i apps, efter att grenen `pu-proxy` är sammanslagen) och lägger
-   `PU_SSH_KEY`; publicera proxyn för hand från grenen; `pu-drift status`.
+4. **Servern är klar (22 december):** `pu-drift installera` och `pu-drift hemligheter` körda, `PU_SSH_KEY` lagd,
+   proxyn publicerad (commit 8f2733f, push till grenen `v0.17.10` laddar upp tills sammanslagningen; ta då bort
+   grenen ur villkoren i `publicera-pu.yml`), tjänsten igång och stängd, gallringen körd utan fel. Grenen `pu-proxy`
+   i apps är inte sammanslagen än.
 5. Höj till 0.17.10, CHANGELOG, Om-sidan, instruktionerna (läget utan konto), slå ihop med `main` (`puOppen: false`)
    så att ägaren kan prova med provnyckeln på hojdkurvor.se. Öppna (`pu-drift oppna`, `puOppen: true`) först efter JV.
 
