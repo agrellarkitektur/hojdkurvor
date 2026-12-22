@@ -230,5 +230,11 @@
     return ut.buffer;
   }
 
-  return { jpegKommentar, pngText, adress, provnyckel, lasProvnyckel, aktiv, huvud, hojdUrl, laserUrl, marktacke, fastigheter, fastighetVid, byggnader, husId, ortofoto, markning, PRODUKT };
+  /** Texterna om läget utan konto på instruktions- och Om-sidan (data-pu) syns bara när läget är öppet i webbläsaren. */
+  function visaTexter(dok) { if (aktiv()) dok.querySelectorAll('[data-pu]').forEach(el => { el.hidden = false; }); }
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => visaTexter(document)); else visaTexter(document);
+  }
+
+  return { visaTexter, jpegKommentar, pngText, adress, provnyckel, lasProvnyckel, aktiv, huvud, hojdUrl, laserUrl, marktacke, fastigheter, fastighetVid, byggnader, husId, ortofoto, markning, PRODUKT };
 }));

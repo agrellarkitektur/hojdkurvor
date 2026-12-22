@@ -284,6 +284,20 @@ prov('Ersätt efter ögonmått (0.17.10): en ren form med räta hörn, aldrig hu
   assert.strictEqual(l.typ, 'polygon'); assert.strictEqual(l.pts.length, 6); assert(rat(l.pts));
   l.pts.forEach((p, i) => { const q = l.pts[(i + 1) % 6]; nara(Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) * 2) / 2, Math.hypot(q[0] - p[0], q[1] - p[1]), 3e-3); });
   assert(Math.abs(K.area(l.pts) - Math.abs(K.area(Lf))) < 0.1 * Math.abs(K.area(Lf)));
+  // vinkeln som två block (22 december): huvuddelen går hela vägen, den andra in till dess nock, och skalet är formen
+  const hornAv = q => { const c = Math.cos(q.vrid * RAD), s = Math.sin(q.vrid * RAD); return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([m, n]) => [q.x + m * q.b / 2 * c - n * q.d / 2 * s, q.y + m * q.b / 2 * s + n * q.d / 2 * c]); };
+  for (let k = 0; k < 4; k++) for (const g of [0, 31.7, 120, 250]) {
+    const o = K.ogonmatt(ut([[0, 0], [15.3, 0], [15.3, 7.2], [7.4, 7.2], [7.4, 14.1], [0, 14.1]].map(([x, y]) => [k & 1 ? -x : x, k & 2 ? -y : y]), g));
+    for (const huvud of [0, 1]) {
+      const d = K.vinkelDelar(o.vinkel, huvud), skal = K.union(d.map(hornAv));
+      assert.strictEqual(d[0].arm, huvud); assert.strictEqual(skal.length, 1); assert.strictEqual(skal[0].length, 6, `skalet ${k} ${g} ${huvud}`);
+      nara(K.area(skal[0]), K.area(o.pts), 0.05);
+      assert(halv(d[0].b) && halv(d[0].d) && halv(d[1].d));
+      // den andra delens inre ände ligger på huvuddelens mittlinje
+      const e = [d[1].x - Math.cos(d[1].vrid * RAD) * d[1].b / 2, d[1].y - Math.sin(d[1].vrid * RAD) * d[1].b / 2], r0 = d[0].vrid * RAD;
+      nara((e[0] - d[0].x) * -Math.sin(r0) + (e[1] - d[0].y) * Math.cos(r0), 0, 2e-3);
+    }
+  }
   // runt hus: en cylinder; triangel: en rektangel med ungefär samma yta
   const rund = K.ogonmatt(ut(Array.from({ length: 24 }, (_, i) => [6.1 * Math.cos(i * 15 * RAD), 6.1 * Math.sin(i * 15 * RAD)]), 0));
   assert.strictEqual(rund.typ, 'cylinder'); nara(rund.b, 12, 1e-9);

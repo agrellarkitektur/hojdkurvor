@@ -7,14 +7,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Höjdkurvor – kartan</title>
   <meta name="description" content="Höjdkurvor, markmodell, punktmoln och annat projekteringsunderlag ur Lantmäteriets öppna data, för Archicad, Revit och AutoCAD.">
-  <script src="js/version.js?v=0.17.9.1"></script>
-  <script src="js/kalla.js?v=0.17.9.1" defer></script>
-  <script src="js/tema.js?v=0.17.9.1"></script>
-  <script src="js/synpunkter.js?v=0.17.9.1" defer></script>
-  <script src="js/stod.js?v=0.17.9.1" defer></script>
+  <script src="js/version.js?v=0.17.10"></script>
+  <script src="js/kalla.js?v=0.17.10" defer></script>
+  <script src="js/tema.js?v=0.17.10"></script>
+  <script src="js/synpunkter.js?v=0.17.10" defer></script>
+  <script src="js/stod.js?v=0.17.10" defer></script>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=0.17.9.1">
-  <link rel="stylesheet" href="app.css?v=0.17.9.1">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=0.17.10">
+  <link rel="stylesheet" href="app.css?v=0.17.10">
 </head>
 <body class="kartsida">
   <header class="toppmeny">
@@ -314,7 +314,7 @@
                   <label for="tradsymbol">Symbol</label>
                   <select id="tradsymbol"><option value="art">Efter art</option><option value="lov">Lövträd</option><option value="barr">Barrträd</option><option value="ring">Ring</option></select>
                 </div>
-                <p class="hjalp">Trädens symbol i DXF-filerna, utskrifterna, situationsplanen och sektionerna. Efter art ger lövträd och barrträd; arten väljs per träd i planvyn eller 3D-vyn, annars gissas den ur formen.</p>
+                <p class="hjalp">Trädens symbol i DXF-filerna, utskrifterna och sektionerna. Efter art ger lövträd och barrträd; arten väljs per träd i planvyn eller 3D-vyn, annars gissas den ur formen.</p>
                 <div class="falt-rad">
                   <label for="tradfarg">Färg</label>
                   <input id="tradfarg" type="color" value="#37aa00" title="Trädens färg på ritningarna och i utskrifterna. Förvalet är HMK:s grön (55, 170, 0)">
@@ -365,7 +365,7 @@
 
           <details class="grupp" id="g-redovisning">
             <summary><span class="grupp-namn">REDOVISNING</span><span class="sammanf" id="sf-redovisning"></span></summary>
-            <p class="hjalp">Ritningarna (situationsplanen, utskriften i skala och platsanalysens kartor) följer i huvudsak Lantmäteriets HMK – Kartografi 2025: linjebredder, färger, höjdkurvornas siffror och kartdeklarationen.</p>
+            <p class="hjalp">Ritningarna (utskriften i skala och platsanalysens kartor) följer i huvudsak Lantmäteriets HMK – Kartografi 2025: linjebredder, färger, höjdkurvornas siffror och kartdeklarationen.</p>
             <label class="kryss"><input type="checkbox" id="hmk-transparens"> Genomskinliga ytor</label>
             <p class="hjalp">HMK avråder från genomskinliga ytor. Utan kryss är marktäcke, skyddad natur och vägytor täckande ljusa färger; med kryss syns bakgrunden igenom, som före 0.17.6.</p>
             <label class="kryss"><input type="checkbox" id="hmk-svartvitt"> Strandskydd och vatten i svartvitt</label>
@@ -642,50 +642,50 @@
     </aside>
   </div>
 
-  <script src="config.js?v=0.17.9.1"></script>
-  <script src="vendor/leaflet/leaflet.js?v=0.17.9.1"></script>
-  <script src="vendor/proj4.js?v=0.17.9.1"></script>
-  <script src="vendor/geotiff.js?v=0.17.9.1"></script>
-  <script src="vendor/jszip.min.js?v=0.17.9.1"></script>
-  <script src="js/hmk.js?v=0.17.9.1"></script>
-  <script src="js/karna.js?v=0.17.9.1"></script>
-  <script src="js/dxf.js?v=0.17.9.1"></script>
-  <script src="js/sol.js?v=0.17.9.1"></script>
-  <script src="js/laser.js?v=0.17.9.1"></script>
-  <script src="js/ortofoto.js?v=0.17.9.1"></script>
-  <script src="js/pu.js?v=0.17.9.1"></script>
-  <script src="js/kommunfil.js?v=0.17.9.1"></script>
-  <script src="js/marktacke.js?v=0.17.9.1"></script>
-  <script src="js/byggnad.js?v=0.17.9.1"></script>
-  <script src="js/ifc.js?v=0.17.9.1"></script>
-  <script src="js/fastighet.js?v=0.17.9.1"></script>
-  <script src="js/analys.js?v=0.17.9.1"></script>
-  <script src="js/vagar.js?v=0.17.9.1"></script>
-  <script src="js/platsanalys.js?v=0.17.9.1"></script>
-  <script src="js/geodata.js?v=0.17.9.1"></script>
-  <script src="js/trad3d.js?v=0.17.9.1"></script>
-  <script src="js/tradsymbol.js?v=0.17.9.1"></script>
-  <script src="js/sektionsvy.js?v=0.17.9.1"></script>
-  <script src="js/objektval.js?v=0.17.9.1"></script>
-  <script src="js/kroppgeo.js?v=0.17.9.1"></script>
-  <script src="js/volym3d.js?v=0.17.9.1"></script>
-  <script src="js/palett.js?v=0.17.9.1"></script>
-  <script src="js/smartmeny.js?v=0.17.9.1"></script>
-  <script src="js/kropp.js?v=0.17.9.1"></script>
-  <script src="js/bibliotek.js?v=0.17.9.1"></script>
-  <script src="js/fasadsol.js?v=0.17.9.1"></script>
-  <script src="js/situationsplan.js?v=0.17.9.1"></script>
-  <script src="js/planvy.js?v=0.17.9.1"></script>
-  <script src="js/projekt.js?v=0.17.9.1"></script>
-  <script src="js/resultat.js?v=0.17.9.1"></script>
-  <script src="js/hamtminne.js?v=0.17.9.1"></script>
-  <script src="js/utbyte.js?v=0.17.9.1"></script>
-  <script src="js/archicad.js?v=0.17.9.1"></script>
-  <script src="js/topowebb.js?v=0.17.9.1"></script>
-  <script src="js/utskrift.js?v=0.17.9.1"></script>
-  <script src="js/platsanalysblad.js?v=0.17.9.1"></script>
-  <script src="js/fasadsolblad.js?v=0.17.9.1"></script>
-  <script src="js/sektionsblad.js?v=0.17.9.1"></script>
-  <script src="js/app.js?v=0.17.9.1"></script>
+  <script src="config.js?v=0.17.10"></script>
+  <script src="vendor/leaflet/leaflet.js?v=0.17.10"></script>
+  <script src="vendor/proj4.js?v=0.17.10"></script>
+  <script src="vendor/geotiff.js?v=0.17.10"></script>
+  <script src="vendor/jszip.min.js?v=0.17.10"></script>
+  <script src="js/hmk.js?v=0.17.10"></script>
+  <script src="js/karna.js?v=0.17.10"></script>
+  <script src="js/dxf.js?v=0.17.10"></script>
+  <script src="js/sol.js?v=0.17.10"></script>
+  <script src="js/laser.js?v=0.17.10"></script>
+  <script src="js/ortofoto.js?v=0.17.10"></script>
+  <script src="js/pu.js?v=0.17.10"></script>
+  <script src="js/kommunfil.js?v=0.17.10"></script>
+  <script src="js/marktacke.js?v=0.17.10"></script>
+  <script src="js/byggnad.js?v=0.17.10"></script>
+  <script src="js/ifc.js?v=0.17.10"></script>
+  <script src="js/fastighet.js?v=0.17.10"></script>
+  <script src="js/analys.js?v=0.17.10"></script>
+  <script src="js/vagar.js?v=0.17.10"></script>
+  <script src="js/platsanalys.js?v=0.17.10"></script>
+  <script src="js/geodata.js?v=0.17.10"></script>
+  <script src="js/trad3d.js?v=0.17.10"></script>
+  <script src="js/tradsymbol.js?v=0.17.10"></script>
+  <script src="js/sektionsvy.js?v=0.17.10"></script>
+  <script src="js/objektval.js?v=0.17.10"></script>
+  <script src="js/kroppgeo.js?v=0.17.10"></script>
+  <script src="js/volym3d.js?v=0.17.10"></script>
+  <script src="js/palett.js?v=0.17.10"></script>
+  <script src="js/smartmeny.js?v=0.17.10"></script>
+  <script src="js/kropp.js?v=0.17.10"></script>
+  <script src="js/bibliotek.js?v=0.17.10"></script>
+  <script src="js/fasadsol.js?v=0.17.10"></script>
+  <script src="js/situationsplan.js?v=0.17.10"></script>
+  <script src="js/planvy.js?v=0.17.10"></script>
+  <script src="js/projekt.js?v=0.17.10"></script>
+  <script src="js/resultat.js?v=0.17.10"></script>
+  <script src="js/hamtminne.js?v=0.17.10"></script>
+  <script src="js/utbyte.js?v=0.17.10"></script>
+  <script src="js/archicad.js?v=0.17.10"></script>
+  <script src="js/topowebb.js?v=0.17.10"></script>
+  <script src="js/utskrift.js?v=0.17.10"></script>
+  <script src="js/platsanalysblad.js?v=0.17.10"></script>
+  <script src="js/fasadsolblad.js?v=0.17.10"></script>
+  <script src="js/sektionsblad.js?v=0.17.10"></script>
+  <script src="js/app.js?v=0.17.10"></script>
 </body>
 </html>

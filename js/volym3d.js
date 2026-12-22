@@ -485,8 +485,42 @@
     return ut;
   }
   /**
+   * Där taken på två kroppar har samma höjd: nivålinjen noll för skillnaden, i ett rutnät längs A:s riktning över det
+   * område där fotavtrycken går in i varandra. Exakt för plana takfall.
+   */
+  function takmoten(A, B) {
+    const lutar = v => (v.primitiv && v.primitiv.th > 0 && v.primitiv.tak !== 'platt') || (v.takform && v.takform !== 'platt' && v.taklutning > 0);
+    if (!lutar(A) && !lutar(B)) return [];
+    const a = ((A.primitiv && A.primitiv.vrid) || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), o = A.fotavtryck[0];
+    const lok = p => [(p[0] - o[0]) * c + (p[1] - o[1]) * s, -(p[0] - o[0]) * s + (p[1] - o[1]) * c];
+    const lada = v => { const f = v.fotavtryck.map(lok), x = f.map(p => p[0]), y = f.map(p => p[1]); return [Math.min(...x), Math.max(...x), Math.min(...y), Math.max(...y)]; };
+    const la = lada(A), lb = lada(B), m = 0.002;
+    const x0 = Math.max(la[0], lb[0]) + m, x1 = Math.min(la[1], lb[1]) - m, y0 = Math.max(la[2], lb[2]) + m, y1 = Math.min(la[3], lb[3]) - m;
+    if (x1 - x0 < 0.05 || y1 - y0 < 0.05) return [];
+    const nx = Math.min(60, Math.ceil((x1 - x0) / 0.25)), ny = Math.min(60, Math.ceil((y1 - y0) / 0.25)), nod = [], ut = [];
+    for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
+      const u = x0 + (x1 - x0) * i / nx, w = y0 + (y1 - y0) * j / ny, x = o[0] + u * c - w * s, y = o[1] + u * s + w * c;
+      if (!inuti(A.fotavtryck, x, y) || !inuti(B.fotavtryck, x, y)) { nod.push(null); continue; }
+      const z = hojdVid(A, x, y);
+      nod.push([x, y, z, z - hojdVid(B, x, y)]);
+    }
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const n = j * (nx + 1) + i, h = [nod[n], nod[n + 1], nod[n + nx + 2], nod[n + nx + 1]];
+      if (h.some(q => !q || !isFinite(q[3]))) continue;
+      const p = [];
+      for (let k = 0; k < 4; k++) {
+        const q = h[k], r = h[(k + 1) % 4];
+        if ((q[3] > 1e-6) === (r[3] > 1e-6)) continue;
+        const t = q[3] / (q[3] - r[3]);
+        p.push([0, 1, 2].map(d => q[d] + (r[d] - q[d]) * t));
+      }
+      if (p.length === 2 && Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) > 1e-3) ut.push(p);
+    }
+    return ut;
+  }
+  /**
    * Linjer där två volymer möts och som inte är kanter på någon av dem: lodräta där väggarna korsar
-   * varandra, och där ett tak eller ett golv möter en vägg. Prövas sedan med synligaKanter.
+   * varandra, där ett tak eller ett golv möter en vägg, och där två tak möts (vinkelrännan, 0.17.10). Prövas sedan med synligaKanter.
    */
   function skarningar(volymer) {
     const ut = [];
@@ -502,6 +536,7 @@
         const z0 = Math.max(A.golv, B.golv), z1 = Math.min(hojdVid(A, s[0], s[1]), hojdVid(B, s[0], s[1]));
         if (z1 - z0 > 0.01) ut.push([[s[0], s[1], z0], [s[0], s[1], z1]]);
       }
+      if (i < j) ut.push(...takmoten(A, B));
       // A:s väggar där de går in under B:s tak eller över B:s golv
       for (let p = 0; p < fa.length; p++) {
         const a = fa[p], b = fa[(p + 1) % fa.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]);

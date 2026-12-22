@@ -7,7 +7,7 @@ går att hänvisa till. Nya punkter får nästa lediga nummer och läggs i
 den version där de ska byggas. En punkt som är klar stryks och nämns i
 CHANGELOG.md; numret används inte igen.
 
-Senast använda nummer: **JV**.
+Senast använda nummer: **KE**.
 
 ## Inkorg
 
@@ -24,6 +24,22 @@ Sedan dess:
 Det som kan ge fel underlag eller filer, och det som nästa version bygger vidare på. Det mesta annat är
 bekvämlighet och kan vänta tills tjänsten har använts mer; det står under *Bra att testa vid tillfälle*. En punkt
 kan flyttas mellan rubrikerna när det visar sig att den behövs (eller inte).
+
+### 0.17.10
+
+På <https://hojdkurvor.se/>. JW–JZ gäller läget utan konto och kräver provnyckeln (`?puprov=…`) och att `pu-drift uppdatera` är
+körd på servern; logga ut från Lantmäteriet i steg 01 (töm fälten) först.
+
+- **JW** Skapa utan konto för en plats du känner till, med fastighetsgränser, byggnader, ortofoto, laserdata och marktäcke. Kommer
+  allt med, och hur lång tid tar det för ett litet och ett stort utsnitt?
+- **JX** Välj fastigheten med *Hämta från kartan*. Syns gränserna för den och 100 m runt om, och är det begripligt varför det tar
+  slut där?
+- **JY** Läs upplysningen ovanför *Ladda ner* och öppna några filer (DXF, IFC, PDF, en 3D-bild). Står märkningen där?
+- **JZ** Rita ett utsnitt över 4 km² och hämta många gånger i rad. Stoppas det, med ett begripligt meddelande?
+- **KA** Rita i plan utan situationsplanen: saknar du något av det som är dolt när du modellerar en byggnad för analyserna? Finns
+  det något kvar som borde bort?
+- **KB** Ersätt ett hus i vinkel (L), i 3D-vyn och i planvyn. Blir taken rimliga, och ser det ut som en byggnad när ingen del är
+  vald?
 
 ### 0.17.8
 
@@ -80,6 +96,12 @@ mus med mitthjulet saknas i testmiljön.
 
 Bekvämlighet, utseende, mobilen och sådant som inte ger fel underlag. Grupperat efter den version där
 testbehovet uppstod.
+
+### 0.17.10
+
+- **KC** Omgivningen fäster bara mot andra kroppar. Går det att lägga ett ersatt hus rätt för hand?
+- **KD** Öppna ett äldre projekt med entréer eller ledare. Öppnas det som vanligt, utan att de syns?
+- **KE** Instruktionerna om Rita i plan och Skissa i 3D efter omskrivningen: stämmer de med det du ser?
 
 ### 0.17.9
 
@@ -895,8 +917,21 @@ integritetstext) skrivs parallellt.
     gränserna. *Att bekräfta:* blanketterna säger *utan snäpp eller mätning mot Lantmäteriets geometri*, utan undantag
     för gränserna.
 
+**Ägarens besked 22 december (förmiddag):**
+
+13. **Omgivningen snäpper inte mot fastighetsgränserna** (ersätter den delen av punkt 12). Den som vill rita mot dem laddar ner
+    filerna. Uppstår behovet får det ändras då. *Byggt 22 december.*
+14. **L-hus blir två former** som överlappar varandra och ser ut som en byggnad (ett yttre skal) när ingen av dem är markerad.
+    *Byggt 22 december.*
+15. **Situationsplanen döljs** tills vidare: måtten till tomtgräns och utskriften. Fokus är underlaget av det befintliga, det
+    gemensamma biblioteket med förbättrade befintliga byggnader, och att modellera nya byggnader till analyserna.
+    Marknadsföringen ska rikta sig till arkitekter när den öppna tjänsten är stabil. Koden ligger kvar. *Byggt 22
+    december.* **Att ta ställning till före öppnandet:** ansökan för Fastighetsindelning anger som syfte att besökaren ska
+    placera en byggnad mot tomtgränsen, *måttsätta avståndet till gränsen och ta fram en situationsplan*. Se
+    `docs/PU-KONTROLL.md`, *Syftet*.
+
 **Läget 22 december:** laserdata och marktäcke går genom proxyn, stompunkterna är borta (besked 11), och besked 2 är
-byggt enligt punkt 12. Märkningen (JI) läses i ett test i alla filer i zip-filen. Kvar: se `docs/PU-KONTROLL.md`.
+byggt enligt punkt 12–14. Märkningen (JI) läses i ett test i alla filer. Kvar: se `docs/PU-KONTROLL.md`.
 
 **Läget 21 december (grenen `v0.17.10`):** proxyn (`pu/`) och läget utan konto (`js/pu.js`) är byggda och prövade,
 servern har sin uppsättning i agrellarkitektur/apps (`drift/pu/`). Kraven mot koden, fil och rad, står i

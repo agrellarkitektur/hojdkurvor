@@ -1028,11 +1028,11 @@
     (data.fotavtryck || []).forEach(f => fastaMal.push({ pts: f, sluten: true, mot: 'befintligt hus', prio: 1 }));
     (data.fastigheter || []).forEach(f => fastaMal.push({ pts: f, sluten: false, mot: 'fastighetsgräns', prio: 2 }));
     fastaMal.forEach(m => { const xs = m.pts.map(p => p[0]), ys = m.pts.map(p => p[1]); m.box = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]; });
-    // utanHus (0.17.10, JL): omgivningen fäster inte mot Lantmäteriets hus, men mot gränserna och andra kroppar
-    const arHus = m => m.prio === 1, utanHus = ids => [...ids].some(id => { const v = perId(id); return v && v.roll === 'omgivning'; });
+    // utanLm (0.17.10, JL): omgivningen fäster bara mot andra kroppar, inte mot Lantmäteriets hus och gränser (fastaMal)
+    const utanLm = ids => [...ids].some(id => { const v = perId(id); return v && v.roll === 'omgivning'; });
     const malFor = (fot, utom, r, utan = false) => {
       const xs = fot.map(p => p[0]), ys = fot.map(p => p[1]), b = [Math.min(...xs) - r, Math.max(...xs) + r, Math.min(...ys) - r, Math.max(...ys) + r];
-      const ut = fastaMal.filter(m => !(utan && arHus(m)) && m.box[1] >= b[0] && m.box[0] <= b[1] && m.box[3] >= b[2] && m.box[2] <= b[3]);
+      const ut = fastaMal.filter(m => !utan && m.box[1] >= b[0] && m.box[0] <= b[1] && m.box[3] >= b[2] && m.box[2] <= b[3]);
       volymer.forEach(v => { if (!utom.has(v.id)) ut.push({ pts: v.fotavtryck, sluten: true, mot: v.namn }); });
       return ut;
     };
@@ -1083,7 +1083,7 @@
       if (snappa) {
         // hörngreppet (0.17.1): bara det hörnet fäster, mot andra hörn och kanter
         const fot = horn != null && hornPunkt(prim, horn) ? [hornPunkt(prim, horn)] : prim.fotavtryck;
-        let mal = malFor(prim.fotavtryck, ids, tol + 1, utanHus(ids)), sn = V3.snapp(fot, mal, tol);
+        let mal = malFor(prim.fotavtryck, ids, tol + 1, utanLm(ids)), sn = V3.snapp(fot, mal, tol);
         // det ursprungliga läget går också att fästa mot (0.17.5.1, HH), men de andra kropparna går före
         if (!sn) {
           mal = [];
@@ -1954,14 +1954,20 @@
       andring();
       return kopia(k);
     };
-    /** En färdig kropp in i skissen (Ersätt), vald. */
-    const laggTill = v => {
+    /** En färdig kropp in i skissen (Ersätt), vald. En lista sätts ihop (förenas) med den första, som blir vald. */
+    const laggTill = lista => {
       sparaHistorik();
-      const k = kopia(v);
-      if (!k.id) k.id = nyttId();
-      if (!k.namn) k.namn = nyttNamn();
-      V3.franVolym(k); V3.uppdatera(k);
-      volymer.push(k); valdId = k.id; senasteSnapp = null;
+      const nya = (Array.isArray(lista) ? lista : [lista]).map(v => {
+        const q = kopia(v);
+        while (!q.id || volymer.some(w => w.id === q.id)) q.id = nyttId();
+        if (!q.namn) q.namn = nyttNamn();
+        V3.franVolym(q); V3.uppdatera(q);
+        volymer.push(q);
+        return q;
+      });
+      const k = nya[0];
+      nya.slice(1).forEach(q => V3.vaxlaLank(k, q));
+      valdId = k.id; senasteSnapp = null;
       if (!redigera) satRedigera(true);
       andring();
       return kopia(k);
@@ -2328,7 +2334,7 @@
     // hus eller en fastighetsgräns). Kroppen vrids kring sin mitt så att sidan blir parallell med linjen.
     /** Den närmaste raka linjen inom 10 bildpunkter: { a, b, namn, id } i zonen. */
     const kantNara = (e, { bara = null, utom = new Set() } = {}) => {
-      const mal = utanHus(utom) ? fastaMal.filter(m => !arHus(m)) : fastaMal;
+      const mal = utanLm(utom) ? [] : fastaMal;
       const [px, py] = pixel(e);
       let bast = null;
       const prova = (a, b, z, namn, id) => {
@@ -2429,7 +2435,7 @@
           vridLinjeFlytt(e); return;
         }
         const k = kantNara(e, { utom: V3.komponent(volymer, V.id) });
-        if (!k) { beskedSkiss(utanHus([V.id]) ? 'Ingen linje här. Klicka på en annan kropp eller en fastighetsgräns; omgivningen riktas inte mot Lantmäteriets hus.' : 'Ingen linje här. Klicka på en sida på en annan kropp, ett hus eller en fastighetsgräns.'); return; }
+        if (!k) { beskedSkiss(utanLm([V.id]) ? 'Ingen linje här. Klicka på en annan kropp; omgivningen riktas inte mot Lantmäteriets hus och gränser.' : 'Ingen linje här. Klicka på en sida på en annan kropp, ett hus eller en fastighetsgräns.'); return; }
         sparaHistorik();
         // hundradels grader: hörnen är avrundade till millimeter, så vinkeln ur dem är nästan aldrig jämn
         const v0 = (V.start.get(V.id).primitiv || {}).vrid || 0;
@@ -3309,5 +3315,5 @@
     };
   }
   /** version: ska vara samma som i version.js (test/version.test.js kontrollerar). */
-  window.Vy3D = { visa, version: '0.17.9.1' };
+  window.Vy3D = { visa, version: '0.17.10' };
 }());

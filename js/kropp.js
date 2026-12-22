@@ -429,7 +429,8 @@
    * En ren form i stället för fotavtrycket, som när man ritar av ett hus på fri hand: en rektangel, en cirkel för runda
    * hus, eller en vinkelrät form (L, T, U …) med räta hörn. Utbyggnader mindre än ungefär en och en halv meter och
    * sneda väggar rätas ut. Ger { typ: 'block', x, y, b, d, vrid } (b är långsidan), { typ: 'cylinder', x, y, b } eller
-   * { typ: 'polygon', pts }, eller null om fotavtrycket inte är en yta.
+   * { typ: 'polygon', pts }, eller null om fotavtrycket inte är en yta. En vinkel (L, sex hörn) har också vinkel, som
+   * vinkelDelar gör till två block.
    */
   function ogonmatt(fotavtryck) {
     const f = moturs(rensa(fotavtryck || []));
@@ -521,11 +522,44 @@
       const helYta = (X[nx] - X[0]) * (Y[ny] - Y[0]);
       if (yttre.length > 12 || lika / helYta < 0.85 || Math.abs(area(yttre) - A) > 0.2 * A) continue;
       if (yttre.length === 4) return rektangel(Math.min(...yttre.map(p => p[0])), Math.min(...yttre.map(p => p[1])), Math.max(...yttre.map(p => p[0])), Math.max(...yttre.map(p => p[1])));
-      return { typ: 'polygon', pts: yttre.map(varld).map(p => [avrunda(p[0]), avrunda(p[1])]) };
+      const ut = { typ: 'polygon', pts: yttre.map(varld).map(p => [avrunda(p[0]), avrunda(p[1])]) };
+      if (yttre.length === 6) {
+        // det inåtgående hörnet, och åt vilket håll rutan saknas
+        const i = yttre.findIndex((p, n) => { const a = yttre[(n + 5) % 6], b = yttre[(n + 1) % 6]; return (p[0] - a[0]) * (b[1] - p[1]) - (p[1] - a[1]) * (b[0] - p[0]) < 0; });
+        const bx = yttre.map(p => p[0]), by = yttre.map(p => p[1]), r = yttre[i];
+        const L6 = [Math.min(...bx), Math.min(...by), Math.max(...bx), Math.max(...by)];
+        const saknas = [[L6[2], L6[3]], [L6[0], L6[3]], [L6[0], L6[1]], [L6[2], L6[1]]].find(q => !yttre.some(p => Math.abs(p[0] - q[0]) < 1e-6 && Math.abs(p[1] - q[1]) < 1e-6));
+        if (r && saknas) ut.vinkel = { o, grader, ruta: L6, r, sx: Math.sign(saknas[0] - r[0]), sy: Math.sign(saknas[1] - r[1]) };
+      }
+      return ut;
     }
     // sneda och oregelbundna hus: en rektangel med ungefär samma yta
     const k = Math.sqrt(fyllnad), mx = (dot(sub(c, o), u)), my = dot(sub(c, o), w), hx = (x1 - x0) * k / 2, hy = (y1 - y0) * k / 2;
     return rektangel(mx - hx, my - hy, mx + hx, my + hy);
+  }
+  /**
+   * En vinkelbyggnad (vinkel ur ogonmatt) som två block (0.17.10, ägarens besked 22 december), så att varje del får ett
+   * riktigt tak. Blocket huvud (0: längs husets riktning, 1: tvärs den) går hela sin längd; det andra går in till dess
+   * mittlinje, så att nocken slutar i huvuddelens tak. Ytterväggarna ligger i liv, och skalet (unionen) är husets form.
+   * Ger [{ arm, x, y, b (längs nocken), d, vrid, fri }], huvuddelen först. Ände 1 (+b) på den andra är den fria gaveln. fri är
+   * armen utanför det gemensamma hörnet, för taket ur laserdatan.
+   */
+  function vinkelDelar(vinkel, huvud = null) {
+    const { o, grader, ruta: [x0, y0, x1, y1], r, sx, sy } = vinkel, a = grader * RAD, u = [Math.cos(a), Math.sin(a)], w = [-u[1], u[0]];
+    const varld = p => { const q = add(o, add(mul(u, p[0]), mul(w, p[1]))); return [avrunda(q[0]), avrunda(q[1])]; };
+    // hörnets utsida (h), det inåtgående hörnet (r) och armarnas fria ändar (f)
+    const h = [sx > 0 ? x0 : x1, sy > 0 ? y0 : y1], f = [sx > 0 ? x1 : x0, sy > 0 ? y1 : y0];
+    const m = [(h[0] + r[0]) / 2, (h[1] + r[1]) / 2];
+    if (huvud == null) huvud = Math.abs(f[0] - h[0]) >= Math.abs(f[1] - h[1]) ? 0 : 1;
+    const del = arm => {
+      const s = arm ? sy : sx, t = 1 - arm, start = arm === huvud ? h[arm] : m[arm];
+      const c = [0, 0], p = (l, q) => { const z = [0, 0]; z[arm] = l; z[t] = q; return z; };
+      c[arm] = (start + f[arm]) / 2; c[t] = m[t];
+      const mitt = varld(c);
+      return { arm, x: mitt[0], y: mitt[1], b: Math.abs(f[arm] - start), d: Math.abs(r[t] - h[t]), vrid: ((grader + arm * 90 + (s < 0 ? 180 : 0)) % 360 + 360) % 360,
+        fri: [p(r[arm], h[t]), p(f[arm], h[t]), p(f[arm], r[t]), p(r[arm], r[t])].map(varld), friLangd: Math.abs(f[arm] - r[arm]) };
+    };
+    return [del(huvud), del(1 - huvud)];
   }
   /** Gårdshusets mått (gardForm) efter ögonmått. */
   function ogonmattGard(g) {
@@ -1288,7 +1322,7 @@
   return {
     kartytor,
     STATUS, SLAG, slag, satSlag, planmarke, for3d, gavlar, anslutTak, status, normalisera, forAnalys, ersatta, area, moturs, rensa, sidor, arRektangel, vinkel,
-    gardForm, ogonmatt, ogonmattGard, foljerHus, OGONMATT, punkter, satPunkt, satPunkter, murSegment, oppnaMur, murNyPunkt, murBage, omgivning, pelare, styrpunkter, ejByggnad, harFasader, bta, medDockade, entrePunkt, entrePunkter, entreer, entrePil, ENTRE_PIL, flyttaEntre, andra, nyRektangel, nyPolygon, franHus, satFotavtryck, satHorn, korsarSig, byaMedHus, satTakform, nockVal, satNock, vridNock, flytta, vrid,
+    gardForm, ogonmatt, vinkelDelar, ogonmattGard, foljerHus, OGONMATT, punkter, satPunkt, satPunkter, murSegment, oppnaMur, murNyPunkt, murBage, omgivning, pelare, styrpunkter, ejByggnad, harFasader, bta, medDockade, entrePunkt, entrePunkter, entreer, entrePil, ENTRE_PIL, flyttaEntre, andra, nyRektangel, nyPolygon, franHus, satFotavtryck, satHorn, korsarSig, byaMedHus, satTakform, nockVal, satNock, vridNock, flytta, vrid,
     tal, tolka, strackor, gransmatt, relativaMatt, fogsidor, anliggande, yttermattSidor, hojdText, fgText, bya,
     inuti, union, unionArea, horIhop, skal,
     klippLinje, rivsKryss, dockning, mattMot, beskrivning,

@@ -18,7 +18,7 @@ TEMA = sys.argv[2] if len(sys.argv) > 2 else 'ritning'
 os.makedirs(UT, exist_ok=True)
 from playwright.sync_api import sync_playwright
 ROT = 'http://127.0.0.1:8765'
-INIT = f"""window.TERRANG_DL_ROT='{ROT}'; window.TERRANG_STAC_BAS='{ROT}'; window.TERRANG_API_BAS='{ROT}'; window.TERRANG_TEST={{}};
+INIT = f"""window.TERRANG_SITUATIONSPLAN=true; window.TERRANG_DL_ROT='{ROT}'; window.TERRANG_STAC_BAS='{ROT}'; window.TERRANG_API_BAS='{ROT}'; window.TERRANG_TEST={{}};
 try {{ localStorage.setItem('terrang-tema', '{TEMA}'); }} catch (e) {{}}
 delete window.showSaveFilePicker;"""
 

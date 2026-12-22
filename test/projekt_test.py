@@ -21,7 +21,7 @@ APP = 'http://localhost:8765/index.html'
 ROT = 'http://127.0.0.1:8765'
 os.makedirs(UT, exist_ok=True)
 INIT = f"""
-window.TERRANG_DL_ROT='{ROT}'; window.TERRANG_STAC_BAS='{ROT}'; window.TERRANG_API_BAS='{ROT}';
+window.TERRANG_SITUATIONSPLAN=true; window.TERRANG_DL_ROT='{ROT}'; window.TERRANG_STAC_BAS='{ROT}'; window.TERRANG_API_BAS='{ROT}';
 window.TERRANG_TEST = {{}};
 delete window.showSaveFilePicker;
 try {{ localStorage.setItem('terrang-tema', '{TEMA}'); }} catch (e) {{}}

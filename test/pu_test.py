@@ -13,6 +13,7 @@ Proxyn startas här med testserverns låtsas-Lantmäteriet som nedladdning och d
   byggnaderna (bara fotavtryck) och ortofotot kommer från proxyn, inget direkt från Lantmäteriet.
 - Laserdata (träd, byggnadshöjder, skuggor, sol på fasaderna, horisont) och marktäcke kommer också från proxyn (besked 11).
 - Märkningen läses i varje fil som har fastighetsgränser, byggnader eller ortofoto: DXF, IFC, JPG, PDF (kräver pdftotext).
+- Märkningen läses också i Skriv ut i skala (PDF) och i 3D-bilderna (PNG, iTXt), och frågan visas före 3D-bilderna.
 - Upplysningen visas före nedladdningen (JJ) och märkningen står i info-filen, DXF-filerna, ortofotot
   och PDF:en (JI). Ingen byggnadslista (CSV) och ingen lista över fastigheter (JO).
 """
@@ -30,7 +31,7 @@ os.makedirs(UT, exist_ok=True)
 
 def init(prov):
     return f"""
-window.TERRANG_DL_ROT='{ROT}'; window.TERRANG_STAC_BAS='{ROT}'; window.TERRANG_API_BAS='{ROT}';
+window.TERRANG_SITUATIONSPLAN=true; window.TERRANG_DL_ROT='{ROT}'; window.TERRANG_STAC_BAS='{ROT}'; window.TERRANG_API_BAS='{ROT}';
 window.TERRANG_OVERPASS='{ROT}/interpreter'; window.TERRANG_PU='{PU}';
 window.TERRANG_TEST = {{}};
 delete window.showSaveFilePicker;
@@ -77,7 +78,7 @@ try:
             time.sleep(0.2)
 
     with sync_playwright() as p:
-        b = p.chromium.launch()
+        b = p.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
         fel = []
 
         def sida(prov):
@@ -209,6 +210,44 @@ try:
             t2 = innehall(fn, data)
             print('  ', 'ok ' if 'ritarbete' in t2 else 'SAKNAS', fn)
             assert 'ritarbete' in t2, fn
+        ny.value.close()
+        pg.click('[data-pv=stang]'); pg.wait_for_timeout(300)
+        # Skriv ut i skala: märkningen i källraden
+        pg.click('#lp-skriv'); pg.wait_for_timeout(200)
+        with ctx.expect_page(timeout=120000) as ny:
+            pg.click('#pr-skapa')
+        ny.value.wait_for_selector('a[download]', timeout=120000)
+        with ny.value.expect_download() as dl:
+            ny.value.click('a[download]')
+        data = open(dl.value.path(), 'rb').read()
+        open(os.path.join(UT, 'pu-utskrift.pdf'), 'wb').write(data)
+        t2 = innehall('utskrift.pdf', data)
+        for ord_ in ('Fastighetsindelning Nedladdning', 'Byggnad Nedladdning', 'Ortofoto Nedladdning', 'CC BY 4.0', 'ritarbete', 'husliv (svart)'):
+            assert ord_ in t2, ('utskriften', ord_, t2[-900:])
+        print('   ok  Skriv ut i skala')
+        ny.value.close(); pg.click('#lp-skriv')
+        # 3D-bilderna: upplysningen som fråga före, och märkningen i varje PNG
+        from PIL import Image
+        fragor = []
+        pg.on('dialog', lambda d: fragor.append(d.message))
+        pg.click('#visa-3d'); pg.wait_for_function('window.TERRANG_TEST.vy3d', timeout=60000); pg.wait_for_timeout(1500)
+        pg.select_option('#vy3d-skala', index=0)
+        def png_markt(fn, data):
+            text = Image.open(io.BytesIO(data)).text.get('Copyright', '')
+            assert 'Fastighetsindelning Nedladdning' in text and '© Lantmäteriet' in text and 'ritarbete' in text, (fn, text)
+            print('   ok ', fn)
+        with pg.expect_download(timeout=180000) as dl:
+            pg.click('#vy3d-bild')
+        png_markt('Spara bild', open(dl.value.path(), 'rb').read())
+        assert len(fragor) == 1 and 'ritarbete' in fragor[0] and 'Spara bilden?' in fragor[0], fragor
+        with pg.expect_download(timeout=180000) as dl:
+            pg.click('#vy3d-ai')
+        za = zipfile.ZipFile(io.BytesIO(open(dl.value.path(), 'rb').read()))
+        bilder = [n for n in za.namelist() if n.endswith('.png')]
+        assert len(bilder) == 4 and len(fragor) == 2, (bilder, fragor)
+        for n in bilder: png_markt(n, za.read(n))
+        las = za.read(next(n for n in za.namelist() if n.endswith('.txt'))).decode('utf-8')
+        assert 'ritarbete' in las, 'märkningen i textfilen'
         ctx.close()
 
         # --- proxyn stängd för en fel provnyckel: begripligt fel

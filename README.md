@@ -99,6 +99,8 @@ Internt heter temana `ritning`, `lugn` och `mork`.
 - `cadApaUrl` – adress till cad-apa. Standard `https://cad-apa.danaid.cloud/`.
 - `visaCadApa` – visar knapparna som skickar platsen till cad-apa (*Rita i cad-apa*, *Fortsätt rita i cad-apa*, *Spara platsfil för cad-apa*). `false` sedan 0.16.6, tills cad-apa är i beta.
   Skissen tillbaka tas bara emot från samma ursprung.
+- `visaSituationsplan` – situationsplanen i Rita i plan: måtten till tomtgräns, entréer, ledare, koordinatlista, ram och
+  PDF/DXF. `false` sedan 0.17.10, tills funktionen utvecklas vidare.
 - `puProxy` – PU-proxyn för läget utan konto (0.17.10), `https://pu.hojdkurvor.se`. Tomt värde stänger av läget.
 - `puOppen` – `true` först när kontrollen JV är klar och ägaren har testat (`docs/PU-KONTROLL.md`). Till dess används
   läget bara i en webbläsare som har öppnat sidan med provnyckeln (`?puprov=…`, `?puprov=bort` tar bort den).
@@ -319,6 +321,8 @@ webbkarta Nedladdning, raster. Platsanalysens kapitel Skydd kräver ingen inlogg
 - Platsanalysen: klimat (snölast, vind, växtzon) och buller från vägar. Visas
   som KOMMER i panelen tills datakällorna är kontrollerade.
 - Schakt och fyll kommer med geologin.
+- Avvaktar: situationsplanen (`visaSituationsplan`), dold sedan 0.17.10. Fokus är underlaget av det befintliga, det gemensamma
+  biblioteket och att modellera byggnader till analyserna (beslut 22 december 2026).
 - Avvaktar: knapparna till cad-apa (Rita i cad-apa, Fortsätt rita i cad-apa) tills cad-apa är i beta (beslut 28 november 2026).
 - Skissa i 3D, det som återstår efter 0.17.5 (se `docs/SKISSA-I-3D.md`): snäpp mot laserdatan, gavelspetsar per hörn
   på innergården, handtagen för nockände, halvvalm och gering, gården i situationsplanens skal, kropparna i den nya

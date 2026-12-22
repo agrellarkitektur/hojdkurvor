@@ -3,6 +3,35 @@
 Versionsnumret står i `js/version.js` och visas i felrapporten och i
 platsanalysbladet. En kortare version av listan finns under Ändringar på `om.html`.
 
+## 0.17.10 – 2026-12-22
+
+Läget utan eget konto hos Lantmäteriet (PU-proxyn) är byggt men inte öppet, situationsplanen är dold tills vidare, och
+Ersätt ger en form som får delas i biblioteket.
+
+- **Situationsplanen är dold** (`visaSituationsplan: false` i `config.js`, ägarens besked 22 december). Rita i plan används
+  för att modellera byggnader till analyserna. Borta ur gränssnittet: måtten till tomtgräns, verktygen Entré, Ledare och
+  Fastighet, tecknen för huvud- och komplementbyggnad, hörnkoordinaterna och koordinatlistan, koordinatkryssen, ramen,
+  ritningshuvudet, PDF och DXF, och i 3D-vyn avståndet till fastighetsgränsen efter ett snäpp. Yttermåtten och måtten
+  mellan byggnader är kvar. Koden finns kvar och prövas av testerna (`TERRANG_SITUATIONSPLAN`), och entréer, ledare och
+  mått som finns i ett projekt ligger kvar i det.
+- **Läget utan konto** (`js/pu.js`, `pu/`): fastighetsgränser (den valda fastigheten med 100 m runt om), byggnadernas
+  fotavtryck, ortofoto, höjddata, laserdata och marktäcke genom Höjdkurvors egen server hos UpCloud i Stockholm, efter
+  Lantmäteriets beslut LM2026/189237. Upplysningen visas före nedladdningen och står i varje fil. **Stängt**
+  (`puOppen: false`) tills kontrollen i `docs/PU-KONTROLL.md` är klar och ägaren har testat; det går att prova med
+  provnyckeln. Avsnitten om läget på instruktions- och Om-sidan syns bara när läget är öppet i webbläsaren.
+- **Ersätt efter ögonmått** (`Kropp.ogonmatt`): sidor och läge i halva meter, vinkeln i hela grader, räta hörn. Aldrig det
+  riktiga fotavtrycket.
+- **Hus i vinkel (L) blir två block** (`Kropp.vinkelDelar`): huvuddelen går hela sin längd och den andra in till dess nock, var
+  och en med sitt tak ur laserdatan. De sitter ihop och visas som en byggnad, ett yttre skal, när ingen av dem är vald.
+- **Vinkelrännan** ritas där två lutande tak möts (`Volym3D.skarningar`), i 3D-vyn och på sol på fasaderna.
+- **Omgivningen fäster bara mot andra kroppar**, inte mot Lantmäteriets hus och fastighetsgränser, i båda vyerna och för
+  Flytta, Rotera och Vrid mot linje. Dela stoppar kroppar med Lantmäteriets hörn, också fastighetsgränsernas.
+- **Skriv ut i skala**: källraden kommer med i sin helhet. Förut kapades den efter sju rader.
+- **Listan över fastigheterna** i utsnittet är borta ur info-filen, och **stompunkterna** är borta (Lantmäteriet slutar med dem
+  som gratisprodukt). Bibliotekets kontrollsumma av husens fotavtryck är borta.
+- Prov: nya `test/dold_situationsplan_test.py`, `test/ersatt_01710_test.py`, `test/pu_test.py` (märkningen läses i alla filer,
+  också i Skriv ut i skala och 3D-bilderna), `test/pu.test.js` och `pu/test/pu.test.js`.
+
 ## 0.17.9.1 – 2026-12-15
 
 Rättelse efter en användares felrapport: ett eget konto hos Lantmäteriet utan behörigheter gav *Kunde inte nå

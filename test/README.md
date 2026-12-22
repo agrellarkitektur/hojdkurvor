@@ -481,14 +481,22 @@ python3 test/pu_test.py test/ut ritning
 Hela flödet i Chromium mot testservern och den riktiga proxyn (startas av testet på port 8417): utan
 provnyckel som förut, med provnyckeln Skapa utan inloggning, inget direkt till Lantmäteriet, upplysningen
 och märkningen i zip-filen. Sedan allt på (laserdata, marktäcke, sektion, skuggor, sol på fasaderna, bladen och
-situationsplanen) utan inloggning, med märkningen läst i varje fil. Kräver `npm ci` i `pu/` och `pdftotext`.
+situationsplanen) utan inloggning, med märkningen läst i varje fil, också i *Skriv ut i skala* och 3D-bilderna. Kräver `npm ci` i `pu/` och `pdftotext`.
 
 ```
 python3 test/ersatt_01710_test.py test/ut ritning
 ```
 
-Ersätt efter ögonmått på ett snett L-hus i båda vyerna, omgivningen utan snäpp mot husen men med snäpp mot gränserna,
-och spärren i Dela.
+Ersätt efter ögonmått på ett snett L-hus i båda vyerna (två block med var sitt tak, ett skal), omgivningen utan snäpp mot
+husen och gränserna, och spärren i Dela.
+
+```
+python3 test/dold_situationsplan_test.py test/ut ritning
+```
+
+Rita i plan och 3D-vyn som besökaren ser dem, med situationsplanen dold (`visaSituationsplan: false`): inga verktyg, mått, menyer
+eller texter om den, och att entréer, ledare och val i ett projekt ligger kvar. De andra testerna sätter
+`window.TERRANG_SITUATIONSPLAN = true`.
 
 ## Testdata
 

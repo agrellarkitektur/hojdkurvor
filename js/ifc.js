@@ -169,7 +169,7 @@
     // ersatta hus (0.17.5, ägarens synpunkt): kropparna som ersätter Lantmäteriets hus hör till de befintliga
     // byggnaderna, med samma form och id som i skissens fil förut och i den samlade filen
     const ers = opt.ersatta && opt.ersatta.length ? delSkiss(f, opt.ersatta, opt) : [];
-    return { text: slutfor(f, opt, 'byggnader.ifc', r.delar.concat(ers), nyckel), antal: r.delar.length + ers.length, ersatta: ers.length, utanHojd: r.utanHojd };
+    return { text: slutfor(f, opt, 'byggnader.ifc', r.delar.concat(ers), nyckel), antal: r.delar.length + ers.length, ersatta: ers.length ? new Set(opt.ersatta.flatMap((v, i) => (v.kalla ? String(v.kalla).split(',') : ['utan ' + i]))).size : 0, utanHojd: r.utanHojd };
   }
   /** Byggnaderna i en fil f (nyFil). Ger { delar, utanHojd }. */
   function delByggnader(f, lista, opt) {

@@ -1,14 +1,16 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Agrell Arkitektur AB
 """
-Gränssnittstest för 0.17.10, besked 2 (JL): Ersätt efter ögonmått och omgivningen utan snäpp mot Lantmäteriets hus.
+Gränssnittstest för 0.17.10, besked 2 (JL): Ersätt efter ögonmått och omgivningen utan snäpp mot Lantmäteriets hus
+och gränser.
 
     python3 test/server.py test/data . &
     python3 test/ersatt_01710_test.py <utkatalog> [tema]
 
-- Ersätt i planvyn och i 3D-vyn på ett inmätt, lite snett L-hus: sex räta hörn i halva meter, inget av husets hörn.
-- En kropp i projektet fäster mot huset när den dras, samma kropp som omgivning gör det inte; mot
-  fastighetsgränsen fäster båda. I båda vyerna.
+- Ersätt i planvyn och i 3D-vyn på ett inmätt, lite snett L-hus: två block som sitter ihop, med ett skal på sex räta hörn i
+  halva meter och inget av husets hörn. Utan markering syns de som en byggnad.
+- En kropp i projektet fäster mot huset och fastighetsgränsen när den dras, samma kropp som omgivning gör det inte. I
+  båda vyerna.
 - Vrid mot linje riktar inte omgivningen mot ett hus.
 - Dela med andra stoppar en kropp som ligger på husets hörn, men släpper igenom den från Ersätt.
 """
@@ -55,6 +57,13 @@ with sync_playwright() as p:
     hid = pg.evaluate(f"""() => {{ const s = TERRANG_TEST.senaste(), b = s.byggnaderAlla.find(x => x.hojd != null);
         for (const l of [s.byggnaderAlla, s.byggnader]) for (const x of l) if (x.id === b.id) x.fotavtryck = {L_HUS}; return String(b.id); }}""")
 
+    # ett tak som i laserdatan: sadeltak på båda armarna (takfot +115, 35°), på ytmodellens rutnät
+    pg.evaluate("""() => { const s = TERRANG_TEST.senaste(), b = s.byggnaderAlla.find(x => x.hojd != null), W = 45, H = 45, st = 0.5, x0 = 539789, y1 = 6427709, z = new Float32Array(W * H).fill(NaN), k = Math.tan(35 * Math.PI / 180);
+        for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = x0 + i * st, y = y1 - j * st;
+          if (x >= 539790.2 && x <= 539809.9 && y >= 6427694.2 && y <= 6427700.7) z[j * W + i] = 115 + k * (3.25 - Math.abs(y - 6427697.45));
+          if (x >= 539790.2 && x <= 539798.1 && y >= 6427694.2 && y <= 6427707.9) z[j * W + i] = Math.max(z[j * W + i] || 0, y < 6427697.45 ? 0 : 115 + k * (3.95 - Math.abs(x - 539794.15))); }
+        for (const l of [s.byggnaderAlla, s.byggnader]) for (const x of l) if (x.id === b.id) { x.tak = { W, H, s: st, x0, y1, z }; window.TAKPROV = { mark: x.mark }; } }""")
+
     volymer = lambda: pg.evaluate("TERRANG_TEST.byggProjekt().inmatning.volymer")
     ingen = lambda f: all(min(abs(q[0] - p[0]) + abs(q[1] - p[1]) for q in L_HUS) > 0.02 for p in f)
 
@@ -66,14 +75,20 @@ with sync_playwright() as p:
     pg.screenshot(path=f'{UT}/01710_ersatt_fore_{TEMA}.png')
     q = sk(539794, 6427698); pg.mouse.click(*q); pg.wait_for_timeout(300)
     pg.click('#planvy .planvy-smart button:has-text("Ersätt i omgivningen")'); pg.wait_for_timeout(300)
-    v = pg.evaluate(f"{T}.S.volymer.find(v => v.kalla === '{hid}')")
-    f = v['fotavtryck']
-    print('1) ersatt i planvyn:', v['primitiv']['typ'], len(f), 'hörn', f)
-    assert v['roll'] == 'omgivning' and v['ogon'] is True and len(f) == 6 and ingen(f)
+    tva = pg.evaluate(f"{T}.S.volymer.filter(v => v.kalla === '{hid}')")
+    skal = pg.evaluate(f"Kropp.skal({T}.S.volymer).map(s => s.ringar)")
+    f = skal[0][0]
+    print('1) ersatt i planvyn:', [(v['primitiv']['typ'], v['primitiv']['b'], v['primitiv']['d'], v['primitiv']['tak'], v['takfot'], v['primitiv']['th']) for v in tva], 'skalet', len(f), 'hörn')
+    assert len(tva) == 2 and all(v['roll'] == 'omgivning' and v['ogon'] is True and v['primitiv']['typ'] == 'block' and ingen(v['fotavtryck']) for v in tva)
+    assert tva[0]['primitiv']['lankar'] == [tva[1]['id']] and tva[1]['primitiv']['lankar'] == [tva[0]['id']], 'de sitter ihop'
+    assert len(skal) == 1 and len(skal[0]) == 1 and len(f) == 6 and ingen(f)
     for i in range(6):
         a, b = f[i], f[(i + 1) % 6]; l = ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5
         assert abs(l * 2 - round(l * 2)) < 0.01, ('halva meter', l)
     pg.screenshot(path=f'{UT}/01710_ersatt_efter_{TEMA}.png')
+    pg.evaluate(f"{T}.valj(null)"); pg.wait_for_timeout(150)
+    assert pg.locator('#planvy .pv-omghus').count() == 1, 'en kontur när ingen del är markerad'
+    pg.screenshot(path=f'{UT}/01710_ersatt_skal_{TEMA}.png')
     pg.keyboard.press('Control+z'); pg.wait_for_timeout(200)
     assert not pg.evaluate(f"{T}.S.volymer.length")
 
@@ -100,7 +115,7 @@ with sync_playwright() as p:
         flytta([539820, 6427680])
     print('2) planvyn, avstånd till husets hörn och till gränsens hörn:', {k: [round(x, 2) for x in v] for k, v in d.items()})
     assert d['projekt'][0] < 0.002 and d['omgivning'][0] > 0.1, 'omgivningen fäster inte mot huset'
-    assert d['projekt'][1] < 0.002 and d['omgivning'][1] < 0.002, 'båda fäster mot gränsen'
+    assert d['projekt'][1] < 0.002 and d['omgivning'][1] > 0.1, 'bara projektet fäster mot gränsen'
     pg.evaluate(f"{T}.S.volymer.length = 0"); pg.click('[data-pv=stang]'); pg.wait_for_timeout(300)
     pg.evaluate("TERRANG_TEST.planvy = null")
 
@@ -122,7 +137,7 @@ with sync_playwright() as p:
             pg.evaluate(f"{v3}.angra()")
     print('3) 3D-vyn, mitten efter draget:', {'/'.join(a): round(b, 2) for a, b in res.items()})
     assert abs(res['projekt', 'hus'] - 539813.2) > 0.1 and abs(res['omgivning', 'hus'] - 539813.2) < 0.01, 'bara projektet fäster mot huset'
-    assert abs(res['projekt', 'grans'] - 539837) < 0.01 and abs(res['omgivning', 'grans'] - 539837) < 0.01, 'båda fäster mot gränsen'
+    assert abs(res['projekt', 'grans'] - 539837) < 0.01 and abs(res['omgivning', 'grans'] - 539836.7) < 0.01, 'bara projektet fäster mot gränsen'
 
     # 4. Dela: en kropp på husets hörn stoppas, den från Ersätt går igenom
     pg.evaluate(f"{v3}.taBortVald()")
@@ -138,9 +153,18 @@ with sync_playwright() as p:
     i3 = [i for i in pg.evaluate("TERRANG_TEST.husIds3d()") if i.startswith('befintlig-')][0]
     pg.evaluate(f"TERRANG_TEST.visaHus3d('{i3}')"); pg.wait_for_timeout(200); pg.click('#hus-ersatt'); pg.wait_for_timeout(500)
     e = pg.evaluate(f"{v3}.vald()"); print('   ersatt i 3D:', e['primitiv']['typ'], len(e['fotavtryck']), 'hörn, vägghöjd', e['takfot'], '|', pg.inner_text('#vy3d-hjalp')[:70])
-    assert len(e['fotavtryck']) == 6 and ingen(e['fotavtryck']) and e['ogon'] is True
+    tva = [v for v in pg.evaluate(f"{v3}.volymer()") if v['id'] == e['id'] or v['id'] in e['primitiv']['lankar']]
+    print('   taken:', [(v['primitiv']['tak'], v['golv'], v['takfot'], v['primitiv']['th'], v['primitiv']['b'], v['primitiv']['d']) for v in tva])
+    assert all(v['primitiv']['tak'] == 'sadel' for v in tva), 'taket ur laserdatan på varje del'
+    assert abs(tva[0]['takfot'] - tva[1]['takfot']) < 1e-6 and abs(tva[0]['golv'] + tva[0]['takfot'] - 115) < 0.3, 'takfoten'
+    assert all(abs(v['primitiv']['th'] - 0.7 * v['primitiv']['d'] / 2) < 0.4 for v in tva), 'takhöjden'
+    assert len(tva) == 2 and all(v['ogon'] is True and v['roll'] == 'omgivning' and ingen(v['fotavtryck']) for v in tva)
     pg.evaluate(f"{v3}.tittaPa({L_HUS[0][0] + 9}, {L_HUS[0][1] + 6}, 60)"); pg.wait_for_timeout(300)
     pg.screenshot(path=f'{UT}/01710_ersatt_3d_{TEMA}.png')
+    # ingen del vald: ett skal
+    pg.evaluate(f"{v3}.vald(null)"); pg.wait_for_timeout(200)
+    pg.screenshot(path=f'{UT}/01710_ersatt_3d_skal_{TEMA}.png')
+    pg.evaluate(f"{v3}.vald('{e['id']}')"); pg.wait_for_timeout(200)
     st = dela('Vinkelhuset'); print('   ersättaren:', st)
     assert 'ligger i biblioteket' in st
 

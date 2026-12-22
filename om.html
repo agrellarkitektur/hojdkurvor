@@ -7,13 +7,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Om – Höjdkurvor</title>
   <meta name="description" content="Höjdkurvor gör Lantmäteriets öppna geodata till underlag som går att rita på. En gratis betatjänst från Agrell Arkitektur.">
-  <script src="js/version.js?v=0.17.9.1"></script>
-  <script src="js/kalla.js?v=0.17.9.1" defer></script>
-  <script src="js/tema.js?v=0.17.9.1"></script>
-  <script src="js/synpunkter.js?v=0.17.9.1" defer></script>
-  <script src="js/stod.js?v=0.17.9.1" defer></script>
+  <script src="js/version.js?v=0.17.10"></script>
+  <script src="js/kalla.js?v=0.17.10" defer></script>
+  <script src="js/tema.js?v=0.17.10"></script>
+  <script src="js/synpunkter.js?v=0.17.10" defer></script>
+  <script src="js/stod.js?v=0.17.10" defer></script>
+  <script src="config.js?v=0.17.10" defer></script>
+  <script src="js/pu.js?v=0.17.10" defer></script>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="app.css?v=0.17.9.1">
+  <link rel="stylesheet" href="app.css?v=0.17.10">
 </head>
 <body class="sida">
   <header class="toppmeny">
@@ -91,6 +93,7 @@
           <h2>Dina uppgifter</h2>
           <p>Allt räknas i din webbläsare. Inloggningen till Lantmäteriet går direkt från webbläsaren och passerar aldrig vår server. Höjdkurvor samlar inte in uppgifter om dig eller om vilka områden du hämtar. Servern sparar, som alla webbservrar, tekniska loggar över besök.</p>
           <p>Det som sparas finns i din egen webbläsare: kommunernas filer för marktäcke, byggnader och fastighetsindelning som du har hämtat, dina projekt och det senaste underlaget för dem, dina inställningar och, om du väljer det, din inloggning. Byggnader och fastighetsindelning räknar Lantmäteriet som personuppgifter. Du kan ta bort det sparade under 02 Underlag › Sparat i webbläsaren på kartsidan.</p>
+          <p data-pu hidden>Använder du Höjdkurvor utan eget konto går frågorna om kartdata till vår egen server hos UpCloud i Stockholm, som hämtar uppgifterna från Lantmäteriet när du ber om dem. Filerna från Lantmäteriet raderas där efter 30 dagar. Servern räknar hämtningarna per IP-adress för att stoppa massnedladdning, och loggen innehåller inga koordinater.</p>
           <p>Några tjänster får veta vilket område du tittar på, men inget om dig. Bakgrundskartan hämtas från OpenStreetMap och OpenTopoMap, och adressökningen skickar söktexten till OpenStreetMaps sökning (Nominatim). Vägar och vatten hämtas från OpenStreetMap genom Overpass, och när den servern inte svarar från reservservern overpass.kumi.systems. Platsanalysens kapitel Skydd frågar Naturvårdsverket, Riksantikvarieämbetet och Myndigheten för civilt försvar. Om webbläsaren inte får fråga myndigheterna direkt går frågan via vår server, som bara skickar den vidare.</p>
           <p>Skickar du synpunkter sparar servern när de kom och en kontrollsumma av din IP-adress, för att stoppa skräppost. Själva synpunkten skickas med e-post till oss.</p>
         </section>
@@ -120,6 +123,7 @@
       <section id="andringar" style="padding-top: 40px; border-top: 1px solid var(--rule)">
         <h2>Ändringar</h2>
         <dl class="par bred">
+          <dt>0.17.10 · 22 dec 2026</dt><dd>Rita i plan är renodlad för att modellera byggnader till analyserna. Mått till tomtgräns, entrépilar, ledare och situationsplanen som PDF och DXF är dolda tills vidare; det som redan finns i ett projekt ligger kvar. Ersätt ger en form efter ögonmått, i hela och halva meter, och ett hus i vinkel blir två block med var sitt tak som visas som en byggnad. Där två tak möts ritas vinkelrännan. Omgivningen fäster bara mot andra kroppar, inte mot Lantmäteriets hus och gränser. Listan över fastigheterna i utsnittet är borta ur info-filen, och stompunkterna är borta eftersom Lantmäteriet slutar med dem som gratisprodukt. Förberedelser för att kunna använda Höjdkurvor utan eget konto hos Lantmäteriet; det öppnas senare.</dd>
           <dt>0.17.9.1 · 15 dec 2026</dt><dd>Tydligare besked när kontot hos Lantmäteriet saknar behörighet: meddelandet säger vilken produkt som ska beställas, i stället för att be dig kontrollera nätverket. Nekas en produkt, till exempel byggnader eller fastighetsgränser, blir resten av underlaget ändå klart, med en varning.</dd>
           <dt>0.17.9 · 8 dec 2026</dt><dd>Platsen för Archicad: byt de enkla träden mot Enscape-träd eller andra proxies med skriptet Hojdkurvor_byt_till_proxies. Lägg ett exemplar av varje proxy på lagret HK Proxies och kryssa i vilka varje trädsort ska få; proxyerna skalas till trädens höjd och valet sparas i projektet.</dd>
           <dt>0.17.8.1 · 8 dec 2026</dt><dd>Platsen för Archicad: allt läggs på våningen på Z 0, och finns ingen sådan våning skapar skriptet Nollplan under den lägsta. Marken slutar på Z 0, utan kjol under.</dd>

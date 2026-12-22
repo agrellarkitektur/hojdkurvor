@@ -1,10 +1,28 @@
 # Överlämning
 
 Läget när en session slutar, så att nästa kan ta vid. Skrivs om vid varje
-överlämning; historiken finns i git. Senast: 22 december 2026, 0.17.10 (PU-proxyn och läget utan konto) på grenen
-`v0.17.10`, inte publicerat (`main` är 0.17.9.1). Punkt 1 och 2 under *Nästa session* är byggda.
+överlämning; historiken finns i git. Senast: 22 december 2026, **0.17.10 på `main`** (läget utan konto byggt men stängt,
+situationsplanen dold).
 
 ## Läget
+
+- **0.17.10, 22 december (förmiddag), sammanslagen med `main`.** Punkt 3 och 5 i förra överlämningen och ägarens besked 13–15
+  (`docs/SYNPUNKTER.md`):
+  - **Situationsplanen dold**: `visaSituationsplan: false` i `config.js`. `SITPLAN` i `app.js` blir `redovisning` till planvyn, där
+    `RED` styr verktygen (`VT`, `BARA_REDOVISNING`), valen under Visa, smartmenyerna, tecknen och panelen. Användarens sparade
+    val skrivs tillbaka oförändrade (`visaUndan`). I 3D-vyn är avståndet till fastighetsgränsen dolt (`vald-snapp`). Testkroken
+    `TERRANG_SITUATIONSPLAN` slår på allt; alla äldre gränssnittstester sätter den. Avsnitten om situationsplanen är borttagna ur
+    `instruktioner.html`; de finns i git före den här versionen (commit 421cedb) när funktionen ska visas igen.
+  - **Omgivningen utan snäpp mot gränserna** (`utanLm` i `planvy.js` och `vy3d.js`), också för Rotera i planvyn, som missades i
+    förra rundan. Dela jämför också med fastigheternas hörn.
+  - **L-hus som två block**: `Kropp.ogonmatt` ger `vinkel`, `Kropp.vinkelDelar` de två blocken och `vinkelKroppar` i `app.js` taken.
+    Delen med högst nock går igenom. `vy3d.laggTill` tar en lista och sätter ihop kropparna. T- och U-hus är fortfarande en
+    polygon med förenklat tak. Obs: `b.tak` går inte att räkna upp och följer inte med i `Object.assign`.
+  - **Vinkelrännan** (`takmoten` i `volym3d.js`, del av `skarningar`): nivålinjen där två tak är lika höga.
+  - **Märkningen** läses nu också i *Skriv ut i skala* och 3D-bilderna (`pu_test.py`); textfilen till *Bild för AI* fick den.
+  - **Texterna om läget utan konto** (`data-pu` på instruktions- och Om-sidan) visas av `Pu.visaTexter` bara när läget är öppet.
+  - Prövat: alla enhetstester och alla gränssnittstester i `CLAUDE.md` i temat ritning, `ersatt_01710`, `dold_situationsplan` och
+    `pu_test` i alla tre teman. **Inte provat:** den riktiga proxyn med riktiga data, iPhone.
 
 - **0.17.10, 22 december** (samma gren): **laserdata och marktäcke utan konto** (besked 11), **stompunkterna borta** och
   **besked 2** (punkt 12 i `docs/SYNPUNKTER.md`).
@@ -2070,24 +2088,15 @@ vilka andra system som passar. Text med EPSG eller SWEREF-namn går före.
 
 ## Nästa session
 
-Först **resten av 0.17.10** (se *Publik visning (0.17.10)* och `docs/PU-KONTROLL.md`):
+0.17.10 är på `main` med läget utan konto stängt. Före öppnandet (se *Publik visning (0.17.10)* och `docs/PU-KONTROLL.md`):
 
-1. *Klart 22 december:* laserdata och marktäcke genom proxyn, stompunkterna bort. Kvar för ägaren: nya `pu-drift` på
-   servern (`pu-drift uppdatera`, för nginx gräns `pulaser`), och kontrollera att systemkontot har Laserdata Nedladdning,
-   skog, och Marktäcke Nedladdning, vektor.
-2. *Klart 22 december:* Ersätt efter ögonmått, omgivningen utan snäpp mot husen. **Fråga ägaren:** snäppet mot
-   *fastighetsgränserna* är kvar för omgivningen, som han vill, men blanketterna för Byggnad och Ortofoto säger *utan
-   snäpp eller mätning mot Lantmäteriets geometri*. Behålla (och eventuellt höra med Lantmäteriet) eller stänga av?
-   I koden är det ett villkor: `e.typ !== 'hus'` i `hittaSnapp` och `vridmotLinje` (`planvy.js`), `arHus` i `vy3d.js`.
-   Möjlig förbättring: L-hus som två sammansatta block, så att taket blir riktigt (i dag en polygon med förenklat tak).
-3. Märkningen läses nu i ett test i alla filer i zip-filen och i situationsplanen. Kvar: *Skriv ut i skala* och
-   3D-bilderna i läget utan konto.
-4. **Servern är klar (22 december):** `pu-drift installera` och `pu-drift hemligheter` körda, `PU_SSH_KEY` lagd,
-   proxyn publicerad (commit 8f2733f, push till grenen `v0.17.10` laddar upp tills sammanslagningen; ta då bort
-   grenen ur villkoren i `publicera-pu.yml`), tjänsten igång och stängd, gallringen körd utan fel. Grenen `pu-proxy`
-   i apps är inte sammanslagen än.
-5. Höj till 0.17.10, CHANGELOG, Om-sidan, instruktionerna (läget utan konto), slå ihop med `main` (`puOppen: false`)
-   så att ägaren kan prova med provnyckeln på hojdkurvor.se. Öppna (`pu-drift oppna`, `puOppen: true`) först efter JV.
+1. **Ägaren på servern:** `pu-drift uppdatera` med det nya skriptet (gränsen `pulaser`; utan den hinner laserdatan inte fram),
+   och kontrollera att systemkontot har Laserdata Nedladdning, skog, och Marktäcke Nedladdning, vektor. Grenen `pu-proxy` i apps
+   är inte sammanslagen.
+2. **Ägarens prov** med provnyckeln på hojdkurvor.se: JW–KB i `docs/SYNPUNKTER.md`.
+3. **Syftet för fastighetsgränserna** när situationsplanen är dold: ägaren tar ställning (`docs/PU-KONTROLL.md`, *Syftet*).
+4. **Texterna:** intresseavvägning, registerförteckning och integritetstext (Claude kan skriva dem).
+5. Öppna (`pu-drift oppna`, `puOppen: true`) först efter JV.
 
 Kvar från flytten (se `docs/FLYTT.md`): ta bort FTP-hemligheterna och `stang-webbhotellet.yml` när avstängningen är
 gjord. (`url` i `apps/hojdkurvor/app.json` i agrellarkitektur/apps är klar: <https://hojdkurvor.se/>.)

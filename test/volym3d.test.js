@@ -162,6 +162,19 @@ prov('konturer: in i varandra tas kanterna inuti bort och skärningen läggs til
   assert(ritade(sk, 5, 3, 104) >= 1, 'takets linje mot väggen');
 });
 
+prov('konturer: två sadeltak som möts ger en vinkelränna (0.17.10)', () => {
+  // huvudet 8 m brett längs x med nocken i y = 0, flygeln 8 m bred längs y från nocken och uppåt; samma höjder
+  const a = V.nyKropp({ bas: 'block', b: 20, d: 8, hojd: 3 }, 0, 0, 100, 'a', 'A'), b = V.nyKropp({ bas: 'block', b: 12, d: 8, hojd: 3, vrid: 90 }, 0, 6, 100, 'b', 'B');
+  for (const v of [a, b]) { V.satTak(v, 'sadel'); v.primitiv.th = 2; V.uppdatera(v); }
+  const sk = V.synligaKanter(V.skarningar([a, b]), [a, b]);
+  // takfallen är lika höga där avståndet till nocken är lika: |x| = y
+  assert(ritade(sk, 2, 2, 104) >= 1 && ritade(sk, -2, 2, 104) >= 1, 'rännan på båda sidor');
+  assert.strictEqual(ritade(sk, 0, 2, 105), 0, 'ingen linje på flygelns nock');
+  // två platta kroppar möts utan extra linjer
+  const p = V.nyKropp({ bas: 'block', b: 20, d: 8, hojd: 3 }, 0, 0, 100, 'p', 'P'), q = V.nyKropp({ bas: 'block', b: 12, d: 8, hojd: 3, vrid: 90 }, 0, 6, 100, 'q', 'Q');
+  assert.strictEqual(V.synligaKanter(V.skarningar([p, q]), [p, q]).filter(([m, n]) => Math.abs(m[2] - 103) < 0.01 && Math.abs(n[2] - 103) < 0.01).length, 0);
+});
+
 prov('0.17.0: nya kroppar ur paletten, takformer, lutning och omskrivning av dagens kroppar', () => {
   const b = V.nyKropp({ bas: 'block' }, 100, 200, 10, 'a', 'A');
   assert(V.nyStil(b.primitiv) && !V.nyForm(b) && b.roll === 'projekt');

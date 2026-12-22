@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   /** Versionen den här filen hör till. Ska vara samma som i version.js (test/version.test.js kontrollerar). */
-  const FILVERSION = '0.17.9.1';
+  const FILVERSION = '0.17.10';
   const VERSION = window.HOJDKURVOR ? window.HOJDKURVOR.version : FILVERSION;
   /**
    * Säger till när webbläsaren eller webbhotellet har gamla filer kvar, så att sidan blandar versioner.
@@ -4320,6 +4320,8 @@
     if (planvy) planvy.stang();
     if (!$('vy3d').hidden) stang3d();
   }
+  /** Situationsplanen är dold sedan 0.17.10 (visaSituationsplan i config.js; testerna sätter TERRANG_SITUATIONSPLAN). */
+  const SITPLAN = window.TERRANG_SITUATIONSPLAN != null ? !!window.TERRANG_SITUATIONSPLAN : !!KONF.visaSituationsplan;
   function oppnaPlanvy() {
     if (planvy) return;
     if (!state.utsnitt) { visaStatus('Rita ett utsnitt under 01 Plats först.'); return; }
@@ -4342,7 +4344,7 @@
     const tillZon = franTM(state.epsg), franZon = tillTM(state.epsg);
     document.body.classList.add('planvy-oppen');
     planvy = Planvy.oppna($('planvy'), {
-      volymer: state.volymer, granser,
+      volymer: state.volymer, granser, redovisning: SITPLAN,
       ytor: s && s.fastigheter ? s.fastigheter.ytor : [],
       hus: hus.map(b => ({ id: b.id, fotavtryck: b.fotavtryck, hal: b.hal || [], mark: b.mark, hojd: b.hojd, huvudbyggnad: !!b.huvud, namn: Byggnad.beteckning(b) || 'Befintlig byggnad',
         dolt: !!(b.id != null && hv[String(b.id)] && hv[String(b.id)].dolt) })),
@@ -5521,7 +5523,8 @@
    * En förenklad kropp av ett hus från Lantmäteriet (0.17.6, HX): block med gård, block med taket ur laserdatan,
    * cylinder, eller en form med räta hörn. Sedan 0.17.10 alltid efter ögonmått (Kropp.ogonmatt: halva meter och hela
    * grader), aldrig det riktiga fotavtrycket, så att kroppen kan delas i biblioteket (JL, ägarens besked 22 december).
-   * Samma i 3D-vyn och planvyn. { v, gf, t } eller { fel } när huset inte går att beskriva.
+   * En vinkelbyggnad (L) blir två block som går in i varandra, vart och ett med sitt tak: fler är de andra kropparna.
+   * Samma i 3D-vyn och planvyn. { v, fler, gf, t } eller { fel } när huset inte går att beskriva.
    */
   function kroppAvHus(b) {
     const harGard = (b.hal || []).some(h => Array.isArray(h) && h.length >= 3);
@@ -5533,7 +5536,7 @@
     try { t = Byggnad.takmodell(b, takval()[husNyckel(b)] || {}); } catch (err) { t = null; }
     const F = gf ? null : Kropp.ogonmatt(b.fotavtryck);
     if (!gf && !F) return { fel: 'Huset gick inte att göra till en kropp.' };
-    let v;
+    let v, fler = [];
     if (gf) {
       v = Volym3D.nyKropp({ bas: 'block', b: gf.b, d: gf.d, vrid: gf.vrid, hojd: 3, roll: 'omgivning' }, gf.x, gf.y, mark, null, null);
       v.primitiv.gard = { husdjup: gf.husdjup, gavlar: {} };
@@ -5557,31 +5560,78 @@
       v = Volym3D.nyKropp({ bas: 'cylinder', b: F.b, hojd: b.hojd != null ? Math.max(1, Math.round(b.hojd * 100) / 100) : 3, roll: 'omgivning' }, F.x, F.y, mark, null, null);
       v.primitiv.golvAuto = false;
       Volym3D.uppdatera(v);
+    } else if (F.vinkel) {
+      const r2 = vinkelKroppar(b, F.vinkel, mark);
+      v = r2.v; fler = r2.fler; t = r2.t;
     } else {
       v = Kropp.franHus(Object.assign({}, b, { fotavtryck: F.pts, hal: [] }), { golv: mark });
       if (!v) return { fel: 'Huset gick inte att göra till en kropp.' };
       if (t) { v.takfot = Math.max(1, Math.round(((t.form === 'platt' ? t.nock : t.takfot) - mark) * 100) / 100); if (t.form !== 'platt') { v.takform = t.form === 'sadeltak' ? 'sadel' : t.form === 'pulpettak' ? 'pulpet' : 'valm'; v.taklutning = t.lutning; } }
       Volym3D.franVolym(v); v.primitiv.golvAuto = false; Volym3D.uppdatera(v);
     }
-    v.status = 'befintlig'; v.kalla = b.id != null ? String(b.id) : null; v.ogon = true;
-    return { v, gf, t };
+    [v, ...fler].forEach(k => { k.status = 'befintlig'; k.kalla = b.id != null ? String(b.id) : null; k.ogon = true; });
+    return { v, fler, gf, t };
+  }
+  /**
+   * En vinkelbyggnad som två block (Kropp.vinkelDelar), med taket ur laserdatan för varje arm för sig (0.17.10). Delen med den
+   * högsta nocken går igenom, annars den längsta. Ligger takfötterna nästan lika blir de lika, så att väggarna går i liv.
+   */
+  function vinkelKroppar(b, vinkel, mark) {
+    const r2 = x => Math.round(x * 100) / 100, eget = takval()[husNyckel(b)] || {};
+    const armar = Kropp.vinkelDelar(vinkel), tak = [null, null];
+    armar.forEach(a => {
+      // tak går inte att räkna upp och följer inte med i Object.assign. Nocken längs armen: takmodellen lägger den annars längs den fria delens långsida
+      try { tak[a.arm] = Byggnad.takmodell(Object.assign({}, b, { fotavtryck: a.fri, hal: [], tak: b.tak }), Object.assign({}, eget, { tvars: a.friLangd < a.d })); } catch (err) { tak[a.arm] = null; }
+    });
+    tak.forEach((t, i) => { if (!t) tak[i] = tak[1 - i]; });
+    const FORM = { sadeltak: 'sadel', valmat: 'sadel', pulpettak: 'pulpet' };
+    const m = tak.map(t => {
+      if (!t) return { form: null, takfot: b.hojd != null ? b.hojd : 3, th: 0 };
+      const form = t.form !== 'platt' ? FORM[t.form] : null;
+      return { form, valm: t.form === 'valmat', takfot: (form ? t.takfot : t.nock) - mark, th: form ? Math.max(0, t.nock - t.takfot) : 0 };
+    });
+    let huvud = armar[0].arm;
+    const nock = i => m[i].takfot + m[i].th;
+    if (nock(1 - huvud) > nock(huvud) + 0.15) huvud = 1 - huvud;
+    const A = m[huvud], B = m[1 - huvud];
+    if (Math.abs(A.takfot - B.takfot) <= 0.6) {
+      const nA = nock(huvud), nB = Math.min(nock(1 - huvud), nA), tf = (A.takfot + B.takfot) / 2;
+      A.takfot = B.takfot = tf;
+      if (A.form) A.th = Math.max(0, nA - tf);
+      if (B.form) B.th = Math.max(0, nB - tf);
+    }
+    const ut = Kropp.vinkelDelar(vinkel, huvud).map((d, i) => {
+      const q = m[d.arm], v = Volym3D.nyKropp({ bas: 'block', b: d.b, d: d.d, vrid: d.vrid, hojd: 3, roll: 'omgivning' }, d.x, d.y, mark, null, null);
+      v.takfot = Math.max(1, r2(q.takfot));
+      if (q.form) {
+        v.primitiv.tak = q.form; v.primitiv.th = r2(q.th);
+        const valm = { form: 'tak', lutning: 60, start: 0, gering: 0 }, gavel = { form: 'gavel', lutning: 60, start: 0, gering: 0 };
+        // den andra delens inre ände ligger under huvuddelens tak och är alltid en gavel
+        if (q.valm) v.primitiv.gavlar = [i ? gavel : Object.assign({}, valm), Object.assign({}, valm)];
+      }
+      v.primitiv.golvAuto = false;
+      return Volym3D.uppdatera(v);
+    });
+    return { v: ut[0], fler: ut.slice(1), t: tak[huvud] };
   }
   function ersattHus(id3) {
     const b = id3 && hus3d.get(id3);
     if (!b || !vy3d) return null;
     const r = kroppAvHus(b);
     if (r.fel) { $('tak-info').textContent = r.fel; return null; }
-    const { v, gf, t } = r;
+    const { v, fler, gf, t } = r;
     v.roll = 'omgivning';
     v.namn = Byggnad.beteckning(b) || 'Omgivning';
+    fler.forEach((q, i) => { q.roll = 'omgivning'; q.namn = `${v.namn}, del ${i + 2}`; });
     stangTakpanel();
     if (!vy3d.modellera()) satSkissa3d(true);
-    const ny = vy3d.laggTill(v);
+    const ny = vy3d.laggTill([v, ...fler]);
     vy3d.doljHus(id3, true);
     objektAndrat();
     $('vy3d-hjalp').textContent = gf ? `Huset är ersatt av ett block med innergård (husdjup ${decimal(gf.husdjup)} m) och höjden ur laserdatan, med platt tak. Välj taket i paletten och rätta måtten med handtagen.`
       : !t && b.hojd == null
       ? 'Huset är ersatt av en kropp med en schablonhöjd på 3 m, eftersom laserdatan inte ger någon höjd. Ändra höjden och taket med handtagen och paletten; Roll avgör om den hör till projektet eller omgivningen.'
+      : fler.length ? 'Huset är ersatt av två block i vinkel efter ögonmått, med höjden och taken ur laserdatan. De sitter ihop och visas som en byggnad när ingen av dem är vald. Klicka på en del för att rätta den.'
       : 'Huset är ersatt av en enkel kropp efter ögonmått, med höjden ur laserdatan. Rätta den med handtagen och taken; Roll avgör om den hör till projektet eller omgivningen.';
     return ny;
   }
@@ -5771,10 +5821,11 @@
     const s = state.senaste, epsg = state.epsg, tm = tillTM(epsg);
     const allaHus = (s && s.byggnaderAlla) || [], husIds = new Set(kroppar.flatMap(x => (x.kalla ? String(x.kalla).split(',') : [])));
     const hus = allaHus.filter(b => husIds.has(String(b.id)));
-    // inget ur Lantmäteriets fotavtryck i biblioteket (JL): Ersätt ger en form efter ögonmått och omgivningen snäpper
-    // inte mot husen (0.17.10), men en kropp kan ha ritats i projektet först, eller i en äldre version
-    const foljer = kroppar.find(x => Kropp.foljerHus(x, allaHus));
-    if (foljer) { st.textContent = `${foljer.namn || 'En kropp'} har samma hörn som Lantmäteriets fotavtryck. Biblioteket tar bara emot egna ritningar. Ta bort kroppen och välj Ersätt på huset igen, eller rita om den med egna mått.`; return; }
+    // inget ur Lantmäteriets fotavtryck och gränser i biblioteket (JL): Ersätt ger en form efter ögonmått och omgivningen
+    // snäpper bara mot andra kroppar (0.17.10), men en kropp kan ha ritats i projektet först, eller i en äldre version
+    const tomter = ((s && s.fastigheter && s.fastigheter.ytor) || []).flatMap(y => (y.ringar || []).map(r => ({ fotavtryck: r })));
+    const foljer = kroppar.find(x => Kropp.foljerHus(x, allaHus.concat(tomter)));
+    if (foljer) { st.textContent = `${foljer.namn || 'En kropp'} har samma hörn som Lantmäteriets fotavtryck eller fastighetsgränser. Biblioteket tar bara emot egna ritningar. Ta bort kroppen och välj Ersätt på huset igen, eller rita om den med egna mått.`; return; }
     try {
       $('bibl-skicka').disabled = true; st.textContent = 'Skickar …';
       // ingen kontrollsumma av husets fotavtryck längre (0.17.10, ägarens besked 1): inget ur Byggnad hos One.com
@@ -6248,7 +6299,7 @@
     $('vald-golvauto').checked = !!p.golvAuto;
     satt('vald-sockel', typeof v.sockel === 'number' && isFinite(v.sockel) ? decimal(v.sockel) : '');
     $('vald-golvtext').textContent = p.golvAuto ? (ut.under ? `Står på ${ut.under}` : 'Står på marken') : 'Ställ på marken eller volymen under';
-    const sn = ut.snapp && ut.snapp.typ === 'yta' && ut.snapp.avstand != null ? ut.snapp : null;
+    const sn = ut.snapp && ut.snapp.typ === 'yta' && ut.snapp.avstand != null && (SITPLAN || ut.snapp.mot !== 'fastighetsgräns') ? ut.snapp : null;
     $('vald-snapp').hidden = !sn;
     if (sn) { $('vald-snapptext').textContent = `Avstånd till ${sn.mot}, m`; satt('vald-avstand', decimal(sn.avstand)); }
     $('vald-grupp').hidden = ut.grupp < 2 || !!v.rad;
@@ -6511,7 +6562,7 @@
         '_kanter.png  Kantlinjer, svart på vitt, där djupet hoppar eller ytan byter riktning.',
         '_djup.png    Djupkarta: nära är ljust, långt bort mörkt, himlen svart (skala efter 1/avstånd).', '',
         sol && sol.h > 0 ? `Skuggor: ${$('vy3d-datum').value} kl. ${$('vy3d-tidtext').textContent}, solhöjd ${Math.round(sol.h)}°, azimut ${Math.round(sol.az)}°.` : 'Skuggor: av.',
-        '', 'Underlag: Lantmäteriet (CC BY 4.0).', ''].join('\r\n'));
+        '', 'Underlag: Lantmäteriet (CC BY 4.0).', ...(state.puMarkning ? [state.puMarkning] : []), ''].join('\r\n'));
       laddaNer(await zip.generateAsync({ type: 'blob' }), `${namn}_3d_ai.zip`);
     } catch (e) {
       console.error(e);

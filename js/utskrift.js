@@ -486,7 +486,8 @@
     if (g.nollpunkt) rader.push([(x, y) => { doc.setDrawColor(...F.annot); doc.setLineWidth(0.25); doc.circle(x + 3.5, y, 0.9, 'S'); doc.line(x + 1.7, y, x + 5.3, y); doc.line(x + 3.5, y - 1.6, x + 3.5, y + 1.6); }, 'Lokal nollpunkt']);
     // kartdeklarationen och hänvisningen till HMK (0.17.6)
     const dekl = HMK() ? HMK().deklaration({ laserDatum: t.laserDatum, fastighetDatum: t.fastighetDatum, fastigheter: !!g.fastigheter, byggnader: !!g.byggnader }).join(' ') : '';
-    const kallor = doc.setFont(font, 'normal').setFontSize(5).splitTextToSize(`${t.kallor || '© Lantmäteriet, CC BY 4.0'}${dekl ? ' ' + dekl : ''}`, 60).slice(0, 7);
+    // hela texten: märkningen utan konto (0.17.10, JI) och kartdeklarationen kapades förut efter sju rader
+    const kallor = doc.setFont(font, 'normal').setFontSize(5).splitTextToSize(`${t.kallor || '© Lantmäteriet, CC BY 4.0'}${dekl ? ' ' + dekl : ''}`, 60).slice(0, 20);
     const bw = 132, bh = Math.max(36, 4.2 + rader.length * 3.3 + 1.2 + kallor.length * 2.3 + 1), bx = fx0 + fw - bw, by = fy0 + fh - bh;
     doc.setFillColor(255, 255, 255); doc.setDrawColor(...F.blck); doc.setLineWidth(0.35); doc.rect(bx, by, bw, bh, 'FD');
     doc.setLineWidth(0.15); doc.line(bx + 64, by, bx + 64, by + bh);
