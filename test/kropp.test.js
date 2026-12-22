@@ -261,6 +261,54 @@ prov('kroppen ur ett befintligt hus och rensade hörn', () => {
   assert(K.franHus(Object.assign({}, gard, { hal: [] }), { id: 'k3', namn: 'Kvarter', golv: NaN }));
 });
 
+prov('Ersätt efter ögonmått (0.17.10): en ren form med räta hörn, aldrig husets riktiga hörn', () => {
+  const RAD = Math.PI / 180, O = [539812.37, 6427701.83];
+  const ut = (pts, g) => pts.map(([x, y]) => [O[0] + x * Math.cos(g * RAD) - y * Math.sin(g * RAD), O[1] + x * Math.sin(g * RAD) + y * Math.cos(g * RAD)]);
+  const halv = x => Math.abs(x * 2 - Math.round(x * 2)) < 1e-6;
+  const rat = f => f.every((p, i) => {
+    const q = f[(i + 1) % f.length], r = f[(i + 2) % f.length], a = [q[0] - p[0], q[1] - p[1]], b = [r[0] - q[0], r[1] - q[1]];
+    return Math.abs(a[0] * b[0] + a[1] * b[1]) / (Math.hypot(...a) * Math.hypot(...b)) < 2e-3;
+  });
+  // ett inmätt hus med lite sneda hörn och en liten utbyggnad: en rektangel i halva meter och hela grader
+  const hus = ut([[0, 0], [12.23, 0.04], [12.27, 8.31], [6, 8.28], [6, 8.9], [4.5, 8.9], [4.5, 8.28], [-0.03, 8.26]], 23.1);
+  const r = K.ogonmatt(hus);
+  assert.strictEqual(r.typ, 'block');
+  assert(halv(r.b) && Math.abs(r.b - 12.25) <= 0.25); assert(halv(r.d) && Math.abs(r.d - 8.5) <= 0.5); nara(r.vrid, 23, 1e-9);
+  assert(halv(r.x) && halv(r.y));
+  assert.strictEqual(K.ogonmatt(hus.slice().reverse()).b, r.b, 'också medurs');
+  // långsidan blir bredden, åt vilket håll huset än ligger
+  const tvars = K.ogonmatt(ut([[0, 0], [7.8, 0], [7.8, 20.2], [0, 20.2]], 5.2));
+  nara(tvars.b, 20, 1e-9); nara(tvars.d, 8, 1e-9); nara(tvars.vrid, 95, 1e-9);
+  // L-hus: sex räta hörn, sidorna i halva meter
+  const Lf = ut([[0, 0], [15.3, 0], [15.3, 7.2], [7.4, 7.2], [7.4, 14.1], [0, 14.1]], 31.7), l = K.ogonmatt(Lf);
+  assert.strictEqual(l.typ, 'polygon'); assert.strictEqual(l.pts.length, 6); assert(rat(l.pts));
+  l.pts.forEach((p, i) => { const q = l.pts[(i + 1) % 6]; nara(Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) * 2) / 2, Math.hypot(q[0] - p[0], q[1] - p[1]), 3e-3); });
+  assert(Math.abs(K.area(l.pts) - Math.abs(K.area(Lf))) < 0.1 * Math.abs(K.area(Lf)));
+  // runt hus: en cylinder; triangel: en rektangel med ungefär samma yta
+  const rund = K.ogonmatt(ut(Array.from({ length: 24 }, (_, i) => [6.1 * Math.cos(i * 15 * RAD), 6.1 * Math.sin(i * 15 * RAD)]), 0));
+  assert.strictEqual(rund.typ, 'cylinder'); nara(rund.b, 12, 1e-9);
+  const tri = K.ogonmatt(ut([[0, 0], [20, 0], [0, 14]], 12));
+  assert(tri && (tri.typ === 'block' ? Math.abs(tri.b * tri.d - 140) < 30 : rat(tri.pts)));
+  assert.strictEqual(K.ogonmatt([[0, 0], [1, 1]]), null);
+  // slumpade vinkelräta hus: alltid räta hörn, rätt sorts tal, nära husets yta och aldrig två av husets hörn
+  let fro = 7; const rnd = () => (fro = (fro * 16807) % 2147483647) / 2147483647;
+  for (let n = 0; n < 400; n++) {
+    const a = 8 + rnd() * 20, b = 6 + rnd() * 12, c = a * (0.3 + rnd() * 0.4), d = b * (0.3 + rnd() * 0.4), s = rnd() < 0.5;
+    const pts = s ? [[0, 0], [a, 0], [a, d], [c, d], [c, b], [0, b]] : [[0, 0], [a, 0], [a, b], [a * 0.7, b], [a * 0.7, d], [a * 0.3, d], [a * 0.3, b], [0, b]];
+    const F = ut(pts, rnd() * 360), o = K.ogonmatt(F), A = Math.abs(K.area(F));
+    assert(o, 'form ' + n);
+    const fot = o.typ === 'block' ? null : o.pts, y = o.typ === 'block' ? o.b * o.d : K.area(o.pts);
+    assert(Math.abs(y - A) < 0.35 * A, `ytan ${n}: ${y} mot ${A}`);
+    if (fot) { assert(rat(fot), 'räta hörn ' + n); assert(!K.foljerHus({ fotavtryck: fot }, [{ id: 'x', fotavtryck: F }]), 'hörn ' + n); }
+  }
+  // spärren i Dela: en kropp på Lantmäteriets hörn stoppas, en från Ersätt jämförs inte med sitt eget hus
+  const lm = [{ id: 'A', fotavtryck: hus }, { id: 'B', fotavtryck: Lf }];
+  assert(K.foljerHus({ fotavtryck: Lf }, lm)); assert(K.foljerHus({ fotavtryck: Lf, ogon: true, kalla: 'A' }, lm));
+  assert(!K.foljerHus({ fotavtryck: Lf, ogon: true, kalla: 'B' }, lm)); assert(!K.foljerHus({ fotavtryck: [Lf[0], [0, 0], [1, 1]] }, lm), 'ett hörn räcker inte');
+  const g = K.ogonmattGard({ x: 10.23, y: 5.1, vrid: 359.7, b: 30.2, d: 29.8, husdjup: 8.1 });
+  assert.deepStrictEqual(g, { x: 10, y: 5, vrid: 0, b: 30, d: 30, husdjup: 8 });
+});
+
 prov('flytta och vrida följer länkade kroppar (kedjan i 3D-vyn)', () => {
   const a = rekt('a', 0, 0, 10, 8), b = rekt('b', 10, 0, 4, 4), c = rekt('c', 30, 0, 4, 4);
   V.vaxlaLank(a, b);

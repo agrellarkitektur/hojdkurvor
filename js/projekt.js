@@ -169,6 +169,8 @@
       if ('last' in v && typeof v.last !== 'boolean') v.last = false;
       // låst form (0.16.6): storleken ligger fast, men byggnaden går att flytta
       if ('lastForm' in v && typeof v.lastForm !== 'boolean') v.lastForm = false;
+      // form efter ögonmått ur Ersätt (0.17.10)
+      if ('ogon' in v && v.ogon !== true) delete v.ogon;
       // hel i planen vid gränsen mellan golvnivåer (0.17.2)
       if ('nivaHel' in v && typeof v.nivaHel !== 'boolean') delete v.nivaHel;
       // modellen ur biblioteket (0.17.7): en kopia av geometrin finns i kroppen, bibl säger var den kom ifrån

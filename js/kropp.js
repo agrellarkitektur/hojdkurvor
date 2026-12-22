@@ -416,6 +416,135 @@
     return { x: avrunda(u[0] * mu + w[0] * mc), y: avrunda(u[1] * mu + w[1] * mc), vrid: avrunda(((Math.atan2(u[1], u[0]) / RAD) % 360 + 360) % 360, 2),
       b: avrunda(a1 - a0, 2), d: avrunda(c1 - c0, 2), husdjup: avrunda(hd, 2) };
   }
+  // ------------------------------------------------------------------
+  // Ersätt efter ögonmått (0.17.10, ägarens besked 22 december)
+  // ------------------------------------------------------------------
+  /**
+   * Hur grovt en ersatt byggnad läggs: sidorna och läget i halvmeter, vinkeln i hela grader. Husets riktiga hörn från
+   * Lantmäteriet följer aldrig med in i kroppen, så den går att dela i biblioteket.
+   */
+  const OGONMATT = { matt: 0.5, lage: 0.5, vinkel: 1 };
+  const jamn = (x, steg) => Math.round(x / steg) * steg;
+  /**
+   * En ren form i stället för fotavtrycket, som när man ritar av ett hus på fri hand: en rektangel, en cirkel för runda
+   * hus, eller en vinkelrät form (L, T, U …) med räta hörn. Utbyggnader mindre än ungefär en och en halv meter och
+   * sneda väggar rätas ut. Ger { typ: 'block', x, y, b, d, vrid } (b är långsidan), { typ: 'cylinder', x, y, b } eller
+   * { typ: 'polygon', pts }, eller null om fotavtrycket inte är en yta.
+   */
+  function ogonmatt(fotavtryck) {
+    const f = moturs(rensa(fotavtryck || []));
+    const A = area(f);
+    if (f.length < 3 || !(A > 0.5)) return null;
+    const { matt, lage, vinkel } = OGONMATT;
+    // tyngdpunkten, räknad från första hörnet (zonens koordinater är stora)
+    let gx = 0, gy = 0, omkrets = 0;
+    f.forEach((p, i) => {
+      const a = sub(p, f[0]), b = sub(f[(i + 1) % f.length], f[0]), k = a[0] * b[1] - b[0] * a[1];
+      gx += (a[0] + b[0]) * k; gy += (a[1] + b[1]) * k; omkrets += len(sub(b, a));
+    });
+    const c = [f[0][0] + gx / (6 * A), f[0][1] + gy / (6 * A)];
+    // runda hus: många hörn och nästan en cirkels förhållande mellan yta och omkrets
+    if (f.length >= 10 && 4 * Math.PI * A / (omkrets * omkrets) > 0.93)
+      return { typ: 'cylinder', x: jamn(c[0], lage), y: jamn(c[1], lage), b: Math.max(1, jamn(2 * Math.sqrt(A / Math.PI), matt)) };
+    // riktningen: väggarnas vinklar vägda med längden, där räta vinklar räknas som samma riktning
+    let s4 = 0, c4 = 0;
+    f.forEach((p, i) => { const d = sub(f[(i + 1) % f.length], p), v = 4 * Math.atan2(d[1], d[0]), l = len(d); s4 += l * Math.sin(v); c4 += l * Math.cos(v); });
+    const grader = jamn(Math.atan2(s4, c4) / 4 / RAD, vinkel), u = [Math.cos(grader * RAD), Math.sin(grader * RAD)], w = [-u[1], u[0]];
+    const o = [jamn(c[0], lage), jamn(c[1], lage)];
+    const L = f.map(p => { const d = sub(p, o); return [dot(d, u), dot(d, w)]; });
+    const xs = L.map(p => p[0]), ys = L.map(p => p[1]);
+    const varld = p => add(o, add(mul(u, p[0]), mul(w, p[1])));
+    /** Rektangeln mellan två hörn i husets riktning, med halva meter som sidor. */
+    const rektangel = (x0, y0, x1, y1) => {
+      const b = Math.max(1, jamn(x1 - x0, matt)), d = Math.max(1, jamn(y1 - y0, matt)), m = varld([(x0 + x1) / 2, (y0 + y1) / 2]);
+      const tvars = d > b;
+      return { typ: 'block', x: jamn(m[0], lage), y: jamn(m[1], lage), b: tvars ? d : b, d: tvars ? b : d, vrid: ((grader + (tvars ? 90 : 0)) % 180 + 180) % 180 };
+    };
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), fyllnad = A / ((x1 - x0) * (y1 - y0));
+    if (fyllnad > 0.92) return rektangel(x0, y0, x1, y1);
+    // annars: linjerna genom väggarna i de två riktningarna, sammanslagna när de ligger nära varandra, och rutorna
+    // mellan dem som huset fyller till minst hälften
+    for (const tol of [1.5, 2.5, 4]) {
+      const linjer = k => {
+        const v = [];
+        L.forEach((p, i) => {
+          const q = L[(i + 1) % L.length], langs = Math.abs(q[1 - k] - p[1 - k]), tvars = Math.abs(q[k] - p[k]);
+          if (langs > 2 * tvars) v.push([(p[k] + q[k]) / 2, langs]);
+        });
+        const k0 = k ? y0 : x0, k1 = k ? y1 : x1;
+        v.push([k0, 0.01], [k1, 0.01]);
+        v.sort((a, b) => a[0] - b[0]);
+        const grupper = [];
+        for (const [x, vikt] of v) {
+          const g = grupper[grupper.length - 1];
+          if (g && x - g.x < tol) { g.x = (g.x * g.n + x * vikt) / (g.n + vikt); g.n += vikt; } else grupper.push({ x, n: vikt });
+        }
+        return [...new Set(grupper.map(g => jamn(g.x, matt)))];
+      };
+      const X = linjer(0), Y = linjer(1), nx = X.length - 1, ny = Y.length - 1;
+      if (nx < 1 || ny < 1) continue;
+      const i_ = (i, j) => i >= 0 && j >= 0 && i < nx && j < ny && ruta[j * nx + i], ruta = new Array(nx * ny).fill(false);
+      let lika = 0;
+      const N = 8;
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+        let n = 0;
+        for (let a = 0; a < N; a++) for (let b = 0; b < N; b++) if (inuti(L, X[i] + (a + 0.5) / N * (X[i + 1] - X[i]), Y[j] + (b + 0.5) / N * (Y[j + 1] - Y[j]))) n++;
+        const andel = n / (N * N);
+        ruta[j * nx + i] = andel >= 0.5;
+        lika += Math.max(andel, 1 - andel) * (X[i + 1] - X[i]) * (Y[j + 1] - Y[j]);
+      }
+      // två rutor som bara möts i ett hörn: fyll en av de tomma, så att konturen inte korsar sig själv
+      for (let j = 0; j + 1 < ny; j++) for (let i = 0; i + 1 < nx; i++) {
+        if (i_(i, j) && i_(i + 1, j + 1) && !i_(i + 1, j) && !i_(i, j + 1)) ruta[j * nx + i + 1] = true;
+        else if (!i_(i, j) && !i_(i + 1, j + 1) && i_(i + 1, j) && i_(i, j + 1)) ruta[j * nx + i] = true;
+      }
+      // konturen: rutornas yttre kanter moturs, kedjade till ringar
+      const nasta = new Map();
+      const kant = (a, b) => nasta.set(a.join(), [a, b]);
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+        if (!i_(i, j)) continue;
+        if (!i_(i, j - 1)) kant([i, j], [i + 1, j]);
+        if (!i_(i + 1, j)) kant([i + 1, j], [i + 1, j + 1]);
+        if (!i_(i, j + 1)) kant([i + 1, j + 1], [i, j + 1]);
+        if (!i_(i - 1, j)) kant([i, j + 1], [i, j]);
+      }
+      const ringar = [];
+      while (nasta.size) {
+        const ring = [];
+        let k = nasta.keys().next().value;
+        while (nasta.has(k)) { const [a, b] = nasta.get(k); nasta.delete(k); ring.push([X[a[0]], Y[a[1]]]); k = b.join(); }
+        ringar.push(rensa(ring));
+      }
+      const yttre = ringar.filter(r => area(r) > 0).sort((a, b) => area(b) - area(a))[0];
+      if (!yttre) continue;
+      // högst tolv hörn, och formen ska likna huset; annars prövas en grövre
+      const helYta = (X[nx] - X[0]) * (Y[ny] - Y[0]);
+      if (yttre.length > 12 || lika / helYta < 0.85 || Math.abs(area(yttre) - A) > 0.2 * A) continue;
+      if (yttre.length === 4) return rektangel(Math.min(...yttre.map(p => p[0])), Math.min(...yttre.map(p => p[1])), Math.max(...yttre.map(p => p[0])), Math.max(...yttre.map(p => p[1])));
+      return { typ: 'polygon', pts: yttre.map(varld).map(p => [avrunda(p[0]), avrunda(p[1])]) };
+    }
+    // sneda och oregelbundna hus: en rektangel med ungefär samma yta
+    const k = Math.sqrt(fyllnad), mx = (dot(sub(c, o), u)), my = dot(sub(c, o), w), hx = (x1 - x0) * k / 2, hy = (y1 - y0) * k / 2;
+    return rektangel(mx - hx, my - hy, mx + hx, my + hy);
+  }
+  /** Gårdshusets mått (gardForm) efter ögonmått. */
+  function ogonmattGard(g) {
+    const { matt, lage, vinkel } = OGONMATT;
+    return Object.assign({}, g, { x: jamn(g.x, lage), y: jamn(g.y, lage), vrid: (jamn(g.vrid, vinkel) + 360) % 360, b: jamn(g.b, matt), d: jamn(g.d, matt), husdjup: Math.max(1, jamn(g.husdjup, matt)) });
+  }
+  /**
+   * Har kroppen hörn som ligger på Lantmäteriets hörn? Minst två, inom 2 cm: då är den ritad mot fotavtrycket och kan
+   * inte delas i biblioteket (JL). En kropp från Ersätt (ogon) jämförs inte med huset den ersätter: att en jämn
+   * halvmeter råkar vara husets riktiga mått är inte att ha tagit över det.
+   */
+  function foljerHus(v, hus) {
+    const egna = v.ogon && v.kalla ? new Set(String(v.kalla).split(',')) : null, tol = 0.02;
+    return (hus || []).some(b => {
+      if (!b || !b.fotavtryck || (egna && egna.has(String(b.id)))) return false;
+      const n = rensa(b.fotavtryck).concat(...(b.hal || []).map(h => rensa(h))).filter(p => (v.fotavtryck || []).some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < tol)).length;
+      return n >= 2;
+    });
+  }
   /** Kropp ur en befintlig byggnad från Lantmäteriet. Höjd och golv är skattade och kan ändras. */
   function franHus(b, mall) {
     // En kropp är en ring utan hål. Ett hus med innergård skulle få gården fylld (BYA, skal, skuggor och sol på
@@ -1159,7 +1288,7 @@
   return {
     kartytor,
     STATUS, SLAG, slag, satSlag, planmarke, for3d, gavlar, anslutTak, status, normalisera, forAnalys, ersatta, area, moturs, rensa, sidor, arRektangel, vinkel,
-    gardForm, punkter, satPunkt, satPunkter, murSegment, oppnaMur, murNyPunkt, murBage, omgivning, pelare, styrpunkter, ejByggnad, harFasader, bta, medDockade, entrePunkt, entrePunkter, entreer, entrePil, ENTRE_PIL, flyttaEntre, andra, nyRektangel, nyPolygon, franHus, satFotavtryck, satHorn, korsarSig, byaMedHus, satTakform, nockVal, satNock, vridNock, flytta, vrid,
+    gardForm, ogonmatt, ogonmattGard, foljerHus, OGONMATT, punkter, satPunkt, satPunkter, murSegment, oppnaMur, murNyPunkt, murBage, omgivning, pelare, styrpunkter, ejByggnad, harFasader, bta, medDockade, entrePunkt, entrePunkter, entreer, entrePil, ENTRE_PIL, flyttaEntre, andra, nyRektangel, nyPolygon, franHus, satFotavtryck, satHorn, korsarSig, byaMedHus, satTakform, nockVal, satNock, vridNock, flytta, vrid,
     tal, tolka, strackor, gransmatt, relativaMatt, fogsidor, anliggande, yttermattSidor, hojdText, fgText, bya,
     inuti, union, unionArea, horIhop, skal,
     klippLinje, rivsKryss, dockning, mattMot, beskrivning,

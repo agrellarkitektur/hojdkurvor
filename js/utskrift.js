@@ -14,7 +14,7 @@
   const komma = (v, d = 0) => Number(v).toLocaleString('sv-SE', { minimumFractionDigits: d, maximumFractionDigits: d });
   const KURVSTIL = { HOJDKURVA_0_25M: 0.06, HOJDKURVA_0_5M: 0.09, HOJDKURVA_1M: 0.14, HOJDKURVA_5M: 0.28, HOJDKURVA_10M: 0.42 };
   const F = {                                   // färger i utskriften
-    kurva: [143, 79, 34], ram: [29, 79, 140], annot: [232, 85, 40], trad: [63, 122, 58], sp: [170, 30, 30],
+    kurva: [143, 79, 34], ram: [29, 79, 140], annot: [232, 85, 40], trad: [63, 122, 58],
     vag: [107, 98, 88], blck: [23, 25, 27], gra: [94, 98, 102], ljus: [217, 217, 212],
   };
   // HMK – Kartografi 2025 (0.17.6, FS): färger, bredder och valen (transparens, trädfärg)
@@ -116,7 +116,7 @@
    * opt: { format, liggande, skala, utsnitt, lager: {...}, titel: {...}, fonter }
    * lager: { bakgrund: {bild (dataURL), x0, y1, W, H, s}, kurvor, siffror, marktacke: {ytor}, marktackeFarg,
    *          byggnader: [{fotavtryck, hal, husnummer, centrum}], fastigheter: {granser, ytor},
-   *          hom: {bild, x0, y1, W, H, s}, ortofoto: {bild (JPEG), x0, y1, W, H, s, ar}, skuggor: {konturer, etikett}, trad, stompunkter, dz, vagar: {linjer},
+   *          hom: {bild, x0, y1, W, H, s}, ortofoto: {bild (JPEG), x0, y1, W, H, s, ar}, skuggor: {konturer, etikett}, trad, dz, vagar: {linjer},
    *          sektioner: [{namn, a, b, vand}], nollpunkt: {x, y}, ram, rutnat }
    */
   function plan(opt) {
@@ -361,17 +361,6 @@
         }
       }
     }
-    // stompunkter
-    if (g.stompunkter) {
-      for (const p of g.stompunkter) {
-        const [x, y] = P(p.x, p.y);
-        doc.setDrawColor(...F.sp); doc.setFillColor(255, 255, 255); doc.setLineWidth(0.35);
-        doc.circle(x, y, 1.1, 'FD');
-        doc.setTextColor(...F.sp);
-        text(`${p.namn || ''}${p.z != null ? '  +' + komma(p.z - (g.dz || 0), 2) : ''}`, x + 1.8, y, 5.5, { mono: true });
-      }
-      doc.setTextColor(0, 0, 0);
-    }
     // utsnittets ram
     if (g.ram !== false) {
       doc.setDrawColor(...F.ram); doc.setLineWidth(0.3);
@@ -489,7 +478,6 @@
         doc.moveTo(p[0][0], p[0][1]); p.slice(1).forEach(q => doc.lineTo(q[0], q[1])); if (e.sluten) doc.close(); doc.stroke();
       }));
     }, 'Träd ur laserdata (ungefärliga)']);
-    if (g.stompunkter) rader.push([(x, y) => { doc.setDrawColor(...F.sp); doc.setFillColor(255, 255, 255); doc.setLineWidth(0.3); doc.circle(x + 3.5, y, 0.9, 'FD'); }, 'Stompunkt']);
     if (g.vagar && g.vagar.linjer.some(l => l.lager !== 'VAG_GANG_CYKEL')) rader.push([(x, y) => { doc.setDrawColor(...F.vag); doc.setLineWidth(0.4); doc.line(x, y, x + 7, y); }, 'Väg, mittlinje (OSM)']);
     if (g.vagar && g.vagar.linjer.some(l => l.lager === 'VAG_GANG_CYKEL')) rader.push([(x, y) => { doc.setDrawColor(...F.vag); doc.setLineWidth(VAGSTIL.VAG_GANG_CYKEL.b); doc.setLineDashPattern(VAGSTIL.VAG_GANG_CYKEL.streck || [], 0); doc.line(x, y, x + 7, y); doc.setLineDashPattern([], 0); }, 'Gång- och cykelväg (OSM)']);
     if (g.vagar && g.vagar.ytor && (g.vagar.ytor.bil.length || g.vagar.ytor.gang.length)) rader.push([(x, y) => { const H = HMK(); if (H.val().transparens) { doc.setFillColor(222, 219, 215); doc.setDrawColor(...F.vag); doc.setLineWidth(0.1); } else { doc.setFillColor(...H.FARG.vagbana); doc.setDrawColor(...H.FARG.vagkant); doc.setLineWidth(H.BREDD.vagkant); } doc.rect(x, y - 1.1, 7, 2.2, 'FD'); }, 'Vägyta, beräknad (utkast)']);

@@ -34,7 +34,7 @@
 
   /**
    * Bygger ett platspaket. o: { projekt, kommun, projektId, epsg, systemNamn, utsnitt, nollpunkt {x,y,z},
-   *   vridning, sannNord, rutnat {W,H,s,x0,y1,z}, kurvor, trad, vagar, stompunkter, volymer, byggnader,
+   *   vridning, sannNord, rutnat {W,H,s,x0,y1,z}, kurvor, trad, vagar, volymer, byggnader,
    *   fastigheter { granser, punkter, ytor }, fastighetVarning, ortofoto { bild, x0, y1, s, W, H, ar },
    *   projektlank, kalla, fasadsol (Fasadsol.tillPaket) }
    */
@@ -79,7 +79,6 @@
         p.vagytor = { bil: poly(y.bil), gang: poly(y.gang) };
       }
     }
-    if (o.stompunkter) p.stompunkter = o.stompunkter.map(s => ({ namn: s.namn || s.id, x: s.x, y: s.y, z: s.z }));
     if (o.volymer && o.volymer.length) p.volymer = o.volymer.map(volymTillPaket);
     if (o.byggnader && o.byggnader.length) {
       p.byggnader = o.byggnader.map(b => ({

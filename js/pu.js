@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Agrell Arkitektur AB
 /*
- * Läget utan konto (0.17.10): fastighetsgränser, byggnader, ortofoto och höjddata genom PU-proxyn
+ * Läget utan konto (0.17.10): fastighetsgränser, byggnader, ortofoto, höjddata, laserdata och marktäcke genom PU-proxyn
  * på pu.hojdkurvor.se (UpCloud i Stockholm), med organisationens systemkonto. Lantmäteriets beslut
  * LM2026/189237; kraven JE–JV under 0.17.10 i docs/SYNPUNKTER.md, proxyn i pu/.
  *
@@ -66,6 +66,18 @@
 
   /** Höjdrutans adress genom proxyn (Terrang.lasHojder, opts.urlFor). */
   function hojdUrl(ruta) { return `${adress()}/v1/hojd/${ruta.id}.tif`; }
+
+  /** Laserrutans adress genom proxyn (Laser.lasRutvis, urlFor). ruta.href ur Lantmäteriets katalog. */
+  function laserUrl(ruta) {
+    const m = String(ruta.href).match(/^https:\/\/dl1\.lantmateriet\.se\/hojd\/data\/(.+\.copc\.laz)$/i);
+    if (!m) throw new Error('Laserrutan har en adress som Höjdkurvors server inte känner till.');
+    return `${adress()}/v1/laser/${m[1]}`;
+  }
+
+  /** Marktäcket i utsnittet, i samma form som Marktacke.hamtaUtsnitt. */
+  async function marktacke({ utsnitt, epsg, kommuner, vattenMarginal }, opt = {}) {
+    return (await fraga('/v1/marktacke', Object.assign(utsnittQ(utsnitt, epsg, kommuner), { vatten: vattenMarginal || 0 }), opt)).json();
+  }
 
   // ------------------------------------------------------------------
   // Fastighetsindelning (JM, JN, JO)
@@ -218,5 +230,5 @@
     return ut.buffer;
   }
 
-  return { jpegKommentar, pngText, adress, provnyckel, lasProvnyckel, aktiv, huvud, hojdUrl, fastigheter, fastighetVid, byggnader, husId, ortofoto, markning, PRODUKT };
+  return { jpegKommentar, pngText, adress, provnyckel, lasProvnyckel, aktiv, huvud, hojdUrl, laserUrl, marktacke, fastigheter, fastighetVid, byggnader, husId, ortofoto, markning, PRODUKT };
 }));

@@ -1028,9 +1028,11 @@
     (data.fotavtryck || []).forEach(f => fastaMal.push({ pts: f, sluten: true, mot: 'befintligt hus', prio: 1 }));
     (data.fastigheter || []).forEach(f => fastaMal.push({ pts: f, sluten: false, mot: 'fastighetsgräns', prio: 2 }));
     fastaMal.forEach(m => { const xs = m.pts.map(p => p[0]), ys = m.pts.map(p => p[1]); m.box = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]; });
-    const malFor = (fot, utom, r) => {
+    // utanHus (0.17.10, JL): omgivningen fäster inte mot Lantmäteriets hus, men mot gränserna och andra kroppar
+    const arHus = m => m.prio === 1, utanHus = ids => [...ids].some(id => { const v = perId(id); return v && v.roll === 'omgivning'; });
+    const malFor = (fot, utom, r, utan = false) => {
       const xs = fot.map(p => p[0]), ys = fot.map(p => p[1]), b = [Math.min(...xs) - r, Math.max(...xs) + r, Math.min(...ys) - r, Math.max(...ys) + r];
-      const ut = fastaMal.filter(m => m.box[1] >= b[0] && m.box[0] <= b[1] && m.box[3] >= b[2] && m.box[2] <= b[3]);
+      const ut = fastaMal.filter(m => !(utan && arHus(m)) && m.box[1] >= b[0] && m.box[0] <= b[1] && m.box[3] >= b[2] && m.box[2] <= b[3]);
       volymer.forEach(v => { if (!utom.has(v.id)) ut.push({ pts: v.fotavtryck, sluten: true, mot: v.namn }); });
       return ut;
     };
@@ -1081,7 +1083,7 @@
       if (snappa) {
         // hörngreppet (0.17.1): bara det hörnet fäster, mot andra hörn och kanter
         const fot = horn != null && hornPunkt(prim, horn) ? [hornPunkt(prim, horn)] : prim.fotavtryck;
-        let mal = malFor(prim.fotavtryck, ids, tol + 1), sn = V3.snapp(fot, mal, tol);
+        let mal = malFor(prim.fotavtryck, ids, tol + 1, utanHus(ids)), sn = V3.snapp(fot, mal, tol);
         // det ursprungliga läget går också att fästa mot (0.17.5.1, HH), men de andra kropparna går före
         if (!sn) {
           mal = [];
@@ -2326,6 +2328,7 @@
     // hus eller en fastighetsgräns). Kroppen vrids kring sin mitt så att sidan blir parallell med linjen.
     /** Den närmaste raka linjen inom 10 bildpunkter: { a, b, namn, id } i zonen. */
     const kantNara = (e, { bara = null, utom = new Set() } = {}) => {
+      const mal = utanHus(utom) ? fastaMal.filter(m => !arHus(m)) : fastaMal;
       const [px, py] = pixel(e);
       let bast = null;
       const prova = (a, b, z, namn, id) => {
@@ -2345,7 +2348,7 @@
         const f = v.fotavtryck || [];
         for (const z of [v.golv, v.golv + v.takfot]) f.forEach((q, i) => prova(q, f[(i + 1) % f.length], z, v.namn, v.id));
       }
-      if (!bara) for (const m of fastaMal) {
+      if (!bara) for (const m of mal) {
         const pts = m.pts;
         for (let i = 0; i + 1 < pts.length || (m.sluten && i < pts.length); i++) {
           const a = pts[i], b = pts[(i + 1) % pts.length];
@@ -2361,7 +2364,7 @@
         if (!h) { const pm = traffMark(e.clientX, e.clientY); if (pm) h = [pm.x + cx, -pm.z + cy]; }
         if (h) {
           let b2 = null;
-          for (const m of fastaMal) {
+          for (const m of mal) {
             if (m.box && (h[0] < m.box[0] - 3 || h[0] > m.box[1] + 3 || h[1] < m.box[2] - 3 || h[1] > m.box[3] + 3)) continue;
             const pts = m.pts;
             for (let i = 0; i + 1 < pts.length || (m.sluten && i < pts.length); i++) {
@@ -2426,7 +2429,7 @@
           vridLinjeFlytt(e); return;
         }
         const k = kantNara(e, { utom: V3.komponent(volymer, V.id) });
-        if (!k) { beskedSkiss('Ingen linje här. Klicka på en sida på en annan kropp, ett hus eller en fastighetsgräns.'); return; }
+        if (!k) { beskedSkiss(utanHus([V.id]) ? 'Ingen linje här. Klicka på en annan kropp eller en fastighetsgräns; omgivningen riktas inte mot Lantmäteriets hus.' : 'Ingen linje här. Klicka på en sida på en annan kropp, ett hus eller en fastighetsgräns.'); return; }
         sparaHistorik();
         // hundradels grader: hörnen är avrundade till millimeter, så vinkeln ur dem är nästan aldrig jämn
         const v0 = (V.start.get(V.id).primitiv || {}).vrid || 0;

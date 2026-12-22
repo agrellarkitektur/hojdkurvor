@@ -215,7 +215,7 @@
               </select>
             </form>
             <p class="hjalp" id="inlogg-kalla" hidden></p>
-            <p class="hjalp" id="pu-lage" hidden>Utan konto går det också: höjdkurvorna och analyserna med Markhöjdmodell, fastighetsgränserna för den valda fastigheten med 100 m runt om, byggnaderna (bara fotavtrycken) och ortofotot, genom Höjdkurvors egen server. Laserdata, stompunkter och marktäcke kräver eget konto.</p>
+            <p class="hjalp" id="pu-lage" hidden>Det går lika bra utan konto: lämna fälten tomma, så hämtas underlaget genom Höjdkurvors egen server. Av fastighetsgränserna följer då den valda fastigheten med 100 m runt om med, och av byggnaderna bara fotavtrycken och höjden ur laserdatan.</p>
             <p class="hjalp">Uppgifterna skickas bara till Lantmäteriet, aldrig till den här webbplatsen. Välj <em>På den här datorn</em> bara på en dator som ingen annan använder.</p>
             <button type="button" class="lank-knapp" id="kopiera-lank">Kopiera länk med inloggning</button>
             <p class="hjalp" id="lank-hjalp">Länken fyller i inloggningen automatiskt. Den innehåller lösenordet, så dela den bara i en betrodd miljö, till exempel på kontorets intranät.</p>
@@ -352,10 +352,6 @@
             <div class="tillval">
               <label class="kryss"><input type="checkbox" name="tillval" value="fastigheter"> Fastighetsgränser</label>
               <p class="hjalp">Gränser, gränspunkter och fastighetsbeteckningar som DXF, och en lista över fastigheterna som utsnittet berör. Gränserna är inte inmätta och kan avvika flera meter. Kräver beställd <em>Fastighetsindelning Nedladdning, vektor</em>.</p>
-            </div>
-            <div class="tillval">
-              <label class="kryss"><input type="checkbox" name="tillval" value="stompunkter"> Stompunkter</label>
-              <p class="hjalp">Plan- och höjdpunkter inom utsnittet med höjd, kvalitet och lägesbeskrivning, som DXF och CSV. Kräver beställd <em>Stompunkt Direkt</em>.</p>
             </div>
             <div class="tillval">
               <label class="kryss"><input type="checkbox" name="tillval" value="vagar"> Vägar från OpenStreetMap</label>
@@ -503,7 +499,7 @@
 
         <footer class="fot">
           <p><a href="instruktioner.html#ritprogram">Så tar du in filerna i Archicad, Revit och AutoCAD</a></p>
-          <p>Höjddata, laserdata, ortofoto, byggnader, fastighetsindelning, marktäcke och Topografisk webbkarta: © Lantmäteriet, CC BY 4.0. Stompunkter: Lantmäteriet, CC0. Skydd och risker: Naturvårdsverket (CC0), Riksantikvarieämbetet och Myndigheten för civilt försvar. Karta, vägar, vatten och adressök: © OpenStreetMap-bidragsgivare. Kommunernas koordinatsystem är ett förslag och behöver kontrolleras.</p>
+          <p>Höjddata, laserdata, ortofoto, byggnader, fastighetsindelning, marktäcke och Topografisk webbkarta: © Lantmäteriet, CC BY 4.0. Skydd och risker: Naturvårdsverket (CC0), Riksantikvarieämbetet och Myndigheten för civilt försvar. Karta, vägar, vatten och adressök: © OpenStreetMap-bidragsgivare. Kommunernas koordinatsystem är ett förslag och behöver kontrolleras.</p>
           <p class="mobilvy-rad"><button type="button" class="lank-knapp" id="till-mobilvy">Tillbaka till mobilvyn</button></p>
         </footer>
       </div>
@@ -663,7 +659,6 @@
   <script src="js/byggnad.js?v=0.17.9.1"></script>
   <script src="js/ifc.js?v=0.17.9.1"></script>
   <script src="js/fastighet.js?v=0.17.9.1"></script>
-  <script src="js/stompunkt.js?v=0.17.9.1"></script>
   <script src="js/analys.js?v=0.17.9.1"></script>
   <script src="js/vagar.js?v=0.17.9.1"></script>
   <script src="js/platsanalys.js?v=0.17.9.1"></script>

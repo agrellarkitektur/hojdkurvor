@@ -3,7 +3,7 @@
 Gör Lantmäteriets öppna geodata till underlag för Archicad, Revit och AutoCAD,
 direkt i webbläsaren: höjdkurvor och höjdpunkter (DXF), markmodell (XYZ och CSV),
 punktmoln ur Laserdata skog (LAS och XYZ), ortofoto (JPEG med världsfil),
-befintliga byggnader, fastighetsgränser, marktäcke, stompunkter och vägar
+befintliga byggnader, fastighetsgränser, marktäcke och vägar
 (DXF, bilvägar och gångvägar för sig, med utkast till vägytorna), befintliga byggnader som 3D-modell (IFC), soldiagram och skuggstudie (PDF), sol på fasaderna (PDF, CSV och färgat i 3D), träd som DXF-block och IFC, sektioner med hus, skiss och träd (DXF och PDF) och en platsanalys i
 PDF med lutning, skyfall och skydd och risker (lutning och skyfall också som JPEG med
 världsfil och PDF i vektor), och en samlad DXF med alla DXF-underlag och en samlad IFC med husen, skissen och träden. Skissade volymer kan prövas på
@@ -164,13 +164,14 @@ en tom lista, och appen använder standardhusen.
 Fastighetsgränser, byggnader och ortofoto för besökare utan eget konto hos Lantmäteriet, med organisationens
 systemkonto (Lantmäteriets beslut LM2026/189237). Node-tjänst på en egen server hos UpCloud i Stockholm
 (<https://pu.hojdkurvor.se>), aldrig på VPS:en hos One.com. Den läser kommunfilerna med samma kod som appen
-(`js/kommunfil.js`, `fastighet.js`, `byggnad.js`, `ortofoto.js`) och tar bort attributen och gör urvalet innan
+(`js/kommunfil.js`, `fastighet.js`, `byggnad.js`, `marktacke.js`, `ortofoto.js`) och tar bort attributen och gör urvalet innan
 något skickas:
 
 - `GET /v1/fastighet` – den valda fastigheten med 100 m runt om (`PU_FASTIGHET_BUFFERT`), bara beteckningar,
   gränstyp och lägesosäkerhet. `GET /v1/fastighet/vid` – beteckningen vid en punkt.
 - `GET /v1/byggnad` – fotavtrycken, utan attribut. `GET /v1/ortofoto` – bilden över utsnittet som JPEG.
-- `GET /v1/hojd/<ruta>.tif` – Markhöjdmodell (öppna data) med Range, så att Skapa går utan konto.
+- `GET /v1/hojd/<ruta>.tif` och `GET /v1/laser/<sökväg>.copc.laz` – Markhöjdmodell och Laserdata skog (öppna data) med
+  Range, så att Skapa går utan konto. `GET /v1/marktacke` – marktäcket i utsnittet (öppna data).
 - `GET /status` – öppen eller stängd, gallringen och cachen.
 
 Högst 4 km² per hämtning, gränser per IP-adress, bara anrop från Höjdkurvor i en webbläsare. Kommunfilerna sparas
@@ -220,7 +221,6 @@ Vanlig JavaScript utan byggsteg. Varje fil lägger ett globalt objekt på `windo
 - `js/pu.js` (`Pu`, 0.17.10) – läget utan konto: frågorna till PU-proxyn, provnyckeln, märkningen (`markning`) och märkningen i JPEG och PNG
 - `js/archicad.js` (`Archicad`, 0.17.8) – platsen för Archicad-skriptet: Archicads koordinater (ramen), survey point och nord, ortofotot i Archicads axlar, marken som TIN, vattenytor och byggnadernas ytor; steget `skapaArchicad` i `app.js` skriver `archicad/` i zip-filen
 - `archicad/` (0.17.8, proxybytet 0.17.9) – skripten för Archicad (Tapir, Python med standardbiblioteket), se `archicad/README.md`. Följer inte med till servern
-- `js/stompunkt.js` – Stompunkt Direkt: sökning inom utsnittet, DXF och CSV
 - `js/vagar.js` – vägar från OpenStreetMap via Overpass: bilvägar och gångvägar, klassning, utkast till vägytor (sträckor mellan korsningar med en bredd var, ur OSM, schablon eller mätt i ortofotot, och rundade hörn i korsningarna) och DXF
 - `js/objektval.js` (`Objektval`) – egna val för enskilda träd och hus: dölja, rätta trädens art, höjd och krona, egna träd (0.16.1), skära bort dolda ur ytmodellen
 - `js/topowebb.js` – läser Topografisk webbkarta ur Lantmäteriets GeoPackage
@@ -290,7 +290,6 @@ Vanlig JavaScript utan byggsteg. Varje fil lägger ett globalt objekt på `windo
   - Byggnader: dl1.lantmateriet.se/byggnadsverk/byggnad_knKKKK.zip (skiktet `byggnad`)
   - Fastighetsindelning: dl1.lantmateriet.se/fastighet/fastighetsindelning_knKKKK.zip
     (skikten `registerenhetsomradesyta`, `registerenhetsomradesgrans`, `granspunkt`)
-- Stompunkter: api.lantmateriet.se/distribution/produkter/stompunkt-direkt/v1.1
 - Topografisk webbkarta: dl1.lantmateriet.se/karta/topowebb/data/topowebb-3006.gpkg
   (läses i bitar med Range; kräver inloggning och beställd produkt)
 - Skyddad natur: geodata.naturvardsverket.se (Naturvårdsregistret och Natura 2000, WFS)
@@ -310,7 +309,7 @@ Lantmäteriets karta.
 Varje användare behöver ett Geotorget-konto med de produkter beställda som
 används: Markhöjdmodell Nedladdning, och för tillvalen Laserdata Nedladdning,
 skog, Ortofoto Nedladdning, Byggnad Nedladdning, vektor, Fastighetsindelning Nedladdning, vektor,
-Marktäcke Nedladdning, vektor, Stompunkt Direkt och Topografisk
+Marktäcke Nedladdning, vektor och Topografisk
 webbkarta Nedladdning, raster. Platsanalysens kapitel Skydd kräver ingen inloggning.
 
 ## Kommande
@@ -359,7 +358,7 @@ webbkarta Nedladdning, raster. Platsanalysens kapitel Skydd kräver ingen inlogg
 ## Licenser för datan
 
 Höjddata, laserdata, ortofoto, byggnader, fastighetsindelning, marktäcke och
-Topografisk webbkarta: © Lantmäteriet, CC BY 4.0. Stompunkter: Lantmäteriet, öppna data (CC0). Skyddad natur:
+Topografisk webbkarta: © Lantmäteriet, CC BY 4.0. Skyddad natur:
 Naturvårdsverket, CC0. Lämningar: Riksantikvarieämbetet. Översvämningskarteringar:
 Myndigheten för civilt försvar. Vägar och vatten: © OpenStreetMap-bidragsgivare,
 ODbL. Källan anges i varje nedladdad info-fil, i utskriften och i

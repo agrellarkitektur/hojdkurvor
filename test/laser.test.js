@@ -176,6 +176,26 @@ let aktuell = null;
     assert.strictEqual(ra[2 * W + 2], 4, 'husets hörn står kvar');
   }
 
+  // --- genom PU-proxyn (0.17.10): adressen ur urlFor, proxyns huvuden, väntan vid 429 och felets text
+  {
+    globalThis.TERRANG_KONFIG = { laserVanta: 1 };
+    const fragor = [], svar = [429, 206], gammalFetch = globalThis.fetch;
+    globalThis.fetch = async (url, o) => {
+      fragor.push([url, o.headers]);
+      const st = svar.shift();
+      return { ok: st < 300, status: st, json: async () => ({ fel: st === 503 ? 'inte öppet än' : 'För många' }), arrayBuffer: async () => new Uint8Array(10).buffer };
+    };
+    const lib = globalThis.CopcLib.Copc.create;
+    globalThis.CopcLib.Copc.create = async get => { assert.strictEqual((await get(5, 15)).length, 10); throw new Error('läst'); };
+    const las = () => Laser.lasRutvis([RUTOR[0]], box, { 'X-PU-Prov': 'p' }, { urlFor: r => 'https://pu.test/' + r.id });
+    await assert.rejects(las(), /läst/);
+    assert.strictEqual(fragor.length, 2, 'ett nytt försök efter 429');
+    assert.deepStrictEqual(fragor[1], ['https://pu.test/vast', { Range: 'bytes=5-14', 'X-PU-Prov': 'p' }]);
+    svar.push(503);
+    await assert.rejects(las(), /inte öppet än/);
+    globalThis.CopcLib.Copc.create = lib; globalThis.fetch = gammalFetch;
+  }
+
   T.dlUrl = riktigDlUrl;
   console.log('laser.test.js: allt godkänt');
 })().catch(e => { console.error(e); process.exit(1); });

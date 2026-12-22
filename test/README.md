@@ -472,7 +472,7 @@ cd pu && npm ci && node --disable-warning=ExperimentalWarning test/pu.test.js
 ```
 
 Proxyn mot ett låtsas-Lantmäteriet med låtsasfilerna i `test/data`: spärrarna, urvalet fastighet + 100 m,
-attributen, ytkontrollen, cachen, gallringen, taket, höjddatan med Range och loggen.
+attributen, ytkontrollen, cachen, gallringen, taket, höjddatan och laserdatan med Range, marktäcket och loggen.
 
 ```
 python3 test/pu_test.py test/ut ritning
@@ -480,7 +480,15 @@ python3 test/pu_test.py test/ut ritning
 
 Hela flödet i Chromium mot testservern och den riktiga proxyn (startas av testet på port 8417): utan
 provnyckel som förut, med provnyckeln Skapa utan inloggning, inget direkt till Lantmäteriet, upplysningen
-och märkningen i zip-filen. Kräver `npm ci` i `pu/`.
+och märkningen i zip-filen. Sedan allt på (laserdata, marktäcke, sektion, skuggor, sol på fasaderna, bladen och
+situationsplanen) utan inloggning, med märkningen läst i varje fil. Kräver `npm ci` i `pu/` och `pdftotext`.
+
+```
+python3 test/ersatt_01710_test.py test/ut ritning
+```
+
+Ersätt efter ögonmått på ett snett L-hus i båda vyerna, omgivningen utan snäpp mot husen men med snäpp mot gränserna,
+och spärren i Dela.
 
 ## Testdata
 
@@ -535,7 +543,7 @@ Lyssnar på `http://127.0.0.1:8765` och serverar appen därifrån. Kräver pypro
 Den låtsas vara:
 
 - Lantmäteriets nedladdning (Basic auth, Range, HEAD, CORS), STAC-katalogerna
-  för laserdata (`/stac-hojd/`) och ortofoto (`/stac-bild/`) och Stompunkt Direkt
+  för laserdata (`/stac-hojd/`) och ortofoto (`/stac-bild/`)
 - Overpass (vägar, och sjön Lillsjön när frågan gäller vatten). Varannan fråga av varje slag
   får 502, så att appens nya försök prövas
 - Naturvårdsverkets WFS (`/nv/wfs`, ett naturreservat) och Natura 2000 (`/n2k/wfs`, ett område

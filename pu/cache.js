@@ -23,6 +23,8 @@ const JSZip = require('../vendor/jszip.min.js');
 const PRODUKTER = {
   byggnad: kod => `/byggnadsverk/byggnad_kn${kod}.zip`,
   fastighet: kod => `/fastighet/fastighetsindelning_kn${kod}.zip`,
+  /** Öppna data, men samma gallring och tak (ägarens besked 11). */
+  marktacke: kod => `/mark/marktacke/marktacke_kn${kod}.zip`,
 };
 
 const pagaende = new Map();
@@ -80,9 +82,9 @@ async function hamta(inst, produkt, kod, url, auth, h, fetchFn) {
     let storlek = 0;
     for (const f of filer) {
       const namn = path.basename(f.name).replace(/[^\w.-]/g, '_');
-      const data = await f.async('nodebuffer');
-      await fsp.writeFile(path.join(ny, namn), data);
-      storlek += data.length;
+      // packas upp direkt till disken: en stor kommuns GeoPackage får inte plats i minnet på servern
+      await pipeline(f.nodeStream(), fs.createWriteStream(path.join(ny, namn)));
+      storlek += (await fsp.stat(path.join(ny, namn))).size;
     }
     const nu = Date.now();
     await sparaMeta(ny, { produkt, kod, etag: (h && h.etag) || r.headers.get('etag'), andrad: (h && h.andrad) || r.headers.get('last-modified'),

@@ -24,24 +24,25 @@ const URSPRUNG = 'https://hojdkurvor.se';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
 
 // ------------------------------------------------------------------ låtsas-Lantmäteriet
-const lm = { get: {}, head: {}, etag: { fastighet: '"f1"', byggnad: '"b1"' } };
+const lm = { get: {}, head: {}, rutor: {}, etag: { fastighet: '"f1"', byggnad: '"b1"', marktacke: '"m1"' } };
 const FILER = {
   '/fastighet/fastighetsindelning_kn0513.zip': ['fastighet', 'fastighetsindelning_kn0513.zip'],
   '/byggnadsverk/byggnad_kn0513.zip': ['byggnad', 'byggnad_kn0513.zip'],
+  '/mark/marktacke/marktacke_kn0513.zip': ['marktacke', 'marktacke_kn0513.zip'],
 };
 const lmServer = http.createServer((req, res) => {
   const auth = 'Basic ' + Buffer.from(`${ANV}:${LOSEN}`).toString('base64');
   if (req.headers.authorization !== auth) { res.statusCode = 401; res.end(); return; }
-  if (req.url === '/hojd/data/grid/mhm/64_5/m642_53.tif' && lm.hojd) {
+  const ruta = lm.rutor[req.url];
+  if (ruta) {
     const m = String(req.headers.range || '').match(/^bytes=(\d+)-(\d+)$/);
-    lm.hojdFragor = (lm.hojdFragor || 0) + 1;
-    if (!m) { res.statusCode = 200; res.setHeader('Content-Length', lm.hojd.length); res.end(lm.hojd); return; }
-    const a = +m[1], b = Math.min(+m[2], lm.hojd.length - 1);
+    if (!m) { res.statusCode = 200; res.setHeader('Content-Length', ruta.length); res.end(ruta); return; }
+    const a = +m[1], b = Math.min(+m[2], ruta.length - 1);
     res.statusCode = 206;
-    res.setHeader('Content-Range', `bytes ${a}-${b}/${lm.hojd.length}`);
+    res.setHeader('Content-Range', `bytes ${a}-${b}/${ruta.length}`);
     res.setHeader('Content-Length', b - a + 1);
     res.setHeader('Accept-Ranges', 'bytes');
-    res.end(lm.hojd.subarray(a, b + 1));
+    res.end(ruta.subarray(a, b + 1));
     return;
   }
   const f = FILER[req.url];
@@ -265,7 +266,7 @@ const lyssna = s => new Promise(ok => s.listen(0, '127.0.0.1', () => ok(s.addres
     // en liten låtsasruta, 1 m, 400 × 300 pixlar från 539 600, 6 427 850: höjden = 100 + (x − 539 600) / 10
     const W = 400, H = 300, z = new Float32Array(W * H);
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) z[j * W + i] = 100 + (i + 0.5) / 10;
-    lm.hojd = flyttalsTiff(z, W, H, 539600, 6427850);
+    lm.rutor['/hojd/data/grid/mhm/64_5/m642_53.tif'] = flyttalsTiff(z, W, H, 539600, 6427850);
     const T = globalThis.Terrang;
     // appens egen läsning (karna.js) med proxyns huvuden i stället för inloggningen
     const huvud = { Origin: URSPRUNG, 'User-Agent': UA, 'X-PU-Prov': 'provnyckel-123', 'X-Real-IP': '10.2.2.2' };
@@ -295,6 +296,52 @@ const lyssna = s => new Promise(ok => s.listen(0, '127.0.0.1', () => ok(s.addres
     assert.strictEqual((await h5()).status, 206);
     assert.strictEqual((await h5()).status, 429);
     p5.close();
+  }
+
+  // ---------------------------------------------------------------- Laserdata skog genom proxyn (öppna data, besked 11)
+  {
+    const lvag = '/v1/laser/pointcloud/sls/21c007/y21c007-64275_5375_25.copc.laz';
+    lm.rutor['/hojd/data/pointcloud/sls/21c007/y21c007-64275_5375_25.copc.laz'] = Buffer.from(Array.from({ length: 5000 }, (_, i) => i % 251));
+    const lr = (h, vag = lvag, p = port) => fetch(`http://127.0.0.1:${p}${vag}`, { headers: Object.assign({ Origin: URSPRUNG, 'User-Agent': UA, 'X-PU-Prov': 'provnyckel-123', 'X-Real-IP': '10.3.3.3' }, h) });
+    const ok = await lr({ Range: 'bytes=300-309' });
+    assert.strictEqual(ok.status, 206);
+    assert.deepStrictEqual([...new Uint8Array(await ok.arrayBuffer())], Array.from({ length: 10 }, (_, i) => (300 + i) % 251));
+    assert.strictEqual((await lr({})).status, 416, 'aldrig hela rutan');
+    assert.strictEqual((await lr({ Range: 'bytes=0-40000000' })).status, 416);
+    assert.strictEqual((await lr({ Range: 'bytes=0-9', 'X-PU-Prov': 'fel' })).status, 503);
+    assert.strictEqual((await lr({ Range: 'bytes=0-9' }, '/v1/laser/pointcloud/sls/21c007/finns-inte.copc.laz')).status, 404);
+    // bara laserrutor under /hojd/data/: ingen väg till andra produkter
+    const bas404 = ['/v1/laser/x.copc.laz', '/v1/laser/pointcloud/sls/a.zip', '/v1/laser/a/%2e%2e/%2e%2e/fastighet/x.copc.laz', '/v1/laser/a/..%2f..%2ffastighet/x.copc.laz', '/v1/laser/a//b.copc.laz'];
+    for (const v of bas404) assert.strictEqual((await lr({ Range: 'bytes=0-9' }, v)).status, 404, v);
+    // gränserna är egna: höjddatans räknare påverkas inte
+    const p6 = skapaServer(Object.assign({}, inst, { laserPerMinut: 2 }), deps), port6 = await lyssna(p6);
+    assert.strictEqual((await lr({ Range: 'bytes=0-9' }, lvag, port6)).status, 206);
+    assert.strictEqual((await lr({ Range: 'bytes=0-9' }, lvag, port6)).status, 206);
+    assert.strictEqual((await lr({ Range: 'bytes=0-9' }, lvag, port6)).status, 429);
+    assert.strictEqual((await lr({ Range: 'bytes=0-9' }, '/v1/hojd/642_53.tif', port6)).status, 206);
+    p6.close();
+    const p7 = skapaServer(Object.assign({}, inst, { laserBytePerDygn: 15 }), deps), port7 = await lyssna(p7);
+    assert.strictEqual((await lr({ Range: 'bytes=0-9' }, lvag, port7)).status, 206);
+    const slut = await lr({ Range: 'bytes=0-9' }, lvag, port7);
+    assert.strictEqual(slut.status, 429); assert.ok(/laserdata i dag/.test((await slut.json()).fel));
+    p7.close();
+  }
+
+  // ---------------------------------------------------------------- marktäcket (öppna data, besked 11)
+  {
+    const m = await json('/v1/marktacke', U);
+    assert.strictEqual(m.status, 200, JSON.stringify(m.j));
+    assert.deepStrictEqual(Object.keys(m.j).sort(), ['klasser', 'linjer', 'vatten', 'ytor']);
+    assert.ok(m.j.ytor.length > 0 && m.j.ytor.every(y => typeof y.klass === 'string' && y.klass));
+    for (const y of m.j.ytor) for (const ring of y.ringar) for (const p of ring) assert.ok(p[0] >= U.xmin && p[0] <= U.xmax && p[1] >= U.ymin && p[1] <= U.ymax, 'klippt');
+    assert.deepStrictEqual(m.j.vatten, [], 'vattnet bara när strandskyddet behöver det');
+    assert.strictEqual(lm.get.marktacke, 1);
+    assert.ok((await json('/v1/marktacke', Object.assign({}, U, { vatten: 500 }))).status === 200);
+    assert.strictEqual(lm.get.marktacke, 1, 'andra gången ur cachen');
+    assert.strictEqual((await json('/v1/marktacke', stor)).status, 413);
+    assert.strictEqual((await json('/v1/marktacke', Object.assign({}, U, { kommuner: 'x' }))).status, 400);
+    assert.deepStrictEqual((await fsp.readdir(path.join(cacheDir, 'marktacke', '0513'))).filter(x => !/\.gpkg$|^meta\.json$/.test(x)), [], 'bara GeoPackagen');
+    await fsp.rm(path.join(cacheDir, 'marktacke'), { recursive: true });   // testen av cachen nedan räknar filerna
   }
 
   // ---------------------------------------------------------------- gränser per IP (JH)
@@ -371,7 +418,7 @@ const lyssna = s => new Promise(ok => s.listen(0, '127.0.0.1', () => ok(s.addres
   // ---------------------------------------------------------------- inloggningen och loggen
   const allt = loggar.join('\n');
   assert.ok(!allt.includes(LOSEN) && !allt.includes(ANV), 'systemkontot i loggen');
-  assert.ok(!/6427|5396|10\.0\.0\.|10\.1\.1\.|10\.2\.2\./.test(allt), 'koordinater eller IP-adresser i loggen');
+  assert.ok(!/6427|5396|642_53|10\.[0-3]\.[0-3]\./.test(allt), 'koordinater eller IP-adresser i loggen');
   assert.ok(/GET \/v1\/fastighet 200/.test(allt));
   for (const fil of await fsp.readdir(cacheDir, { recursive: true })) assert.ok(!/\.zip$/.test(fil), 'zip kvar: ' + fil);
 

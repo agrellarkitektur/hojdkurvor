@@ -11,7 +11,8 @@ Proxyn startas här med testserverns låtsas-Lantmäteriet som nedladdning och d
 - Utan provnyckel och utan puOppen syns inget nytt: Skapa kräver inloggningen som förut.
 - Med provnyckeln går Skapa utan inloggning: höjddatan, fastighetsgränserna (vald fastighet + 100 m),
   byggnaderna (bara fotavtryck) och ortofotot kommer från proxyn, inget direkt från Lantmäteriet.
-- Laserdata och stompunkter kommer inte med, med en varning.
+- Laserdata (träd, byggnadshöjder, skuggor, sol på fasaderna, horisont) och marktäcke kommer också från proxyn (besked 11).
+- Märkningen läses i varje fil som har fastighetsgränser, byggnader eller ortofoto: DXF, IFC, JPG, PDF (kräver pdftotext).
 - Upplysningen visas före nedladdningen (JJ) och märkningen står i info-filen, DXF-filerna, ortofotot
   och PDF:en (JI). Ingen byggnadslista (CSV) och ingen lista över fastigheter (JO).
 """
@@ -101,8 +102,8 @@ try:
         # --- med provnyckeln, utan inloggning
         ctx, pg = sida(True)
         direkt = []
-        pg.on('request', lambda r: direkt.append(r.url) if re.search(r'127\.0\.0\.1:8765/(hojd|fastighet|byggnadsverk|bild)/', r.url) else None)
-        forbered(pg, ['fastigheter', 'byggnader', 'ortofoto', 'stompunkter'])
+        pg.on('request', lambda r: direkt.append(r.url) if re.search(r'127\.0\.0\.1:8765/(hojd|fastighet|byggnadsverk|bild|mark)/', r.url) else None)
+        forbered(pg, ['fastigheter', 'byggnader', 'ortofoto'])
         assert pg.locator('#pu-lage').is_visible()
         pg.click('#skapa'); fardig(pg)
         status = pg.text_content('#status-text')
@@ -110,7 +111,8 @@ try:
         print('utan konto:', status)
         assert pg.locator('#resultat').is_visible(), hela
         assert not direkt, 'direkt till Lantmäteriet: ' + ', '.join(direkt[:3])
-        assert 'stompunkter' in hela and 'eget konto' in hela, hela
+        assert 'eget konto' not in status, status
+        assert pg.locator('input[name=tillval][value=stompunkter]').count() == 0, 'stompunkterna är borta'
         s = pg.evaluate("""() => { const s = window.TERRANG_TEST.senaste(); return {
             urval: s.fastigheter && s.fastigheter.urval, ytor: s.fastigheter ? s.fastigheter.ytor.map(y => y.beteckning) : [],
             listan: s.fastigheter ? s.fastigheter.fastigheter.length : -1,
@@ -144,6 +146,69 @@ try:
         assert data[2:4] == b'\xff\xfe' and 'Ortofoto Nedladdning'.encode() in data[:400], 'märkningen i JPEG-filen'
         assert 'ortofoto/LAS_MIG_ortofoto.txt' in namn
         print('  zip:', len(namn), 'filer, märkta')
+
+        # --- allt på: en skissad byggnad, laserdata, marktäcke, analyserna och bladen, fortfarande utan inloggning
+        pg.click('#flik-skiss'); pg.click('#skiss-plan'); pg.wait_for_timeout(500)
+        sk = lambda x, y: pg.evaluate(f"(() => {{ const t = TERRANG_TEST.planvy._test, s = t.w2s([{x}, {y}]), r = document.querySelector('.planvy-svg').getBoundingClientRect(); return [r.x + s[0], r.y + s[1]]; }})()")
+        pg.keyboard.press('r'); q = sk(539850, 6427660); pg.mouse.move(*q); pg.mouse.click(*q); pg.wait_for_timeout(150)
+        q = sk(539855, 6427665); pg.mouse.move(*q); pg.fill('.planvy-kommando', '20x10'); pg.press('.planvy-kommando', 'Enter'); pg.wait_for_timeout(200)
+        pg.keyboard.press('Escape'); pg.click('[data-pv=stang]'); pg.wait_for_timeout(500)
+        for flik in ('underlag', 'analys'):
+            pg.click('#flik-' + flik)
+            pg.evaluate("document.querySelectorAll('.steg-panel details').forEach(d => d.open = true)")
+            for r in pg.locator(f'#steg-{flik} input[type=checkbox][name=tillval], #steg-{flik} input[type=checkbox][name=format], #steg-{flik} input[type=checkbox][name=kapitel]').all():
+                if r.is_visible() and r.is_enabled(): r.check()
+        # en sektion genom huset
+        pg.click('#flik-underlag'); pg.click('#rita-sektion')
+        pk = lambda x, y: pg.evaluate(f"(() => {{ const ll = Terrang.omvandlare(3006, 4326).forward([{x}, {y}]), k = TERRANG_TEST.karta, p = k.latLngToContainerPoint([ll[1], ll[0]]), r = k.getContainer().getBoundingClientRect(); return [r.x + p.x, r.y + p.y]; }})()")
+        for q in (pk(539770, 6427700), pk(539830, 6427701)): pg.mouse.move(*q); pg.mouse.click(*q); pg.wait_for_timeout(200)
+        assert pg.evaluate("TERRANG_TEST.byggProjekt().inmatning.sektioner.length") == 1
+        pg.click('#skapa'); pg.wait_for_timeout(300); fardig(pg)
+        hela = pg.evaluate("document.querySelector('.panel-fot').innerText")
+        assert not direkt, 'direkt till Lantmäteriet: ' + ', '.join(direkt[:3])
+        s = pg.evaluate("""() => { const s = window.TERRANG_TEST.senaste(); return { trad: (s.trad || []).length, laser: s.laserDatum || null,
+            hojder: (s.byggnaderAlla || []).map(b => b.hojd), mark: s.marktacke ? Object.keys(s.marktacke.klasser) : null, skuggor: (s.skuggor || []).length, fasadsol: !!s.fasadsol }; }""")
+        print('allt på:', s)
+        assert s['trad'] > 0 and s['laser'] and s['skuggor'] and s['fasadsol'] and s['mark'], hela
+        assert any(h for h in s['hojder']), 'byggnadshöjder ur laserdatan'
+        for ord_ in ('Laserdata:', 'Marktäcke:', 'eget konto kom'):
+            assert ord_ not in hela, hela
+        with pg.expect_download() as dl:
+            pg.click('#ladda-ner')
+        z = zipfile.ZipFile(io.BytesIO(open(dl.value.path(), 'rb').read()))
+        z.extractall(os.path.join(UT, 'pu-zip'))
+        def innehall(n, data):
+            if n.endswith('.pdf'):
+                p = os.path.join(UT, 'pu-las.pdf'); open(p, 'wb').write(data)
+                return re.sub(r'\s+', ' ', subprocess.run(['pdftotext', '-layout', p, '-'], capture_output=True).stdout.decode('utf-8', 'replace'))
+            if n.endswith('.ifc'):
+                return re.sub(r'\\X2\\([0-9A-F]+)\\X0\\', lambda m: bytes.fromhex(m.group(1)).decode('utf-16-be'), data.decode('latin1'))
+            if n.endswith('.dxf'):
+                return re.sub(r'\\U\+([0-9A-F]{4})', lambda m: chr(int(m.group(1), 16)), data.decode('cp1252', 'replace')).replace('\r\n', ' ')
+            return (data if n.endswith('.json') else data[:3000]).decode('utf-8', 'replace')
+        ska = [n for n in z.namelist() if re.search(r'(fastigheter|byggnader)/.*\.(dxf|ifc)$|_samlad_.*\.(dxf|ifc)$|_(platsanalys|skuggstudie|sol_pa_fasader|lutning|skyfall|sektioner)\.pdf$|_sektioner\.dxf$|ortofoto[^/]*\.jpg$|^archicad/.*\.(txt|json)$', n)]
+        # texten kan vara bruten på rader i DXF-filerna och PDF:erna: sök på det korta stycket och på produkten
+        for n in ska:
+            t = innehall(n, z.read(n))
+            ok = 'Lantm' in t and 'ritarbete' in t and re.search(r'Nedladdning', t)
+            print('  ', 'ok ' if ok else 'SAKNAS', n)
+            assert ok, n
+        print('  övriga filer:', [n for n in z.namelist() if n not in ska])
+        # situationsplanen som PDF och DXF
+        pg.click('#flik-skiss'); pg.click('#skiss-plan'); pg.wait_for_timeout(600)
+        with ctx.expect_page() as ny:
+            pg.click('[data-a=sp-pdf]')
+        with ny.value.expect_download() as dl:
+            ny.value.click('a[download]')
+        filer = [('situationsplan.pdf', open(dl.value.path(), 'rb').read())]
+        with pg.expect_download() as dl:
+            pg.click('[data-a=sp-dxf]')
+        filer.append(('situationsplan.dxf', open(dl.value.path(), 'rb').read()))
+        for fn, data in filer:
+            open(os.path.join(UT, 'pu-' + fn), 'wb').write(data)
+            t2 = innehall(fn, data)
+            print('  ', 'ok ' if 'ritarbete' in t2 else 'SAKNAS', fn)
+            assert 'ritarbete' in t2, fn
         ctx.close()
 
         # --- proxyn stängd för en fel provnyckel: begripligt fel

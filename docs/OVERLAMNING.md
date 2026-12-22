@@ -1,10 +1,37 @@
 # Överlämning
 
 Läget när en session slutar, så att nästa kan ta vid. Skrivs om vid varje
-överlämning; historiken finns i git. Senast: 21 december 2026, 0.17.10 (PU-proxyn och läget utan konto) byggt på
-grenen `v0.17.10`, inte publicerat (`main` är 0.17.9.1).
+överlämning; historiken finns i git. Senast: 22 december 2026, 0.17.10 (PU-proxyn och läget utan konto) på grenen
+`v0.17.10`, inte publicerat (`main` är 0.17.9.1). Punkt 1 och 2 under *Nästa session* är byggda.
 
 ## Läget
+
+- **0.17.10, 22 december** (samma gren): **laserdata och marktäcke utan konto** (besked 11), **stompunkterna borta** och
+  **besked 2** (punkt 12 i `docs/SYNPUNKTER.md`).
+  - *Laserdata:* `/v1/laser/<sökväg>.copc.laz` (`oppenRuta` i `pu/server.js`, gemensam med höjddatan; `raknaOppna` i
+    `sparrar.js`; `PU_LASER_PER_MINUT`, `PU_LASER_BYTE_PER_DYGN`), `Pu.laserUrl`, `Laser.lasRutvis` med `urlFor` och
+    huvuden i stället för Basic. Vid 429 väntar läsningen och försöker igen (högst fyra gånger). Då kommer träd, ytmodell,
+    byggnadshöjder, skuggstudie, sol på fasaderna, horisonten med träd och hus, och byggnadernas IFC med utan konto.
+  - *Marktäcke:* `/v1/marktacke` klipper ut utsnittet på servern (`Marktacke.franObjekt`, samma kod som i appen) i
+    stället för att skicka hela kommunfilen, som planen sa: besökaren slipper hämta en stor fil. Kommunfilen cachas och
+    gallras som de andra. GeoPackagen packas nu upp direkt till disken (`nodeStream`), så att stora kommuner får plats i
+    serverns minne. Gränsen för nya kommunfiler per IP och dygn är höjd från 6 till 9 (tre produkter).
+  - *Loggen* skriver inte ut rutornas namn (de är koordinater).
+  - *Stompunkterna:* `js/stompunkt.js`, tillvalet, lagret, utskriften och utbytets fält är borta. Archicad-skriptet läser
+    fortfarande fältet i äldre paket.
+  - *Ersätt:* `Kropp.ogonmatt` (sidor och läge i halva meter, vinkeln i hela grader; block, cylinder eller polygon med räta
+    hörn), i alla lägen. Omgivningen fäster inte mot Lantmäteriets hus (`utanHus` i `planvy.js` och `vy3d.js`) men mot
+    gränserna. Dela stoppar kroppar på husens hörn (`Kropp.foljerHus`).
+  - *Märkningen (JI)* saknades i filer som nu blir till utan konto, och i situationsplanens DXF: tillagd i byggnadernas och
+    den samlade IFC:n, skuggstudien, sol på fasaderna, sektionernas DXF, situationsplanens DXF och `plats.json`.
+  - Serverns nginx har fått gränsen `pulaser` i `drift/pu/pu-drift.sh` (grenen `pu-proxy` i apps). **Ägaren måste lägga
+    in det nya skriptet och köra `pu-drift uppdatera`**; till dess gäller den allmänna gränsen (30 per minut), och
+    laserdatan hinner inte fram.
+  - **Inte provat:** den riktiga servern, riktiga laserrutor genom
+    proxyn (antalet förfrågningar för 4 km²), om systemkontot har Laserdata skog och Marktäcke, iPhone.
+  - Prövat 22 december: alla enhetstester (utökade `pu`, `laser`, `kropp`, `pu/test/pu.test.js`), `pu_test.py` (nu med
+    allt på utan konto) och nya `ersatt_01710_test.py` i alla tre teman, och alla andra gränssnittstester i `CLAUDE.md` i
+    temat ritning. Situationsplanen, sektionen, skuggstudien och lutningen utan konto är renderade och granskade.
 
 - **0.17.10 på grenen `v0.17.10`** (21 december, ägarens klartecken samma dag), inte på `main` och inte publicerad.
   Versionsnumret är inte höjt än (`js/version.js` är 0.17.9.1). Byggt:
@@ -17,13 +44,12 @@ grenen `v0.17.10`, inte publicerat (`main` är 0.17.9.1).
     `main` eller för hand); `pu/` är undantagen i de andra arbetsflödena. Värdnycklarna i `.github/known_hosts_pu`.
   - **Serverns uppsättning** i agrellarkitektur/apps, grenen `pu-proxy`: `drift/pu/pu-drift.sh` (installera,
     hemligheter, nyckel, status, oppna/stang, buffert, gallra), `drift/pu/known_hosts`, `drift/pu/README.md`.
-    Inte körd på servern än.
+    Körd på servern 22 december (se *Nästa session*, punkt 4).
   - **Läget utan konto** i appen (`js/pu.js`, `config.js` `puProxy`/`puOppen`): Skapa utan inloggning när
     provnyckeln finns i webbläsaren (`?puprov=…`) eller `puOppen` är satt. Höjddata genom proxyn
     (`Terrang.huvud`, `opts.urlFor`), fastighetsgränser för den valda fastigheten (+ 100 m; punkten ur *Hämta från
     kartan* sparas som `plats.fastighetspunkt`), byggnader utan attribut (nyckeln `g:x:y` ur geometrin), ortofoto som
-    JPEG från proxyn. Laserdata, träd, ytmodell, skuggor, sol på fasaderna, byggnadshöjder, stompunkter och marktäcke
-    hoppas över med en varning. Märkningen (JI) i info-filen, DXF (lagret KALLA), JPG (kommentar), PNG (iTXt) och
+    JPEG från proxyn. Märkningen (JI) i info-filen, DXF (lagret KALLA), JPG (kommentar), PNG (iTXt) och
     PDF:ernas källrad; upplysningen (JJ) ovanför *Ladda ner* och före 3D-bilderna. Ingen byggnads-CSV utan konto.
   - **I alla lägen:** listan över fastigheterna i utsnittet är borta ur info-filen (besked 3), och bibliotekets
     kontrollsumma är borta (besked 1; `bibliotek.php` rensar gamla summor och kör VACUUM).
@@ -32,8 +58,7 @@ grenen `v0.17.10`, inte publicerat (`main` är 0.17.9.1).
   - **Kontrollen JV:** `docs/PU-KONTROLL.md` (krav, fil och rad, status). Prövat: `pu/test/pu.test.js`,
     `test/pu.test.js`, `test/pu_test.py` (alla tre teman), alla enhetstester, `ui_test.py`, `fastighetsnamn_test.py`,
     `behorighet_test.py`, `bibliotek_0177_test.py` (nu matchning på överlapp), `projekt_test.py`.
-  - **Inte gjort:** laserdata och marktäcke utan konto (besked 11), stompunkterna bort, besked 2 (snäpp och Ersätt avstängda när man ritar för biblioteket), PDF:erna och 3D-bilderna
-    lästa i läget utan konto, CHANGELOG/Om-sidan/instruktioner, versionen, och allt på servern.
+  - **Inte gjort:** CHANGELOG, Om-sidan, instruktionerna om läget utan konto och versionen (punkt 5 under *Nästa session*).
 
 - **21 december: publik visning beviljad** (dokumentationsrundan, commit 8e94cfb). Lantmäteriet beviljade publik visning av
   Fastighetsindelning, Byggnad och Ortofoto för besökare utan eget konto, med organisationens systemkonto och UpCloud
@@ -690,14 +715,13 @@ kontrollen JV och ägarens prov.
 
 **Gjort 21 december** (grenen `v0.17.10`, se *Läget* överst): servern är beställd och grundinstallerad
 (`overlamning-upcloud-server.md` i claude.ai-projektet), proxyn och läget utan konto är byggda och prövade, serverns
-uppsättning ligger på grenen `pu-proxy` i apps. Kvar: besked 2, märkningen i PDF:erna och 3D-bilderna läst,
-installationen på servern, texterna och ägarens prov.
+uppsättning ligger på grenen `pu-proxy` i apps. Kvar: texterna och ägarens prov.
 
 **Så fungerar läget utan konto:** `Pu.aktiv()` (`js/pu.js`) kräver `puProxy` och antingen `puOppen` eller
 provnyckeln i `localStorage` (`hk-pu-prov`, sparas av `?puprov=…`). Proxyn är också stängd utan provnyckeln
 (`PU_OPPEN=0`). `lasSkapaVal` sätter `kor.pu` när inloggningen saknas; `planeraSkapa` gör `kor.auth` till proxyns
-huvuden (`Terrang.huvud` i `karna.js` tar Basic-sträng eller huvuden) och `kor.hojdOpt` till `{ urlFor: Pu.hojdUrl }`,
-och stänger av det som kräver eget konto (`PU_KRAVER_KONTO`). Stegen för byggnader, fastigheter och ortofoto har en
+huvuden (`Terrang.huvud` i `karna.js` tar Basic-sträng eller huvuden) och `kor.hojdOpt` till `{ urlFor: Pu.hojdUrl }`.
+Laserdatan får `urlFor: Pu.laserUrl`. Stegen för byggnader, fastigheter, marktäcke och ortofoto har en
 gren för `kor.pu`; `kor.puProdukter` samlar vilka produkter som kom med, och `forberedZip` sätter `state.puMarkning`
 (sparas också i `senaste.puMarkning` för inlästa resultat). Testservern + proxyn: `test/pu_test.py`.
 
@@ -1579,7 +1603,7 @@ Blocket *Skapa underlag* i `app.js`. Lyssnaren på `#skapa` gör bara detta:
    `skapaTerrang`, `skapaLaser`, `skapaByggnader`, `stallVolymerPaMarken`, `skapaAnalyser`
    (träd, höjd över mark, skuggor), `skapaMarklager` (höjdpunkter, lutning, skyfall),
    `skapaSkissfiler`, `skapaSkydd`, `skapaSektioner`, `skapaFastigheter`, `skapaMarktacke`, `skapaStrandskydd` (0.13.5),
-   `skapaOrtofoto`, `skapaStompunkter`, `skapaVagar`, `skapaSol`, `skapaFasadsol` (0.15.0),
+   `skapaOrtofoto`, `skapaVagar`, `skapaSol`, `skapaFasadsol` (0.15.0),
    `skapaLagerPdf`, `skapaBlad`, `skrivBildguide`, `skapaProjektfilen`, `skapaSamladDxf`,
    `forberedZip` (0.13.5, förut `packaZip`), `noteraHamtminne`, `visaKlart`: 25 steg. Ett fel i
    ett steg utom `SKAPA_AVBRYTER` (terrängen, laserdatan, visningen) blir en varning med namnet ur
@@ -2048,16 +2072,16 @@ vilka andra system som passar. Text med EPSG eller SWEREF-namn går före.
 
 Först **resten av 0.17.10** (se *Publik visning (0.17.10)* och `docs/PU-KONTROLL.md`):
 
-1. **Allt som går ska fungera utan inloggning** (ägarens besked 21 december, 11 i `docs/SYNPUNKTER.md`). I dag
-   hoppas laserdata och marktäcke över utan konto (`PU_KRAVER_KONTO` i `app.js`). Bygg dem genom proxyn, som
-   höjddatan: laserdatans COPC-rutor med Range (`/v1/laser/…`, egna gränser per IP och i nginx, inget sparas), och
-   marktäckets kommunfil cachad på servern med samma gallring och skickad vidare till webbläsaren (öppna data, inga
-   attribut tas bort). Då kommer träd, ytmodell, skuggstudie, sol på fasaderna och byggnadshöjder med utan konto.
-   **Stompunkter avvecklas**: Lantmäteriet slutar med Stompunkt Direkt som gratisprodukt nästa år. Inte genom proxyn;
-   ta bort funktionen helt när den upphör (fråga ägaren om datumet, eller ta bort den direkt om ägaren vill).
-2. Besked 2: snäpp mot Lantmäteriets fotavtryck och gränser och *Ersätt* avstängda när man ritar för biblioteket
-   (fråga ägaren hur *ritar för biblioteket* ska avgöras: rollen Omgivning, Dela-dialogen eller ett eget läge).
-3. Rendera PDF:erna och 3D-bilderna i läget utan konto och läs märkningen; fyll i `docs/PU-KONTROLL.md`.
+1. *Klart 22 december:* laserdata och marktäcke genom proxyn, stompunkterna bort. Kvar för ägaren: nya `pu-drift` på
+   servern (`pu-drift uppdatera`, för nginx gräns `pulaser`), och kontrollera att systemkontot har Laserdata Nedladdning,
+   skog, och Marktäcke Nedladdning, vektor.
+2. *Klart 22 december:* Ersätt efter ögonmått, omgivningen utan snäpp mot husen. **Fråga ägaren:** snäppet mot
+   *fastighetsgränserna* är kvar för omgivningen, som han vill, men blanketterna för Byggnad och Ortofoto säger *utan
+   snäpp eller mätning mot Lantmäteriets geometri*. Behålla (och eventuellt höra med Lantmäteriet) eller stänga av?
+   I koden är det ett villkor: `e.typ !== 'hus'` i `hittaSnapp` och `vridmotLinje` (`planvy.js`), `arHus` i `vy3d.js`.
+   Möjlig förbättring: L-hus som två sammansatta block, så att taket blir riktigt (i dag en polygon med förenklat tak).
+3. Märkningen läses nu i ett test i alla filer i zip-filen och i situationsplanen. Kvar: *Skriv ut i skala* och
+   3D-bilderna i läget utan konto.
 4. **Servern är klar (22 december):** `pu-drift installera` och `pu-drift hemligheter` körda, `PU_SSH_KEY` lagd,
    proxyn publicerad (commit 8f2733f, push till grenen `v0.17.10` laddar upp tills sammanslagningen; ta då bort
    grenen ur villkoren i `publicera-pu.yml`), tjänsten igång och stängd, gallringen körd utan fel. Grenen `pu-proxy`

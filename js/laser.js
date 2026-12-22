@@ -112,17 +112,35 @@
   // 403 kommer utan CORS-huvuden och ser ut som ett nätverksfel (0.17.9.1, se Terrang.felVidHamtning)
   const natfel = async (url, nekad, text) => (T().felVidHamtning ? T().felVidHamtning(url, nekad, text) : new Error(text));
 
+  /**
+   * auth: Basic-huvudet (eget konto) eller huvudena till PU-proxyn som objekt (läget utan konto, 0.17.10).
+   * Proxyn har gränser per minut; då väntar läsningen en stund och försöker igen.
+   */
   function hamtare(url, auth) {
-    return async (b, e) => {
+    const proxy = auth && typeof auth === 'object';
+    const huvud = Object.assign({}, proxy ? auth : { Authorization: auth });
+    const hamta = async (b, e, forsok = 0) => {
       let r;
+      const igen = async () => { await new Promise(ok => setTimeout(ok, KONF().laserVanta || 4000 * (forsok + 1))); return hamta(b, e, forsok + 1); };
       try {
-        r = await fetch(url, { headers: { Authorization: auth, Range: `bytes=${b}-${e - 1}` } });
-      } catch (err) { throw await natfel(url, NEKAD, 'Kunde inte nå Lantmäteriets server för laserdata.'); }
+        r = await fetch(url, { headers: Object.assign({ Range: `bytes=${b}-${e - 1}` }, huvud) });
+      } catch (err) {
+        // nginx gräns svarar utan CORS-huvuden och ser ut som ett nätverksfel
+        if (proxy) { if (forsok < 4) return igen(); throw new Error('Kunde inte nå Höjdkurvors server för laserdata (pu.hojdkurvor.se).'); }
+        throw await natfel(url, NEKAD, 'Kunde inte nå Lantmäteriets server för laserdata.');
+      }
+      if (proxy && !r.ok) {
+        let text = null;
+        try { text = (await r.json()).fel; } catch (err) { /* ingen text */ }
+        if (r.status === 429 && forsok < 4 && !/i dag/.test(text || '')) return igen();
+        throw new Error(text || `Höjdkurvors server för laserdata svarade ${r.status}.`);
+      }
       if (r.status === 401 || r.status === 403) throw new (T().InloggningsFel)(NEKAD);
       if (r.status !== 206 && r.status !== 200) throw new Error(`Lantmäteriet svarade ${r.status} för laserdatan.`);
       const buf = new Uint8Array(await r.arrayBuffer());
       return r.status === 200 && buf.length > e - b ? buf.slice(b, e) : buf;
     };
+    return (b, e) => hamta(b, e);
   }
 
   const KOLUMNER = { x: Float64Array, y: Float64Array, z: Float64Array, k: Uint8Array, i: Uint16Array, ret: Uint8Array, nret: Uint8Array, t: Float64Array };
@@ -134,13 +152,13 @@
    * del = { antal, x, y, z, k, i, ret, nret, t } som typade arrayer i TM.
    * klassFilter(k) → true för klasser som ska med. Returnerar { antal, rutor: [{ id, antal }] }.
    */
-  async function lasRutvis(rutor, tmBox, auth, { logg = () => {}, framsteg = () => {}, klassFilter = () => true, mottag = () => {} } = {}) {
+  async function lasRutvis(rutor, tmBox, auth, { logg = () => {}, framsteg = () => {}, klassFilter = () => true, mottag = () => {}, urlFor = null } = {}) {
     const Lib = C();
     const lp = await lazPerf();
     const ut = { antal: 0, rutor: [] };
     for (let ri = 0; ri < rutor.length; ri++) {
       const r = rutor[ri];
-      const url = T().dlUrl(r.href);
+      const url = urlFor ? urlFor(r) : T().dlUrl(r.href);
       const get = hamtare(url, auth);
       logg(`Läser laserruta ${r.id} …`);
       const copc = await Lib.Copc.create(get);

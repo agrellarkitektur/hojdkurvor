@@ -9,7 +9,7 @@ och används av `test/ui_test.py`.
 
 1. Användaren väljer plats och skapar underlaget i höjdkurvor.
 2. **Fortsätt rita i cad-apa**: höjdkurvor öppnar cad-apa i en ny flik och skickar
-   ett *platspaket* (terrängen, kurvorna, träd, vägar, stompunkter, nollpunkt och
+   ett *platspaket* (terrängen, kurvorna, träd, vägar, nollpunkt och
    vridning). Om underlaget inte är skapat än skickas platsen utan terräng.
 3. Användaren skissar huset i cad-apa.
 4. **Pröva i höjdkurvor** (namnet bestäms i cad-apa): cad-apa skickar en *skiss*
@@ -132,6 +132,7 @@ fliken. Om den stoppas: visa ett meddelande och erbjud filvägen.
     "bil": [ { "ringar": [[[x, y], ...], [[x, y], ...]], "yta": 1840.5 } ],
     "gang": [ ... ]
   },
+  // till och med 0.17.9.1; skickas inte längre (Lantmäteriet avvecklar Stompunkt Direkt):
   "stompunkter": [ { "namn": "Staren", "x": 0, "y": 0, "z": 114.218 } ],
   "volymer": [ /* samma form som i skissen, zonens koordinater */ ],
   "byggnader": [          // befintliga byggnader (Byggnad Nedladdning, vektor), från 0.6.0

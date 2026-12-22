@@ -26,6 +26,7 @@ on:
       - 'js/fastighet.js'
       - 'js/byggnad.js'
       - 'js/ortofoto.js'
+      - 'js/marktacke.js'
       - 'vendor/proj4.js'
       - 'vendor/geotiff.js'
       - 'vendor/jszip.min.js'
@@ -64,7 +65,7 @@ jobs:
         run: |
           mkdir -p ut/js ut/vendor
           cp -r pu ut/pu && rm -rf ut/pu/test
-          cp js/karna.js js/kommunfil.js js/fastighet.js js/byggnad.js js/ortofoto.js ut/js/
+          cp js/karna.js js/kommunfil.js js/fastighet.js js/byggnad.js js/ortofoto.js js/marktacke.js ut/js/
           cp vendor/proj4.js vendor/geotiff.js vendor/jszip.min.js ut/vendor/
           # inga hemligheter: bara kod och ren JavaScript
           if grep -rIl -e 'LM_LOSEN=' -e 'PU_PROVNYCKEL=' ut | grep -v 'pu/installningar.js'; then echo "::error::Något som ser ut som en hemlighet"; exit 1; fi

@@ -13,9 +13,12 @@
  *   GET /v1/ortofoto                ortofotot över utsnittet som JPEG (JT)
  *   GET /v1/hojd/<n>_<e>.tif        en ruta ur Markhöjdmodell (öppna data), med Range, för läget utan konto
  *                                   (ägarens besked 21 december). Inget PU-data; inget sparas.
+ *   GET /v1/laser/<sökväg>.copc.laz en ruta ur Laserdata skog (öppna data), med Range, på samma sätt
+ *   GET /v1/marktacke               marktäcket i utsnittet (öppna data) ur kommunfilen, som cachas som de andra
  *
  * Parametrar: epsg (SWEREF 99-zonen), xmin, ymin, xmax, ymax (utsnittet i zonen), kommuner (koder,
- * kommaseparerade), och för fastigheter x, y (en punkt i den valda fastigheten).
+ * kommaseparerade), för fastigheter x, y (en punkt i den valda fastigheten) och för marktäcket vatten
+ * (meter utanför utsnittet där vattenytorna också behövs, för strandskyddet).
  */
 'use strict';
 const http = require('http');
@@ -64,20 +67,19 @@ function skapaServer(inst, deps = {}) {
   }
 
   /**
-   * Markhöjdmodell (öppna data, CC BY 4.0) för läget utan konto: skickar vidare en Range-förfrågan mot en
-   * ruta på Lantmäteriets nedladdning med systemkontot och strömmar svaret. Bara rutornas adresser, bara
-   * med Range och högst 32 MB per förfrågan. Inget sparas på servern.
+   * Markhöjdmodell och Laserdata skog (öppna data, CC BY 4.0) för läget utan konto: skickar vidare en
+   * Range-förfrågan mot en ruta på Lantmäteriets nedladdning med systemkontot och strömmar svaret. Bara
+   * rutornas adresser (vagen byggs av den som anropar), bara med Range och högst 32 MB per förfrågan.
+   * Inget sparas på servern.
    */
-  async function hojdRuta(n, e, req, res, ip) {
+  async function oppenRuta(slag, vagen, req, res, ip) {
     const range = String(req.headers.range || '');
     const m = range.match(/^bytes=(\d+)-(\d+)$/);
     if (!m || Number(m[2]) < Number(m[1]) || Number(m[2]) - Number(m[1]) >= 32 * 1048576) throw new urval.Fel(416, 'Bara delar av rutan (Range), högst 32 MB åt gången.');
-    if (+n < 610 || +n > 770 || +e < 15 || +e > 95) throw new urval.Fel(404, 'Rutan finns inte.');
-    sp.raknaHojd(ip, Number(m[2]) - Number(m[1]) + 1);
-    const lmUrl = `${inst.dlRot}/hojd/data/grid/mhm/${Math.floor(+n / 10)}_${Math.floor(+e / 10)}/m${n}_${e}.tif`;
-    const r = await (deps.fetch || fetch)(lmUrl, { headers: { Authorization: auth, Range: range }, signal: AbortSignal.timeout(120000) });
-    if (r.status === 401 || r.status === 403) throw new urval.Fel(502, 'Lantmäteriet nekade systemkontot höjddatan.');
-    if (r.status === 404) throw new urval.Fel(404, 'Rutan finns inte (troligen hav).');
+    sp.raknaOppna(slag, ip, Number(m[2]) - Number(m[1]) + 1);
+    const r = await (deps.fetch || fetch)(inst.dlRot + vagen, { headers: { Authorization: auth, Range: range }, signal: AbortSignal.timeout(120000) });
+    if (r.status === 401 || r.status === 403) throw new urval.Fel(502, 'Lantmäteriet nekade systemkontot ' + (slag === 'laser' ? 'laserdatan.' : 'höjddatan.'));
+    if (r.status === 404) throw new urval.Fel(404, slag === 'laser' ? 'Laserrutan finns inte.' : 'Rutan finns inte (troligen hav).');
     if (r.status !== 206 && r.status !== 200) throw new urval.Fel(502, `Lantmäteriet svarade ${r.status}.`);
     res.statusCode = r.status;
     for (const h of ['content-range', 'content-length', 'content-type', 'accept-ranges', 'etag', 'last-modified'])
@@ -87,6 +89,11 @@ function skapaServer(inst, deps = {}) {
     const { pipeline } = require('stream/promises');
     await pipeline(Readable.fromWeb(r.body), res);
     return r.status;
+  }
+  /** Lantmäteriets sökväg för en höjdruta. Kastar 404 utanför Sverige. */
+  function hojdVag(n, e) {
+    if (+n < 610 || +n > 770 || +e < 15 || +e > 95) throw new urval.Fel(404, 'Rutan finns inte.');
+    return `/hojd/data/grid/mhm/${Math.floor(+n / 10)}_${Math.floor(+e / 10)}/m${n}_${e}.tif`;
   }
 
   const vagar = {
@@ -119,6 +126,14 @@ function skapaServer(inst, deps = {}) {
       const koder = urval.kommuner(q, inst.maxKommuner);
       sp.rakna(ip, tmYta);
       return vektorKo(async () => ({ byggnader: urval.byggnadUrval(await filerFor('byggnad', koder, ip), r, epsg) }));
+    },
+
+    async '/v1/marktacke'(q, ip) {
+      const { r, epsg, tmYta } = urval.utsnitt(q, inst.maxYta);
+      const koder = urval.kommuner(q, inst.maxKommuner);
+      const vatten = Math.min(500, Math.max(0, Number(q.vatten) || 0));
+      sp.rakna(ip, tmYta);
+      return vektorKo(async () => urval.marktackeUrval(await filerFor('marktacke', koder, ip), r, epsg, vatten));
     },
 
     async '/v1/ortofoto'(q, ip) {
@@ -159,11 +174,14 @@ function skapaServer(inst, deps = {}) {
         res.statusCode = status; res.end(); return;
       }
       const hojd = url.pathname.match(/^\/v1\/hojd\/(\d{3})_(\d{2})\.tif$/);
+      // bara bokstäver, siffror, _ och - mellan snedstrecken: ingen väg ut ur /hojd/data/
+      const laser = url.pathname.match(/^\/v1\/laser\/((?:[a-z0-9_-]+\/){1,5}[a-z0-9_-]+\.copc\.laz)$/i);
       const vag = vagar[url.pathname];
-      if (req.method !== 'GET' || !(vag || hojd)) { status = 404; svara(res, 404, { fel: 'Finns inte.' }); return; }
+      if (req.method !== 'GET' || !(vag || hojd || laser)) { status = 404; svara(res, 404, { fel: 'Finns inte.' }); return; }
       if (url.pathname !== '/status') sp.huvuden(req.headers);
       const ip = inst.bakomNginx ? (req.headers['x-real-ip'] || req.socket.remoteAddress) : req.socket.remoteAddress;
-      if (hojd) { status = await hojdRuta(hojd[1], hojd[2], req, res, ip); return; }
+      if (hojd) { status = await oppenRuta('hojd', hojdVag(hojd[1], hojd[2]), req, res, ip); return; }
+      if (laser) { status = await oppenRuta('laser', '/hojd/data/' + laser[1], req, res, ip); return; }
       const svar = await vag(Object.fromEntries(url.searchParams), ip);
       status = 200;
       if (svar && svar.bild) {
@@ -176,8 +194,8 @@ function skapaServer(inst, deps = {}) {
       if (!res.headersSent) svara(res, status, { fel: e.status ? e.message : 'Något gick fel i proxyn.' });
       else res.end();
     } finally {
-      // inga koordinater, inga data och ingen IP-adress i loggen
-      logg(`${req.method} ${url.pathname} ${status} ${Date.now() - start} ms`);
+      // inga koordinater, inga data och ingen IP-adress i loggen; rutornas namn är koordinater
+      logg(`${req.method} ${url.pathname.replace(/^(\/v1\/(?:hojd|laser)\/).*$/, '$1')} ${status} ${Date.now() - start} ms`);
     }
   });
 }

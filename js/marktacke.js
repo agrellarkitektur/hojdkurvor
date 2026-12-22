@@ -60,10 +60,14 @@
   async function hamtaUtsnitt(opt) {
     const r = opt.utsnitt;
     const { objekt } = await K().lasUtsnitt(Object.assign({ produkt: 'marktacke' }, opt, opt.vattenMarginal ? { marginal: opt.vattenMarginal } : {}));
+    return franObjekt(objekt, r, opt.vattenMarginal);
+  }
+  /** Ytorna och linjerna klippta mot utsnittet r, ur objekten i kommunfilen. Används också av proxyn (pu/). */
+  function franObjekt(objekt, r, vattenMarginal) {
     const ytor = [], linjer = [], klasser = {}, vatten = [];
     for (const o of objekt) {
       const klass = klassFor(o);
-      const vt = o.typ === 'yta' && opt.vattenMarginal ? vattenTyp(klass) : null;
+      const vt = o.typ === 'yta' && vattenMarginal ? vattenTyp(klass) : null;
       if (vt && o.ringar[0] && o.ringar[0].length > 2) vatten.push({ typ: vt, namn: '', yta: true, sluten: true, pts: o.ringar[0], kalla: 'marktäcke' });
       if (o.typ === 'yta') {
         const klippta = o.ringar.flatMap(ring => K().klippRing(ring, r, true));
@@ -98,5 +102,5 @@
     return Dxf.skriv(lager, objekt, { dx, dy, ext: r });
   }
 
-  return { hamtaUtsnitt, dxf, lagerNamn, farg, klassFor, vattenTyp, URL_MALL };
+  return { hamtaUtsnitt, franObjekt, dxf, lagerNamn, farg, klassFor, vattenTyp, URL_MALL };
 }));

@@ -1446,7 +1446,7 @@
         rad(`${p.nr}   N ${fmt(p.y, 3)}   E ${fmt(p.x, 3)}`);
       });
     }
-    return D.skriv(LAGER, obj, { ext, block });
+    return D.skriv(LAGER, obj, { ext, block, markning: opt.markning });
   }
 
   return { nivagranser, rundKropp, radieGeo, KRYSS_STD, entreGeo, entreText, kryssSteg, kryssLinjer, enheter, enhetFor, matt, satAnnot, visaDolda, sidaIKropp, etiketter, skraffering, klippLinje, utanforRutor, hornOrdning, numreradeHorn, ledarGeometri, sidanOmNock, ritning, mattAvst, mattHinder, nrPunkt, nrLinje, gransVinkelratt, ram, rutor, mitt, pdf, dxf, mattText, etikettText, FORMAT };

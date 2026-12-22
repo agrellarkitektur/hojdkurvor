@@ -35,6 +35,11 @@ const Pu = require('../js/pu.js');
 
   assert.strictEqual(Pu.hojdUrl({ id: '642_53' }), 'https://pu.hojdkurvor.se/v1/hojd/642_53.tif');
 
+  // laserrutans adress ur Lantmäteriets katalog; andra adresser går inte genom proxyn
+  assert.strictEqual(Pu.laserUrl({ href: 'https://dl1.lantmateriet.se/hojd/data/pointcloud/sls/21c007/y21c007-64275_5375_25.copc.laz' }),
+    'https://pu.hojdkurvor.se/v1/laser/pointcloud/sls/21c007/y21c007-64275_5375_25.copc.laz');
+  assert.throws(() => Pu.laserUrl({ href: 'https://example.com/hojd/data/x/y.copc.laz' }), /känner till/);
+
   // låtsad proxy
   const fragor = [];
   const svar = (status, body, h = {}) => ({ ok: status < 300, status, headers: { get: k => h[k] || null }, json: async () => body, blob: async () => 'blob' });
@@ -47,11 +52,14 @@ const Pu = require('../js/pu.js');
       urval: { buffert: 100, vald: 'Staren 1:2', kommun: 'Kinda' } });
     if (u.pathname === '/v1/fastighet/vid') return svar(200, { fastigheter: [{ beteckning: 'Staren 1:3', kommun: 'Kinda' }] });
     if (u.pathname === '/v1/byggnad') return svar(200, { byggnader: [{ fotavtryck: [[100, 200], [110, 200], [110, 206], [100, 206]], hal: [] }] });
+    if (u.pathname === '/v1/marktacke') return svar(200, { ytor: [], linjer: [], klasser: {}, vatten: [], fick: u.searchParams.get('vatten') });
     if (u.pathname === '/v1/ortofoto') return svar(200, null, { 'X-PU-Bild': encodeURIComponent(JSON.stringify({ W: 2, H: 1, s: 0.25, x0: 10, y1: 20, tackt: 1, ar: 2025, datum: '2025-05-01', spektral: 'rgbi', upplosning: 0.16 })) });
     return svar(503, { fel: 'Fastighetsgränser, byggnader och ortofoto utan konto är inte öppet än.' });
   };
   const r = { xmin: 539600, ymin: 6427550, xmax: 540300, ymax: 6427850 };
 
+  assert.strictEqual((await Pu.marktacke({ utsnitt: r, epsg: 3006, kommuner: ['0513'], vattenMarginal: 300 }, { fetch: fetchFn })).fick, '300');
+  fragor.length = 0;
   const fi = await Pu.fastigheter({ utsnitt: r, epsg: 3006, kommuner: ['0513'], punkt: [539800, 6427700] }, { fetch: fetchFn });
   const q = new URL(fragor[0].url).searchParams;
   assert.deepStrictEqual([q.get('epsg'), q.get('xmin'), q.get('kommuner'), q.get('x'), q.get('y')], ['3006', '539600', '0513', '539800', '6427700']);

@@ -45,13 +45,15 @@
    * block (0.17.3): { NAMN: { objekt: [...] i blockets egna koordinater (pl, cirkel, punkt), attribut: [{ tagg, text,
    *   x, y, h, synlig }] } }. Blockens objekt ligger på lager 0 och tar insättningens lager.
    */
-  function skriv(lager, objekt, { dx = 0, dy = 0, dz = 0, ext = null, block = null, markning = null } = {}) {
+  function skriv(lager, objekt, { dx = 0, dy = 0, dz = 0, ext = null, block = null, markning = null, markningVid = null } = {}) {
     const TR = (typeof Terrang !== 'undefined' ? Terrang : globalThis.Terrang);
-    // märkningen (0.17.10, JI): som text på lagret KALLA under utsnittet, i rader om högst 90 tecken
-    if (markning && ext) {
+    // märkningen (0.17.10, JI): som text på lagret KALLA under utsnittet (eller från punkten
+    // markningVid i ritningar utan utsnitt), i rader om högst 90 tecken
+    const vid = markningVid || (ext ? [ext.xmin, ext.ymin - 4] : null);
+    if (markning && vid) {
       const rader = String(markning).match(/.{1,90}(\s|$)/g).map(t => t.trim()).filter(Boolean);
       lager = Object.assign({}, lager, { KALLA: 7 });
-      objekt = objekt.concat(rader.map((t, i) => ({ typ: 'text', lager: 'KALLA', x: ext.xmin, y: ext.ymin - 4 - i * 2.5, h: 1.5, text: t })));
+      objekt = objekt.concat(rader.map((t, i) => ({ typ: 'text', lager: 'KALLA', x: vid[0], y: vid[1] - i * 2.5, h: 1.5, text: t })));
     }
     const t = TR && TR.tillLokal ? TR.tillLokal(dx, dy) : ((x, y) => [x - dx, y - dy]);
     const X = (x, y) => t(x, y)[0], Y = (x, y) => t(x, y)[1];

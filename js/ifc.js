@@ -141,7 +141,8 @@
     const rader = [];
     let n = 0;
     const e = s => { n++; rader.push(`#${n}=${s};`); return '#' + n; };
-    const g = grund(e, opt, nyckel, beskrivning);
+    // opt.markning (0.17.10, JI): upplysningen om Lantmäteriets uppgifter i projektets beskrivning
+    const g = grund(e, opt, nyckel, opt.markning ? `${beskrivning}. ${opt.markning}` : beskrivning);
     return { rader, e, g };
   }
   function slutfor(f, opt, standardNamn, delar, nyckel) {

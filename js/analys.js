@@ -525,7 +525,7 @@
    * Med s.vy (Sektionsvy.rita, 0.17.3, EC): SEKTION_SNITT_BYGGNAD och SEKTION_SNITT_SKISS (det som skärs),
    * SEKTION_VY_BYGGNAD och SEKTION_VY_SKISS (synligt bakom snittet), SEKTION_TRAD och SEKTION_MARK_VY.
    */
-  function dxfSektioner(sektioner, dz) {
+  function dxfSektioner(sektioner, dz, { markning = null } = {}) {
     const objekt = [];
     let yOff = 0;
     for (const s of sektioner) {
@@ -566,7 +566,7 @@
     // SEKTION_TRAD_SYNLIGT är avslaget (negativ färg): slå på det och av SEKTION_TRAD för träd utan det som skyms
     return Dxf.skriv({ SEKTION_MARK: 30, SEKTION_YTA: 3, SEKTION_PUNKTER: 8, SEKTION_TEXT: 7, SEKTION_REF: 9,
       ...(sektioner.some(s => s.vy) ? { SEKTION_SNITT_BYGGNAD: 7, SEKTION_SNITT_SKISS: 1, SEKTION_VY_BYGGNAD: 8, SEKTION_VY_SKISS: 1, SEKTION_TRAD: 3, SEKTION_TRAD_SYNLIGT: -3, SEKTION_MARK_VY: 32 } : {}) },
-      objekt, harTrad ? { block: sektionBlock() } : {});
+      objekt, Object.assign({ markning, markningVid: [0, yOff] }, harTrad ? { block: sektionBlock() } : {}));
   }
   /** Blocken för träden i sektionerna (0.17.4, GW): 1 m brett och 1 m högt med stammens fot i origo (Tradsymbol.vy). */
   const SEKTION_BLOCK = { lov: 'TRAD_VY_LOV', tall: 'TRAD_VY_TALL', gran: 'TRAD_VY_GRAN' };

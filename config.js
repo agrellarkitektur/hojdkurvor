@@ -33,7 +33,7 @@ window.TERRANG_KONFIG = {
   // cad-apa, Spara platsfil). Dolda tills cad-apa är i beta (0.16.6).
   visaCadApa: false,
 
-  // Läget utan konto (0.17.10): fastighetsgränser, byggnader, ortofoto och höjddata genom
+  // Läget utan konto (0.17.10): allt från Lantmäteriet som appen använder genom
   // PU-proxyn hos UpCloud i Stockholm (pu/, Lantmäteriets beslut LM2026/189237). Används bara
   // när puOppen är satt eller webbläsaren har provnyckeln (?puprov=…). puOppen sätts först när
   // kontrollen JV är klar och ägaren har testat. Lämna puProxy tomt för en egen installation.

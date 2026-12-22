@@ -309,6 +309,10 @@ python3 test/behorighet_test.py test/ut ritning
 python3 test/pu_test.py test/ut ritning
 ```
 
+```
+python3 test/ersatt_01710_test.py test/ut ritning
+```
+
 `pu/test/pu.test.js` och `pu_test.py` kräver `npm ci` i `pu/` (PU-proxyn, 0.17.10).
 
 Kör enhetstestet efter ändringar i beräkningarna och gränssnittstesterna efter

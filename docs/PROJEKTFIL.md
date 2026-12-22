@@ -171,6 +171,7 @@ Lantmäteriets objektidentitet (hus) eller läget (träd) och användarens egna 
     minus 0,5 m), `vaningar` (`null` = uppskattat), `roll` (`projekt` | `omgivning`), `grupp` (förenade
     kroppar), `last` (låst placering: går inte att flytta, vrida, ändra eller ta bort) och `lastForm`
     (0.16.6, låst form: storleken ligger fast, ett hörn flyttar hela kroppen). Båda saknas = false.
+    `ogon: true` (0.17.10): kroppen kom ur *Ersätt* efter ögonmått.
     `slag: 'pelare'` (0.17.5) är en pelare; `rad` (0.17.5.1) pelarraden den hör till: `{ id, i, j, nx, ny, ax,
     ay, dolda: ["i,j", …] }` med kolumn `i` och rad `j`, antalet kolumner och rader, c/c i meter längs `u` och
     `v`, och de dolda platserna (som inte finns som kroppar). Raden hålls ihop med `lankar`.

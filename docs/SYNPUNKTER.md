@@ -885,6 +885,19 @@ integritetstext) skrivs parallellt.
 11. **Allt som går ska finnas utan inloggning** (21 december, efter bygget): laserdata och marktäcke ska också gå
     genom proxyn (öppna data). Stompunkter avvecklas, eftersom Lantmäteriet slutar med dem som gratisprodukt nästa år.
 
+**Ägarens besked 22 december (besked 2, JL):**
+
+12. **Ersätt använder aldrig det riktiga fotavtrycket.** Den ger en ren geometri (rektangel med räta hörn och så vidare)
+    efter ögonmått mot fotavtrycket, som användaren sedan kan ändra och skicka till biblioteket. Linjera och snäpp mot
+    fastighetsgränser får finnas kvar också för biblioteket: ser man byggnaden för sig går det inte att räkna ut var
+    gränsen ligger. *Byggt 22 december:* sidor och läge i halva meter, vinkeln i hela grader, i alla lägen och för båda
+    valen i planvyn (*i omgivningen* och *som befintlig i projektet*); omgivningen fäster inte mot Lantmäteriets hus men mot
+    gränserna. *Att bekräfta:* blanketterna säger *utan snäpp eller mätning mot Lantmäteriets geometri*, utan undantag
+    för gränserna.
+
+**Läget 22 december:** laserdata och marktäcke går genom proxyn, stompunkterna är borta (besked 11), och besked 2 är
+byggt enligt punkt 12. Märkningen (JI) läses i ett test i alla filer i zip-filen. Kvar: se `docs/PU-KONTROLL.md`.
+
 **Läget 21 december (grenen `v0.17.10`):** proxyn (`pu/`) och läget utan konto (`js/pu.js`) är byggda och prövade,
 servern har sin uppsättning i agrellarkitektur/apps (`drift/pu/`). Kraven mot koden, fil och rad, står i
 `docs/PU-KONTROLL.md`. Kvar före ägarens prov: besked 2 (snäpp och Ersätt för biblioteket), PDF:erna och

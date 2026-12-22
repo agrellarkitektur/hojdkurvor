@@ -107,7 +107,6 @@ utskriften och i platsanalysbladet.
 | Källa | Licens |
 |---|---|
 | Lantmäteriet: Markhöjdmodell, Laserdata skog, Ortofoto, Byggnad, Fastighetsindelning, Marktäcke, Topografisk webbkarta | CC BY 4.0, enligt Lantmäteriets villkor |
-| Lantmäteriet: Stompunkter | CC0 |
 | Naturvårdsverket: Naturvårdsregistret, Natura 2000 | CC0 |
 | Riksantikvarieämbetet: Kulturmiljöregistret (lämningar) | Se Riksantikvarieämbetets villkor |
 | Myndigheten för civilt försvar: översvämningskarteringar | Se myndighetens villkor |

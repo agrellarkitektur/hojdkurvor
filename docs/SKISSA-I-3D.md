@@ -92,8 +92,9 @@ Ovanpå 0.10.0:s modellering i `js/vy3d.js` (placering med spöke, flytta med sn
   handtaget; Esc (`avbryt`) tar först bort det som skrivs, sedan det aktiva handtaget.
 - **Verktygen**: `speglaVald`, `lasVald`, `forenaVald` (kedjorna mot alla den rör vid), `kopieraUrklipp`/`klistraIn`,
   `laggTill` (Ersätt), Mät (`startaMat`, `matKlick`, `avslutaMat`; hörnen på golv, takfot och topp fäster inom 12 px).
-- **Ersätt** (`ersattHus` i `app.js`): `Byggnad.omskriven` (minsta omskrivna rektangeln); fyller fotavtrycket mer än
-  92 % blir det ett block med `Byggnad.takmodell`s tak (valm som ändar), annars `Kropp.franHus`. `kalla` döljer huset
+- **Ersätt** (`ersattHus` och `kroppAvHus` i `app.js`): sedan 0.17.10 en ren form efter ögonmått (`Kropp.ogonmatt`:
+  sidor och läge i halva meter, vinkeln i hela grader), aldrig husets riktiga hörn. En rektangel blir ett block med
+  `Byggnad.takmodell`s tak (valm som ändar), ett runt hus en cylinder, andra en polygon med räta hörn. Kroppen får `ogon: true`. `kalla` döljer huset
   (`Kropp.ersatta`). Planvyns smartmeny har *Ersätt* (samma `franHus` med `roll: 'omgivning'`).
 - **Roll**: `Kropp.omgivning`, `Kropp.harFasader`; `Kropp.bya`, `byaMedHus`, `bta` och `Situationsplan.matt` hoppar
   över omgivningen, och `Situationsplan.ritning` ritar den som `LMHUS`. Sol på fasaderna ger bara `harFasader` fasader.

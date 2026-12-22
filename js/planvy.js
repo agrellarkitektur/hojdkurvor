@@ -248,9 +248,15 @@
       synligaHus().forEach(h => { const f = h.fotavtryck; for (let i = 0; i < f.length; i++) { const a = f[i], b = f[(i + 1) % f.length]; if (iVyn(a, b)) ut.push({ a, b, typ: 'hus', hus: h }); } });
       return ut;
     }
+    /**
+     * Omgivningen ritas efter ögonmått och kan delas i biblioteket (0.17.10, JL): den fäster inte mot Lantmäteriets hus,
+     * men mot fastighetsgränserna och andra kroppar (ägarens besked 22 december). ids: kropparna som flyttas eller ändras.
+     */
+    const utanHus = ids => !!ids && [...ids].some(id => Kr.omgivning(S.volymer.find(v => v.id === id)));
     function hittaSnapp(sx, sy, bas, utom) {
       if (!S.snapp) return null;
-      const E = kanter(utom), tolP = 11, tolL = 8;
+      const aktiva = utom || (S.op ? opGrupp() : S.fortsatt ? [S.fortsatt.k] : null);
+      const E = utanHus(aktiva) ? kanter(utom).filter(e => e.typ !== 'hus') : kanter(utom), tolP = 11, tolL = 8;
       let bast = null;
       const pröva = (p, typ, tol) => { const s = w2s(p), d = Math.hypot(s[0] - sx, s[1] - sy); if (d < tol && (!bast || d < bast.d - 0.01)) bast = { p, typ, d }; };
       // pelarna fäster med sin ruta och mitten, inte med de många punkterna på omkretsen (0.17.6, HS)
@@ -269,6 +275,8 @@
       E.forEach(e => { const f = fotpunkt(w, e.a, e.b); if (f.t >= 0 && f.t <= 1) pröva(f.f, 'närmast', tolL); });
       return bast;
     }
+    /** Linjerna som Vrid mot linje kan riktas mot. */
+    const vridmotLinje = () => { const g = V.komponent(S.volymer, S.vm.k), utan = utanHus(g); return x => !(x.typ === 'kropp' && g.has(x.k)) && !(utan && x.typ === 'hus'); };
     function orthoPunkt(bas, p) {
       const [ax, ay] = axlar(), d = sub(p, bas), lx = dot(d, ax), ly = dot(d, ay);
       return Math.abs(lx) >= Math.abs(ly) ? add(bas, mul(ax, lx)) : add(bas, mul(ay, ly));
@@ -1180,19 +1188,18 @@
         besked('Huset har en innergård som inte går att beskriva som ett block med gård. Rita det som ett block med Innergård i 3D-vyn i stället.');
         return;
       }
-      // förenklad som i 3D-vyn (0.17.6, HX): block med taket ur laserdatan när det går, annars polygonen
+      // förenklad efter ögonmått som i 3D-vyn (0.17.6, HX; 0.17.10), aldrig det riktiga fotavtrycket
       const r = opt.kroppAvHus ? opt.kroppAvHus(h) : null;
-      if (r && r.fel) { besked(r.fel); return; }
+      if (!r || !r.v) { besked((r && r.fel) || 'Huset gick inte att göra till en kropp.'); return; }
       andra(() => {
-        let v = r && r.v;
-        if (v) { v.id = opt.nyttId(); v.namn = h.namn || 'Befintlig byggnad'; v.huvudbyggnad = !!h.huvudbyggnad; Kr.normalisera(v); }
-        else v = Kr.franHus(h, { id: opt.nyttId(), namn: h.namn || 'Befintlig byggnad', golv: golvVid(tyngd(h.fotavtryck)) });
+        const v = r.v;
+        v.id = opt.nyttId(); v.namn = h.namn || 'Befintlig byggnad'; v.huvudbyggnad = !!h.huvudbyggnad; Kr.normalisera(v);
         // Ersätt (0.17.0, BP): en kropp i omgivningen, som i 3D-vyn
         if (roll === 'omgivning') v.roll = 'omgivning'; else delete v.roll;
         S.volymer.unshift(v); S.vald = v.id;
       });
-      besked(roll === 'omgivning' ? 'Ersatt av en kropp i omgivningen. Rätta form och tak i 3D-vyn (Skissa); den räknas i analyserna men inte i BYA.'
-        : 'Inlagd som befintlig byggnad. Höjd och golv är skattade; ändra dem i panelen.');
+      besked(roll === 'omgivning' ? 'Ersatt av en enkel kropp efter ögonmått, i omgivningen. Rätta form och tak i 3D-vyn (Skissa); den räknas i analyserna men inte i BYA.'
+        : 'Inlagd som befintlig byggnad efter ögonmått. Sidor, läge och höjd är ungefärliga; ändra dem i panelen innan du måttsätter mot den.');
       satVerktyg('valj');
     }
 
@@ -1666,8 +1673,8 @@
           S.vm = { k: k2.k, u: norm(sub(k2.b, k2.a)), p: add(k2.a, mul(sub(k2.b, k2.a), k2.t)) };
           S.vald = k2.k; S.hovKant = null; allt(); return;
         }
-        const k2 = narmasteKant(sx, sy, x => !(x.typ === 'kropp' && V.komponent(S.volymer, S.vm.k).has(x.k)));
-        if (!k2) { besked('Klicka närmare en linje.'); return; }
+        const k2 = narmasteKant(sx, sy, vridmotLinje());
+        if (!k2) { besked(utanHus([S.vm.k]) ? 'Klicka på en gräns eller en annan kropp. Omgivningen riktas inte mot Lantmäteriets hus.' : 'Klicka närmare en linje.'); return; }
         const ref = norm(sub(k2.b, k2.a));
         let d = (Math.atan2(ref[1], ref[0]) - Math.atan2(S.vm.u[1], S.vm.u[0])) / RAD;
         while (d > 90) d -= 180;
@@ -1826,7 +1833,7 @@
       else { S.markor = s2w(sx, sy); S.traff = null; }
       if (S.verktyg === 'riktn') S.hovKant = narmasteKant(sx, sy, () => true);
       if (S.verktyg === 'entre') S.hovKant = narmasteKant(sx, sy, x => x.typ === 'kropp', 16);
-      if (S.verktyg === 'vridmot') S.hovKant = S.vm ? narmasteKant(sx, sy, x => !(x.typ === 'kropp' && V.komponent(S.volymer, S.vm.k).has(x.k))) : narmasteKant(sx, sy, x => x.typ === 'kropp', 16);
+      if (S.verktyg === 'vridmot') S.hovKant = S.vm ? narmasteKant(sx, sy, vridmotLinje()) : narmasteKant(sx, sy, x => x.typ === 'kropp', 16);
       if (S.verktyg === 'lm') S.hovHus = synligaHus().find(b => inuti(b.fotavtryck, S.markor[0], S.markor[1])) || null;
       if (S.verktyg === 'valj' && !S.pilVal) { const kx = kontextVid(sx, sy); svg.style.cursor = kx ? (kx.typ === 'horn' ? 'crosshair' : 'pointer') : ''; }
       status(S.markor);

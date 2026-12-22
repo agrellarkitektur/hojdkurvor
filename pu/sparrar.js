@@ -27,9 +27,8 @@ function skapa(inst, { nu = () => Date.now() } = {}) {
   function post(ip) {
     const k = nyckel(ip), t = nu();
     let p = per.get(k);
-    if (!p || t - p.dygnStart >= 864e5) { p = { dygnStart: t, dygn: 0, yta: 0, nya: 0, minut: [], hojdMinut: [], hojdByte: 0 }; per.set(k, p); }
+    if (!p || t - p.dygnStart >= 864e5) { p = { dygnStart: t, dygn: 0, yta: 0, nya: 0, minut: [], oppna: { hojd: { minut: [], byte: 0 }, laser: { minut: [], byte: 0 } } }; per.set(k, p); }
     p.minut = p.minut.filter(x => t - x < 6e4);
-    p.hojdMinut = p.hojdMinut.filter(x => t - x < 6e4);
     return p;
   }
   // städa bort gamla poster en gång i timmen
@@ -63,14 +62,16 @@ function skapa(inst, { nu = () => Date.now() } = {}) {
   }
 
   /**
-   * En Range-förfrågan mot Markhöjdmodell (öppna data). En hämtning läser många små delar ur rutorna,
-   * så gränserna är egna: förfrågningar per minut och byte per dygn.
+   * En Range-förfrågan mot öppna data: slag 'hojd' (Markhöjdmodell) eller 'laser' (Laserdata skog). En
+   * hämtning läser många små delar ur rutorna, så gränserna är egna för varje slag: förfrågningar per
+   * minut och byte per dygn.
    */
-  function raknaHojd(ip, byte) {
-    const p = post(ip);
-    if (p.hojdMinut.length >= inst.hojdPerMinut) throw new Sparr(429, 'För många hämtningar av höjddata på kort tid. Vänta en minut.');
-    if (p.hojdByte + byte > inst.hojdBytePerDygn) throw new Sparr(429, 'Gränsen för höjddata i dag är nådd.');
-    p.hojdMinut.push(nu()); p.hojdByte += byte;
+  function raknaOppna(slag, ip, byte) {
+    const o = post(ip).oppna[slag], t = nu(), namn = slag === 'laser' ? 'laserdata' : 'höjddata';
+    o.minut = o.minut.filter(x => t - x < 6e4);
+    if (o.minut.length >= inst[slag + 'PerMinut']) throw new Sparr(429, `För många hämtningar av ${namn} på kort tid. Vänta en minut.`);
+    if (o.byte + byte > inst[slag + 'BytePerDygn']) throw new Sparr(429, `Gränsen för ${namn} i dag är nådd.`);
+    o.minut.push(t); o.byte += byte;
   }
 
   /** En ny kommunfil som inte finns i cachen ska hämtas åt ip. */
@@ -80,7 +81,7 @@ function skapa(inst, { nu = () => Date.now() } = {}) {
     p.nya++;
   }
 
-  return { huvuden, rakna, raknaHojd, nyKommun, nyckel };
+  return { huvuden, rakna, raknaOppna, nyKommun, nyckel };
 }
 
 /** Kör högst n jobb samtidigt; övriga väntar i högst vanta ms. */

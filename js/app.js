@@ -178,14 +178,14 @@
   // [id, namn, symbol, färg, grupp]
   const RES = [
     ['kurvor', 'Höjdkurvor', 'linje', 'sw-kurva', 'u'], ['hojdpunkter', 'Höjdpunkter', 'ring', 'annot', 'u'], ['byggnader', 'Byggnader', 'yta', 'sw-byggnad', 'u'], ['fastigheter', 'Fastighetsgränser', 'linje', 'sw-fastighet', 'u'], ['marktacke', 'Marktäcke', 'yta', 'sw-mark', 'u'], ['ortofoto', 'Ortofoto', 'yta', 'sw-orto', 'u'],
-    ['hom', 'Höjd över mark', 'yta', 'sw-hom', 'u'], ['trad', 'Träd', 'ring', 'sw-trad', 'u'], ['stompunkter', 'Stompunkter', 'ring', 'sw-sp', 'u'],
+    ['hom', 'Höjd över mark', 'yta', 'sw-hom', 'u'], ['trad', 'Träd', 'ring', 'sw-trad', 'u'], 
     ['vagar', 'Vägar (OSM)', 'linje', 'sw-vag', 'u'], ['gangvagar', 'Gång- och cykelvägar (OSM)', 'linje', 'sw-vag-gang', 'u'], ['laser', 'Laserpunkter', 'yta', 'sw-skugga', 'u'],
     ['lutning', 'Lutning', 'yta', 'sw-lutning', 'a'], ['skyfall', 'Skyfall', 'yta', 'sw-skyfall', 'a'], ['skugga', 'Skugga', 'yta', 'sw-skugga', 'a'],
     ['lamningar', 'Lämningar (RAÄ)', 'ring', 'sw-lamning', 'a'], ['natur', 'Skyddad natur', 'linje', 'sw-natur', 'a'], ['strandskydd', 'Strandskydd (indikation)', 'linje', 'sw-strand', 'a'], ['oversvamning', 'Översvämning', 'yta', 'sw-skyfall', 'a'],
   ];
   const GRUPPER = { u: 'UNDERLAG', a: 'ANALYS', s: 'SKISS' };
   const TRAD_VID_HUS = 1;   // meter: träd så nära en byggnad räknas som byggnaden
-  const UTSKRIVBARA = new Set(['ortofoto', 'kurvor', 'byggnader', 'fastigheter', 'marktacke', 'hom', 'skugga', 'trad', 'stompunkter', 'vagar', 'gangvagar', 'sektioner', 'hojdpunkter', 'lutning', 'skyfall', 'volymer']);
+  const UTSKRIVBARA = new Set(['ortofoto', 'kurvor', 'byggnader', 'fastigheter', 'marktacke', 'hom', 'skugga', 'trad', 'vagar', 'gangvagar', 'sektioner', 'hojdpunkter', 'lutning', 'skyfall', 'volymer']);
   const resultat = {};
   karta.createPane('ortofotoPane').style.zIndex = 350;      // under kurvor och andra resultat
   // Ramen och greppet att dra i ligger över resultaten (AT): kartlager som ritas på en egen
@@ -1173,7 +1173,7 @@
     const lista = (par) => { const v = par.filter(([n, , vv]) => kryssad(n, vv)).map(([, t]) => t); return v.length ? `${v.join(', ')} · ${v.length} av ${par.length}` : 'inget valt'; };
     $('sf-terrang').textContent = lista([['format', 'kurvor', 'dxf'], ['format', 'XYZ', 'xyz'], ['format', 'CSV', 'csv'], ['tillval', 'höjdpunkter', 'hojdpunkter'], ['format', 'Archicad', 'archicad']]);
     $('sf-laser').textContent = lista([['tillval', 'punktmoln', 'laser'], ['tillval', 'träd', 'trad'], ['tillval', 'höjd över mark', 'hom']]);
-    $('sf-kartdata').textContent = lista([['tillval', 'ortofoto', 'ortofoto'], ['tillval', 'byggnader', 'byggnader'], ['tillval', 'fastighetsgränser', 'fastigheter'], ['tillval', 'marktäcke', 'marktacke'], ['tillval', 'stompunkter', 'stompunkter'], ['tillval', 'vägar', 'vagar']]);
+    $('sf-kartdata').textContent = lista([['tillval', 'ortofoto', 'ortofoto'], ['tillval', 'byggnader', 'byggnader'], ['tillval', 'fastighetsgränser', 'fastigheter'], ['tillval', 'marktäcke', 'marktacke'], ['tillval', 'vägar', 'vagar']]);
     const sek = state.sektioner || [];
     $('sf-sektioner').textContent = sek.length ? sek.map(x => `${x.namn}–${x.namn}`).join(', ') : 'ingen ritad';
     const np = document.querySelector('input[name=nollpunkt]:checked');
@@ -1183,7 +1183,7 @@
     $('kapitel').classList.toggle('av', !kryssad('tillval', 'platsanalys'));
     $('sf-sol').textContent = [kryssad('tillval', 'sol') && 'soldiagram', kryssad('tillval', 'sol') && kryssad('tillval', 'horisont') && 'horisont', kryssad('tillval', 'skugga') && 'skuggor', kryssad('tillval', 'fasadsol') && 'fasader'].filter(Boolean).join(', ') || 'inget valt';
     const ev = effektivaVal(), f = formatVal();
-    const antal = ['dxf', 'xyz', 'csv'].filter(x => f[x]).length + ['hojdpunkter', 'laser', 'trad', 'hom', 'ortofoto', 'byggnader', 'fastigheter', 'marktacke', 'stompunkter', 'vagar', 'sektion'].filter(x => ev[x]).length;
+    const antal = ['dxf', 'xyz', 'csv'].filter(x => f[x]).length + ['hojdpunkter', 'laser', 'trad', 'hom', 'ortofoto', 'byggnader', 'fastigheter', 'marktacke', 'vagar', 'sektion'].filter(x => ev[x]).length;
     const vol = (state.volymer || []).length;
     $('val-sammanf').innerHTML = `<span>Underlag · ${antal} val</span><span>Platsanalys · ${ev.platsanalys ? `${kn} kapitel` : 'av'}</span><span>Skiss · ${vol ? vol + (vol === 1 ? ' volym' : ' volymer') : '–'}</span>`;
     // Är underlaget redan hämtat för området säger knappen det (AY): då hämtas inget igen.
@@ -1873,12 +1873,6 @@
       return L.polygon(y.ringar.map(ring => ring.map(tt)), { color: f.css, weight: 0.8, fillColor: f.css, fillOpacity: 0.3 }).bindTooltip(esc(y.klass), { sticky: true });
     })));
   }
-  function visaStompunkter(sp, tt) {
-    const spStil = () => ({ color: farg('sp'), weight: 2, fillColor: farg('sp-fyll'), fillOpacity: 1 });
-    const spGrp = L.featureGroup(sp.map(p => L.circleMarker(tt([p.x, p.y]), Object.assign({ radius: 6 }, spStil()))
-      .bindPopup(`<strong>${esc(p.namn || p.id)}</strong><br>${esc(p.typ)}${p.kategori ? ', ' + esc(p.kategori) : ''}<br>${p.z != null ? 'Höjd ' + fmt(p.z, 3) + ' m (RH 2000)<br>' : ''}${p.markering ? 'Markering: ' + esc(p.markering) + '<br>' : ''}${p.beskrivning ? '<small>' + esc(p.beskrivning) + '</small>' : ''}`)));
-    visaResultatLager('stompunkter', spGrp, () => spGrp.setStyle(spStil()));
-  }
 
   // ------------------------------------------------------------------
   // Skapa underlag
@@ -1890,14 +1884,11 @@
   // (det som blir state.senaste). Ett steg läser det det behöver ur kor överst och lägger det
   // det tar fram i kor. Ett steg som misslyckas lägger en varning och låter resten fortsätta;
   // bara terrängen (med höjddatan), laserdatan och visningen avbryter hela körningen (SKAPA_AVBRYTER, 0.16.3).
-  /** Det som kräver eget konto hos Lantmäteriet även i läget utan konto (0.17.10): [val, text]. */
-  const PU_KRAVER_KONTO = [['laser', 'laserdata'], ['trad', 'träd'], ['hom', 'ytmodellen'], ['skugga', 'skuggstudien'], ['fasadsol', 'sol på fasaderna'],
-    ['byggnadshojd', 'byggnadshöjder ur laserdatan'], ['stompunkter', 'stompunkter'], ['marktacke', 'marktäcke']];
   /** Läser och kontrollerar det användaren har valt. Ger false (med ett besked på statusraden) om något saknas. */
   function lasSkapaVal(kor) {
     const anv = $('anv').value.trim(), losen = $('losen').value; kor.anv = anv; kor.losen = losen;
     if (!state.utsnitt) return;
-    // läget utan konto (0.17.10): höjddata, fastighetsgränser, byggnader och ortofoto genom PU-proxyn
+    // läget utan konto (0.17.10): allt från Lantmäteriet genom PU-proxyn
     kor.pu = (!anv || !losen) && Pu.aktiv();
     if ((!anv || !losen) && !kor.pu) {
       visaStatus('Fyll i användarnamn och lösenord från Geotorget.', true);
@@ -1909,12 +1900,6 @@
     if (!np.ok) { visaStatus(np.fel, true); $('np-x').focus(); return; }
     const format = formatVal(); kor.format = format;
     const val = effektivaVal(); kor.val = val;
-    // utan konto (0.17.10): laserdata, stompunkter och marktäcke kräver fortfarande eget konto
-    if (kor.pu) {
-      const utan = PU_KRAVER_KONTO.filter(([k]) => val[k]).map(([, t]) => t);
-      PU_KRAVER_KONTO.forEach(([k]) => { val[k] = false; });
-      kor.puUtan = utan;
-    }
     const volymer = (state.volymer || []).map(v => Object.assign({}, v)); kor.volymer = volymer;
     if (!Object.values(format).some(Boolean) && !Object.values(val).some(Boolean)) { visaStatus('Välj minst en fil att skapa.', true); return; }
     if (val.platsanalys && !['sol', 'terrang', 'vatten', 'skydd'].some(k => kapitel()[k])) { visaStatus('Välj minst ett kapitel i platsanalysen, eller bocka ur den.', true); visaSteg('analys'); return; }
@@ -1953,15 +1938,13 @@
     // utan konto: huvudena till PU-proxyn i stället för inloggningen (Terrang.huvud)
     const auth = kor.pu ? Pu.huvud() : T.basicAuth(anv, losen); kor.auth = auth;
     kor.hojdOpt = kor.pu ? { urlFor: Pu.hojdUrl } : {};
-    if (kor.pu && kor.puUtan.length) varningar.push(`Utan eget konto hos Lantmäteriet: ${kor.puUtan.join(', ')} kom inte med. Fyll i inloggningen (steg 01 Plats) för dem.`);
     kor.puProdukter = [];
     const r = state.utsnitt, epsg = state.epsg; kor.r = r; kor.epsg = epsg;
     const tt = tillLatLng(epsg), franLL = franLatLng(epsg); kor.tt = tt; kor.franLL = franLL;
     const mitt = mittV; kor.mitt = mitt;
     const horLL = val.sol && val.horisont && state.horPunkt ? { lat: state.horPunkt[0], lon: state.horPunkt[1] } : { lat: mitt.lat, lon: mitt.lon }; kor.horLL = horLL;
     const behoverYta = val.trad || val.hom || val.skugga || val.fasadsol; kor.behoverYta = behoverYta;
-    // utan konto (0.17.10) ingen laserdata: sektionerna visar då bara marken, horisonten bara terrängen
-    const behoverLaser = !kor.pu && (val.laser || behoverYta || val.sektion || (val.sol && val.horisont) || val.byggnadshojd); kor.behoverLaser = behoverLaser;
+    const behoverLaser = val.laser || behoverYta || val.sektion || (val.sol && val.horisont) || val.byggnadshojd; kor.behoverLaser = behoverLaser;
     const behoverDtm = behoverYta || val.sektion || val.hojdpunkter || val.lutning || val.skyfall || volymer.length || val.byggnader; kor.behoverDtm = behoverDtm;
 
     // områden: utsnittet, marginal för skuggor, sektionslinjer, horisontens närområde
@@ -1989,8 +1972,8 @@
       return false;
     }
 
-    const plan = ['hojd', 'terrang', behoverLaser && 'laser', val.byggnader && 'byggnader', behoverYta && 'analys', (val.lutning || val.skyfall) && 'platsanalys', val.skydd && 'skydd', val.fastigheter && 'fastigheter', val.marktacke && 'marktacke', val.ortofoto && 'ortofoto', val.stompunkter && 'stompunkter', val.vagar && 'vagar', val.sol && 'sol', val.fasadsol && 'fasadsol', kor.format && kor.format.archicad && 'archicad', val.platsanalys && 'blad'].filter(Boolean);
-    const vikt = { hojd: 2, terrang: 2, laser: 3, byggnader: 1, analys: 2, platsanalys: 2, skydd: 1, fastigheter: 1, marktacke: 2, ortofoto: 2, stompunkter: 1, vagar: 1, sol: val.horisont ? 2 : 1, fasadsol: 3, archicad: 1, blad: 1 };
+    const plan = ['hojd', 'terrang', behoverLaser && 'laser', val.byggnader && 'byggnader', behoverYta && 'analys', (val.lutning || val.skyfall) && 'platsanalys', val.skydd && 'skydd', val.fastigheter && 'fastigheter', val.marktacke && 'marktacke', val.ortofoto && 'ortofoto', val.vagar && 'vagar', val.sol && 'sol', val.fasadsol && 'fasadsol', kor.format && kor.format.archicad && 'archicad', val.platsanalys && 'blad'].filter(Boolean);
+    const vikt = { hojd: 2, terrang: 2, laser: 3, byggnader: 1, analys: 2, platsanalys: 2, skydd: 1, fastigheter: 1, marktacke: 2, ortofoto: 2, vagar: 1, sol: val.horisont ? 2 : 1, fasadsol: 3, archicad: 1, blad: 1 };
     const totalVikt = plan.reduce((a, k) => a + vikt[k], 0);
     const delStart = k => 100 * plan.slice(0, plan.indexOf(k)).reduce((a, x) => a + vikt[x], 0) / totalVikt;
     const delFramsteg = (k, f, txt) => { matare(delStart(k) + 100 * vikt[k] / totalVikt * Math.min(1, f)); if (txt) visaStatus(txt + ' …'); }; kor.delFramsteg = delFramsteg;
@@ -2055,6 +2038,7 @@
           const filSamlare = val.laser ? Laser.samlare(MAX_PUNKTFIL) : null;
           const iUtsnittet = (x, y) => x >= r.xmin && x <= r.xmax && y >= r.ymin && y <= r.ymax;
           const last = await Laser.lasRutvis(valda.valda, kor.tmBox, auth, {
+            urlFor: kor.pu ? Pu.laserUrl : null,
             klassFilter: kl => !(Laser.KLASSER[kl] || {}).brus,
             framsteg: f => delFramsteg('laser', 0.05 + 0.85 * f, 'Läser laserdata'),
             mottag: del => {
@@ -2155,17 +2139,16 @@
         if (!kor.pu) filer[`byggnader/${namn}_byggnader.csv`] = Byggnad.csv(bygg, X0, Y0, Z0);
         // 3D-modell i IFC för byggnader med höjd (0.8.0)
         const ifcOpt = { projekt: $('projekt').value.trim() || namn, projektId: state.projektId || namn, systemNamn: T.zon(epsg).namn, epsg,
-          kalla: `Höjdkurvor ${window.HOJDKURVOR ? window.HOJDKURVOR.version : ''}`.trim() };
+          kalla: `Höjdkurvor ${window.HOJDKURVOR ? window.HOJDKURVOR.version : ''}`.trim(), markning };
         const ifcLokal = Ifc.byggnader(bygg, Object.assign({ dx: X0, dy: Y0, dz: Z0, lokal: true, filnamn: `${namn}_byggnader_lokal.ifc` }, ifcOpt));
         if (ifcLokal.antal) {
           filer[`byggnader/${namn}_byggnader_lokal.ifc`] = ifcLokal.text;
           filer[`byggnader/${namn}_byggnader_sweref.ifc`] = Ifc.byggnader(bygg, Object.assign({ lokal: false, filnamn: `${namn}_byggnader_sweref.ifc` }, ifcOpt)).text;
         }
-        else if (bygg.length && !kor.pu) {
-          // Säg till direkt, inte bara i info-filen (0.8.1). Utan konto finns ingen laserdata, och det står redan.
+        else if (bygg.length) {
+          // Säg till direkt, inte bara i info-filen (0.8.1).
           varningar.push('Byggnader: ingen IFC-fil skapades, eftersom ingen byggnad fick någon höjd. '
-            + (kor.pu ? 'Höjderna kommer ur laserdatan, som kräver eget konto hos Lantmäteriet.'
-              : !val.byggnadshojd ? 'Kryssa i Höjd ur laserdatan och skapa underlaget igen.' : 'Det finns ingen laserdata för området.'));
+            + (!val.byggnadshojd ? 'Kryssa i Höjd ur laserdatan och skapa underlaget igen.' : 'Det finns ingen laserdata för området.'));
         }
         const per = Byggnad.perTyp(bygg);
         extraInfo.push('', 'BEFINTLIGA BYGGNADER',
@@ -2337,7 +2320,7 @@
             titel: { projekt, kommun: kommunText(), system: `${T.zon(epsg).namn}, RH 2000` },
             notis: [(kor.laserYta ? `Skuggor från terräng, träd och byggnader enligt laserdata ${kor.laserDatum}. Träd räknas som täta.` : 'Skuggor från terrängen (ingen laserdata).') +
               (senaste.volymer.length ? ' Skissade volymer ingår.' : '') + ` Skuggor från objekt mer än ${MARG_SKUGGA} m utanför utsnittet ingår inte.`,
-              `Grått: skugga på marken${senaste.byggnader && senaste.byggnader.length ? ', svart linje: befintliga hus' : ''}${senaste.volymer.length ? ', orange linje: skissade volymer' : ''}. Rutnätsnord uppåt. Underlag för tidiga skeden.`],
+              `Grått: skugga på marken${senaste.byggnader && senaste.byggnader.length ? ', svart linje: befintliga hus' : ''}${senaste.volymer.length ? ', orange linje: skissade volymer' : ''}. Rutnätsnord uppåt. Underlag för tidiga skeden.`].concat(husMarkning(kor) || []),
           };
           senaste.skuggOpt = skuggOpt;
           filer[`skuggor/${namn}_skuggstudie.pdf`] = Utskrift.skuggblad(skuggOpt);
@@ -2450,9 +2433,9 @@
         const skissV = senaste.volymer.filter(v => !ersatt(v)), ersV = senaste.volymer.filter(v => ersatt(v) && Kropp.status(v) !== 'rivs');
         if (ersV.length) {
           const bygg = (senaste.byggnader || []).filter(b => b.hojd != null && b.mark != null);
-          const bl = Ifc.byggnader(bygg, Object.assign({ dx: X0, dy: Y0, dz: Z0, lokal: true, filnamn: `${namn}_byggnader_lokal.ifc`, ersatta: ersV }, opt));
+          const bl = Ifc.byggnader(bygg, Object.assign({ dx: X0, dy: Y0, dz: Z0, lokal: true, filnamn: `${namn}_byggnader_lokal.ifc`, ersatta: ersV, markning: husMarkning(kor) }, opt));
           filer[`byggnader/${namn}_byggnader_lokal.ifc`] = bl.text;
-          filer[`byggnader/${namn}_byggnader_sweref.ifc`] = Ifc.byggnader(bygg, Object.assign({ lokal: false, filnamn: `${namn}_byggnader_sweref.ifc`, ersatta: ersV }, opt)).text;
+          filer[`byggnader/${namn}_byggnader_sweref.ifc`] = Ifc.byggnader(bygg, Object.assign({ lokal: false, filnamn: `${namn}_byggnader_sweref.ifc`, ersatta: ersV, markning: husMarkning(kor) }, opt)).text;
           extraInfo.push('', 'ERSATTA HUS',
             `  byggnader/: ${bl.ersatta} ${bl.ersatta === 1 ? 'hus som är ersatt' : 'hus som är ersatta'} av en kropp ligger i byggnadernas IFC med kroppens form (IfcBuildingElementProxy, egenskaperna Hojdkurvor_Skiss),`,
             '  inte i skissens IFC.');
@@ -2484,6 +2467,8 @@
     } catch (e) { console.error(e); varningar.push('Terrängen som IFC: ' + e.message); }
   }
   /** Det som är gemensamt för IFC-filerna. */
+  /** Märkningen (JI) för en fil med hus ur Byggnad i läget utan konto, annars null (0.17.10). */
+  const husMarkning = kor => (kor.pu && kor.puProdukter.includes('byggnad') ? Pu.markning(['byggnad']) : null);
   function ifcInst(kor) {
     return { projekt: $('projekt').value.trim() || kor.namn, projektId: state.projektId || kor.namn, systemNamn: T.zon(kor.epsg).namn, epsg: kor.epsg,
       kalla: `Höjdkurvor ${window.HOJDKURVOR ? window.HOJDKURVOR.version : ''}`.trim(), laserDatum: kor.laserDatum };
@@ -2499,9 +2484,9 @@
     if ([delar.byggnader, delar.volymer, delar.trad].filter(l => l.length).length < 1) return;
     try {
       const opt = ifcInst(kor);
-      const il = Ifc.modell(delar, Object.assign({ dx: X0, dy: Y0, dz: Z0, lokal: true, filnamn: `${namn}_samlad_lokal.ifc` }, opt));
+      const il = Ifc.modell(delar, Object.assign({ dx: X0, dy: Y0, dz: Z0, lokal: true, filnamn: `${namn}_samlad_lokal.ifc`, markning: husMarkning(kor) }, opt));
       filer[`${namn}_samlad_lokal.ifc`] = il.text;
-      filer[`${namn}_samlad_sweref.ifc`] = Ifc.modell(delar, Object.assign({ lokal: false, filnamn: `${namn}_samlad_sweref.ifc` }, opt)).text;
+      filer[`${namn}_samlad_sweref.ifc`] = Ifc.modell(delar, Object.assign({ lokal: false, filnamn: `${namn}_samlad_sweref.ifc`, markning: husMarkning(kor) }, opt)).text;
       extraInfo.push('', 'SAMLAD IFC',
         `  _samlad_lokal.ifc och _samlad_sweref.ifc innehåller ${[il.antal.byggnader && `${il.antal.byggnader} befintliga byggnader`, il.antal.skiss && `${il.antal.skiss} skissade kroppar`, il.antal.trad && `${il.antal.trad} träd`, il.antal.terrang && 'terrängen'].filter(Boolean).join(', ')} i en fil,`,
         '  med samma id som i filerna under byggnader/, skiss/, trad/ och topo/, så att en ny export kan ersätta en gammal.');
@@ -2625,7 +2610,7 @@
           } catch (e) { console.error(e); varningar.push(`Sektion ${s.namn}: husen och träden kunde inte ritas (${e.message}).`); }
         }
         senaste.sektioner = sek;
-        filer[`sektioner/${namn}_sektioner.dxf`] = Analys.dxfSektioner(sek, Z0);
+        filer[`sektioner/${namn}_sektioner.dxf`] = Analys.dxfSektioner(sek, Z0, { markning: husMarkning(kor) });
         filer[`sektioner/${namn}_sektionslinjer_lokal.dxf`] = Analys.dxfSektionslinjer(sek, r, X0, Y0);
         filer[`sektioner/${namn}_sektionslinjer_sweref.dxf`] = Analys.dxfSektionslinjer(sek, r, 0, 0);
         try {
@@ -2713,11 +2698,13 @@
     if (val.marktacke) {
       try {
         delFramsteg('marktacke', 0, 'Hämtar marktäcke');
-        await laddaSkript('vendor/sql-wasm.js');
+        if (!kor.pu) await laddaSkript('vendor/sql-wasm.js');
         const kommuner = kommunerIUtsnitt();
         if (!kommuner.length) throw new Error('kunde inte avgöra vilken kommun området ligger i.');
-        const m = await Marktacke.hamtaUtsnitt({
-          kommuner, utsnitt: r, epsg, auth, vattenMarginal: val.skydd ? 300 : 0,
+        const vattenMarginal = val.skydd ? 300 : 0;
+        // utan konto klipper proxyn ut marktäcket (0.17.10), så att kommunens fil inte behöver laddas ner
+        const m = kor.pu ? await Pu.marktacke({ kommuner, utsnitt: r, epsg, vattenMarginal }) : await Marktacke.hamtaUtsnitt({
+          kommuner, utsnitt: r, epsg, auth, vattenMarginal,
           logg: t => visaStatus(t),
           framsteg: f => delFramsteg('marktacke', f * 0.9),
           bekrafta: async storlek => window.confirm(`Marktäcket för kommunen är ${fmt(storlek / 1e6)} MB. Det hämtas en gång och sparas sedan i webbläsaren. Vill du hämta det?`),
@@ -2941,30 +2928,6 @@
     }
   }
 
-  /** Stompunkter. */
-  async function skapaStompunkter(kor) {
-    const { X0, Y0, Z0, auth, delFramsteg, epsg, extraInfo, filer, namn, r, sammanExtra, senaste, tt, val, varningar } = kor;
-    // --- Stompunkter
-    if (val.stompunkter) {
-      try {
-        delFramsteg('stompunkter', 0, 'Hämtar stompunkter');
-        const sp = await Stompunkt.hamta({ utsnitt: r, epsg, auth });
-        senaste.stompunkter = sp;
-        filer[`stompunkter/${namn}_stompunkter_lokal.dxf`] = Stompunkt.dxf(sp, r, X0, Y0, Z0);
-        filer[`stompunkter/${namn}_stompunkter_sweref.dxf`] = Stompunkt.dxf(sp, r, 0, 0, 0);
-        filer[`stompunkter/${namn}_stompunkter.csv`] = Stompunkt.csv(sp, X0, Y0, Z0);
-        extraInfo.push('', 'STOMPUNKTER',
-          '  Källa: Stompunkt Direkt, Lantmäteriet. Öppna data med villkor enligt CC0.',
-          `  ${sp.length} punkter inom utsnittet (förstörda punkter ingår inte). Koordinater i ${T.zon(epsg).namn}, höjder i RH 2000.`,
-          '  DXF-lager: STOMPUNKT_PLAN, STOMPUNKT_HOJD (punkt på rätt höjd och kryss), STOMPUNKT_TEXT (namn och höjd minus Z0).',
-          '  CSV (semikolon): koordinater, lokala koordinater, kvalitet, osäkerhet, markering, lägesbeskrivning och länk till skiss.',
-          ...sp.map(p => `    ${p.namn || p.id}: ${p.typ}, ${p.x.toFixed(3)} ${p.y.toFixed(3)}${p.z != null ? ' +' + p.z.toFixed(3) : ''}`));
-        sammanExtra.push(['Stompunkter', `${sp.length} st`]);
-        visaStompunkter(sp, tt);
-      } catch (e) { console.error(e); varningar.push('Stompunkter: ' + e.message); }
-    }
-  }
-
   /** Vägar från OpenStreetMap. Efter ortofotot, som bredden mäts i. */
   async function skapaVagar(kor) {
     const { X0, Y0, delFramsteg, epsg, extraInfo, filer, namn, r, sammanExtra, senaste, tt, val, varningar } = kor;
@@ -3174,7 +3137,7 @@
         res, fonter, punkter, volymer: volA, titel: { projekt, kommun: kommunText(), system: `${T.zon(epsg).namn}, RH 2000` },
         // omgivningen som ingick (0.17.0, FJ): träden som kronor och de befintliga husen som inte står under en kropp
         omgivning: { trad: kronor, hus: (senaste.byggnader || []).filter(b => b.fotavtryck && !volA.some(v => Fasadsol.inuti(v.fotavtryck, ...Byggnad.tyngdpunkt(b.fotavtryck)))) },
-        notis: [`Omgivningen: ${kor.laserYta ? `terräng och hus ur laserdata ${kor.laserDatum}${kronor.length ? '; träden räknas för sig (Med träd)' : ''}` : 'bara terrängen (ingen laserdata)'} inom ${MARG_SKUGGA} m, terrängen inom 5 km bortom det. Byggnader som rivs räknas inte.`],
+        notis: [`Omgivningen: ${kor.laserYta ? `terräng och hus ur laserdata ${kor.laserDatum}${kronor.length ? '; träden räknas för sig (Med träd)' : ''}` : 'bara terrängen (ingen laserdata)'} inom ${MARG_SKUGGA} m, terrängen inom 5 km bortom det. Byggnader som rivs räknas inte.`].concat(husMarkning(kor) || []),
       });
       filer[`fasadsol/${namn}_fasader.csv`] = Fasadsolblad.csv(res);
       kor.fasadsolBlad = { res, punkter, volymer: volA };   // sammanfattningen i platsanalysen (0.16.7, CG)
@@ -3491,6 +3454,7 @@
     const paket = Archicad.paket(platspaket(senaste), {
       ram: R, tal, tin, vatten, strandlinje: senaste.strand && senaste.strand.linjer, byggnadsmodeller: archicadModeller(senaste), ortofoto: orto,
     });
+    if (kor.pu && kor.puProdukter.length) paket.licens = `${paket.licens} ${Pu.markning(kor.puProdukter)}`;   // JI: hamnar på lagret HK Info
     filer['archicad/plats.json'] = JSON.stringify(paket);
     const ver = window.HOJDKURVOR ? window.HOJDKURVOR.version : '';
     filer['archicad/LAS_MIG.txt'] = Archicad.lasMig({ tal, ortofoto: !!orto, version: ver })
@@ -3521,10 +3485,10 @@
   /** Stegen med namn i en varning, när de går fel (0.16.3). */
   const STEG_NAMN = { skapaTerrang: 'Terrängen', skapaLaser: 'Laserdatan', visaKlart: 'Visningen', skapaByggnader: 'Byggnaderna', stallVolymerPaMarken: 'Skissvolymerna', skapaAnalyser: 'Analyserna', skapaMarklager: 'Marklagren',
     skapaSkissfiler: 'Skissfilerna', skapaTerrangIfc: 'Terrängen som IFC', skapaKoordinatkryss: 'Koordinatkryssen', skapaSkydd: 'Skydd', skapaSektioner: 'Sektionerna', skapaFastigheter: 'Fastighetsindelningen', skapaMarktacke: 'Marktäcket',
-    skapaStrandskydd: 'Strandskyddet', skapaOrtofoto: 'Ortofotot', skapaStompunkter: 'Stompunkterna', skapaVagar: 'Vägarna', skapaSol: 'Solen',
+    skapaStrandskydd: 'Strandskyddet', skapaOrtofoto: 'Ortofotot', skapaVagar: 'Vägarna', skapaSol: 'Solen',
     skapaFasadsol: 'Sol på fasaderna', skapaArchicad: 'Platsen för Archicad', skapaLagerPdf: 'Lager-PDF:en', skapaBlad: 'Platsanalysbladet', skrivBildguide: 'Bildguiden',
     skapaProjektfilen: 'Projektfilen', skapaSamladDxf: 'Den samlade DXF:en', skapaSamladIfc: 'Den samlade IFC:n', forberedZip: 'Zip-filen', noteraHamtminne: 'Hämtminnet' };
-  const SKAPA_STEG = [skapaTerrang, skapaLaser, skapaByggnader, stallVolymerPaMarken, skapaAnalyser, skapaMarklager, skapaSkissfiler, skapaTerrangIfc, skapaKoordinatkryss, skapaSkydd, skapaSektioner, skapaFastigheter, skapaMarktacke, skapaStrandskydd, skapaOrtofoto, skapaStompunkter, skapaVagar, skapaSol, skapaFasadsol, skapaArchicad, skapaLagerPdf, skapaBlad, skrivBildguide, skapaProjektfilen, skapaSamladDxf, skapaSamladIfc, forberedZip, noteraHamtminne, visaKlart];
+  const SKAPA_STEG = [skapaTerrang, skapaLaser, skapaByggnader, stallVolymerPaMarken, skapaAnalyser, skapaMarklager, skapaSkissfiler, skapaTerrangIfc, skapaKoordinatkryss, skapaSkydd, skapaSektioner, skapaFastigheter, skapaMarktacke, skapaStrandskydd, skapaOrtofoto, skapaVagar, skapaSol, skapaFasadsol, skapaArchicad, skapaLagerPdf, skapaBlad, skrivBildguide, skapaProjektfilen, skapaSamladDxf, skapaSamladIfc, forberedZip, noteraHamtminne, visaKlart];
 
   // Avbryt (0.16.8): stoppar hämtningarna direkt och körningen före nästa steg
   let skapaStopp = null;
@@ -3716,7 +3680,6 @@
     if (har('marktacke') && s.marktacke) rita('marktacke', () => visaMarktacke(s.marktacke, tt));
     if (har('strandskydd') && s.strand) rita('strandskydd', () => visaStrandskydd(s.strand));
     bild('ortofoto');
-    if (har('stompunkter') && s.stompunkter) rita('stompunkter', () => visaStompunkter(s.stompunkter, tt));
     if ((har('vagar') || har('gangvagar')) && s.vagar) rita('vagar', () => visaVagar(s.vagar, tt));
     if (har('skugga')) rita('skugga', visaSkugga);
     if (har('kurvor') && s.kurvor) rita('kurvor', () => visaKurvor(s.kurvor, tt));
@@ -3897,7 +3860,7 @@
           marktacke: syns('marktacke') ? s.marktacke : null, marktackeFarg: MFARG,
           hom: syns('hom') ? s.hom : null,
           skuggor: sk ? { konturer: sk.konturer, etikett: `${KORT_DATUM[sk.k]} kl ${sk.etikett}` } : null,
-          trad: syns('trad') ? s.trad : null, tradsymbol: tradsymbol(), stompunkter: syns('stompunkter') ? s.stompunkter : null, dz: s.Z0 || 0,
+          trad: syns('trad') ? s.trad : null, tradsymbol: tradsymbol(), dz: s.Z0 || 0,
           vagar: vagarTillUtskrift(s.vagar, syns),
           lutning: syns('lutning') && s.lutning ? s.lutning.bild : null, skyfall: syns('skyfall') ? s.skyfall : null,
           hojdpunkter: syns('hojdpunkter') ? s.hojdpunkter : null, volymer: synlig('volymer') && s.volymer && s.volymer.length ? s.volymer : null,
@@ -4119,7 +4082,7 @@
     state.volymer = sk.volymer.map(v => {
       // en kropp som inte är ändrad i cad-apa behåller sina parametrar (0.16.5)
       const id = v.id || Utbyte.nyttId(), n = Volym3D.behallForm(Object.assign({}, v, { id }), forra.get(id)), f = forra.get(n.id);
-      if (f) ['status', 'huvudbyggnad', 'kalla', 'matt', 'slag', 'takutdrag', 'last', 'lastForm', 'nivaHel'].forEach(k => { if (n[k] == null && f[k] != null) n[k] = f[k]; });
+      if (f) ['status', 'huvudbyggnad', 'kalla', 'matt', 'slag', 'takutdrag', 'last', 'lastForm', 'nivaHel', 'ogon'].forEach(k => { if (n[k] == null && f[k] != null) n[k] = f[k]; });
       if (f && f.entre && n.entre == null && f.fotavtryck.length === n.fotavtryck.length) n.entre = f.entre;
       return n;
     });
@@ -4231,7 +4194,7 @@
       epsg: state.epsg, systemNamn: T.zon(state.epsg).namn, utsnitt: r, nollpunkt: n0,
       vridning: $('vrid').value === 'sann' ? m.konvergens : $('vrid').value === 'egen' ? (tal($('vrid-grader').value) || 0) : 0,
       sannNord: m.konvergens,
-      rutnat: s && s.rutnat, kurvor: s && s.kurvor, trad: s && s.trad, vagar: s && s.vagar, stompunkter: s && s.stompunkter,
+      rutnat: s && s.rutnat, kurvor: s && s.kurvor, trad: s && s.trad, vagar: s && s.vagar,
       volymer: state.volymer, byggnader: s && s.byggnader, fastigheter: s && s.fastigheter, fastighetVarning: Fastighet.VARNING,
       ortofoto: ortofotoTillCadApa(s), fasadsol: s && s.fasadsol && !s.fasadsol.inaktuell ? s.fasadsol.paket : null, projektlank: projektlank(), kalla: `Höjdkurvor ${window.HOJDKURVOR ? window.HOJDKURVOR.version : ''}`.trim(),
     });
@@ -4317,7 +4280,7 @@
       // DXF:en byggs före spardialogen (0.16.4, DF): ett fel efteråt lämnade en tom fil på disken
       const filnamn = `${namn}_situationsplan.dxf`;
       let blob;
-      try { blob = new Blob([Situationsplan.dxf(data)], { type: 'application/dxf' }); } catch (e) {
+      try { blob = new Blob([Situationsplan.dxf(Object.assign({ markning: state.puMarkning || null }, data))], { type: 'application/dxf' }); } catch (e) {
         console.error(e);
         visaStatus('Situationsplanen kunde inte skapas som DXF: ' + e.message);
         return;
@@ -4978,7 +4941,7 @@
     const dag = new Date().toISOString().slice(0, 10);
     const prod = [['Markhöjdmodell Nedladdning', true], ['Laserdata Nedladdning, skog', val.laser || val.trad || val.hom || val.byggnadshojd],
       ['Ortofoto Nedladdning', val.ortofoto], ['Byggnad Nedladdning, vektor', val.byggnader], ['Fastighetsindelning Nedladdning, vektor', val.fastigheter],
-      ['Marktäcke Nedladdning, vektor', val.marktacke], ['Stompunkt Direkt', val.stompunkter], ['OpenStreetMap (Overpass)', val.vagar],
+      ['Marktäcke Nedladdning, vektor', val.marktacke], ['OpenStreetMap (Overpass)', val.vagar],
       ['Naturvårdsverket, Riksantikvarieämbetet och MCF', val.skydd]];
     const d = state.proj.d;
     d.underlag = Object.assign({}, d.underlag, { senastSkapat: new Date().toISOString(), kallor: prod.filter(p => p[1]).map(p => ({ produkt: p[0], hamtad: dag })) });
@@ -5552,23 +5515,24 @@
   $('tak-stang').addEventListener('click', stangTakpanel);
   /**
    * Ersätt (0.17.0, CM): en kropp på husets plats med höjden och taket ur laserdatan, som omgivning. Ett hus som
-   * nästan fyller sin omskrivna rektangel blir ett block (med taket som laserdatan säger), annars ett fritt
-   * fotavtryck. Huset tonas bort (kroppen pekar på det med kalla), och kroppen är vald i Skissa.
+   * är nästan en rektangel blir ett block (med taket som laserdatan säger), annars en form med räta hörn. Huset tonas bort (kroppen pekar på det med kalla), och kroppen är vald i Skissa.
    */
   /**
-   * En förenklad kropp av ett hus från Lantmäteriet (0.17.6, HX): block med gård, block med taket ur laserdatan när
-   * huset nästan fyller sin omskrivna rektangel, annars en polygon. Samma i 3D-vyn och planvyn. { v, gf, t } eller
-   * { fel } när huset har en innergård som inte går att beskriva.
+   * En förenklad kropp av ett hus från Lantmäteriet (0.17.6, HX): block med gård, block med taket ur laserdatan,
+   * cylinder, eller en form med räta hörn. Sedan 0.17.10 alltid efter ögonmått (Kropp.ogonmatt: halva meter och hela
+   * grader), aldrig det riktiga fotavtrycket, så att kroppen kan delas i biblioteket (JL, ägarens besked 22 december).
+   * Samma i 3D-vyn och planvyn. { v, gf, t } eller { fel } när huset inte går att beskriva.
    */
   function kroppAvHus(b) {
     const harGard = (b.hal || []).some(h => Array.isArray(h) && h.length >= 3);
     // ett hus med innergård blir ett block med gård när gården och huset är rektanglar (0.17.5.1, CQ)
-    const gf = harGard ? Kropp.gardForm(b) : null;
+    const gf0 = harGard ? Kropp.gardForm(b) : null, gf = gf0 && Kropp.ogonmattGard(gf0);
     if (harGard && !gf) return { fel: 'Huset har en innergård som inte går att beskriva som ett block med gård. Rita det som ett block med Innergård i Skissa i stället.' };
     const mark = b.mark != null && isFinite(b.mark) ? b.mark : markhojdVid(...Volym3D.tyngdpunkt(b.fotavtryck));
     let t = null;
     try { t = Byggnad.takmodell(b, takval()[husNyckel(b)] || {}); } catch (err) { t = null; }
-    const R = Byggnad.omskriven(b.fotavtryck);
+    const F = gf ? null : Kropp.ogonmatt(b.fotavtryck);
+    if (!gf && !F) return { fel: 'Huset gick inte att göra till en kropp.' };
     let v;
     if (gf) {
       v = Volym3D.nyKropp({ bas: 'block', b: gf.b, d: gf.d, vrid: gf.vrid, hojd: 3, roll: 'omgivning' }, gf.x, gf.y, mark, null, null);
@@ -5577,11 +5541,10 @@
       v.takfot = b.hojd != null ? Math.max(1, Math.round(b.hojd * 100) / 100) : 3;
       v.primitiv.golvAuto = false;
       Volym3D.uppdatera(v);
-    } else if (R.fyllnad > 0.92) {
-      const tvars = !!(takval()[husNyckel(b)] || {}).tvars, langs = Math.atan2(R.uy, R.ux) * 180 / Math.PI;
+    } else if (F.typ === 'block') {
+      const tvars = !!(takval()[husNyckel(b)] || {}).tvars;
       const form = t && t.form !== 'platt' ? { sadeltak: 'sadel', valmat: 'sadel', pulpettak: 'pulpet' }[t.form] : null;
-      v = Volym3D.nyKropp({ bas: 'block', b: Math.round(2 * (tvars ? R.B : R.L) * 100) / 100, d: Math.round(2 * (tvars ? R.L : R.B) * 100) / 100,
-        vrid: Math.round(((tvars ? langs + 90 : langs) % 360 + 360) % 360 * 100) / 100, hojd: 3, roll: 'omgivning' }, R.cx, R.cy, mark, null, null);
+      v = Volym3D.nyKropp({ bas: 'block', b: tvars ? F.d : F.b, d: tvars ? F.b : F.d, vrid: (F.vrid + (tvars ? 90 : 0)) % 360, hojd: 3, roll: 'omgivning' }, F.x, F.y, mark, null, null);
       const takfot = t ? (form ? t.takfot : t.nock) : (b.hojd != null ? mark + b.hojd : mark + 3);
       v.takfot = Math.max(1, Math.round((takfot - mark) * 100) / 100);
       if (form) {
@@ -5590,13 +5553,17 @@
       }
       v.primitiv.golvAuto = false;
       Volym3D.uppdatera(v);
+    } else if (F.typ === 'cylinder') {
+      v = Volym3D.nyKropp({ bas: 'cylinder', b: F.b, hojd: b.hojd != null ? Math.max(1, Math.round(b.hojd * 100) / 100) : 3, roll: 'omgivning' }, F.x, F.y, mark, null, null);
+      v.primitiv.golvAuto = false;
+      Volym3D.uppdatera(v);
     } else {
-      v = Kropp.franHus(b, { golv: mark });
+      v = Kropp.franHus(Object.assign({}, b, { fotavtryck: F.pts, hal: [] }), { golv: mark });
       if (!v) return { fel: 'Huset gick inte att göra till en kropp.' };
       if (t) { v.takfot = Math.max(1, Math.round(((t.form === 'platt' ? t.nock : t.takfot) - mark) * 100) / 100); if (t.form !== 'platt') { v.takform = t.form === 'sadeltak' ? 'sadel' : t.form === 'pulpettak' ? 'pulpet' : 'valm'; v.taklutning = t.lutning; } }
       Volym3D.franVolym(v); v.primitiv.golvAuto = false; Volym3D.uppdatera(v);
     }
-    v.status = 'befintlig'; v.kalla = b.id != null ? String(b.id) : null;
+    v.status = 'befintlig'; v.kalla = b.id != null ? String(b.id) : null; v.ogon = true;
     return { v, gf, t };
   }
   function ersattHus(id3) {
@@ -5615,7 +5582,7 @@
     $('vy3d-hjalp').textContent = gf ? `Huset är ersatt av ett block med innergård (husdjup ${decimal(gf.husdjup)} m) och höjden ur laserdatan, med platt tak. Välj taket i paletten och rätta måtten med handtagen.`
       : !t && b.hojd == null
       ? 'Huset är ersatt av en kropp med en schablonhöjd på 3 m, eftersom laserdatan inte ger någon höjd. Ändra höjden och taket med handtagen och paletten; Roll avgör om den hör till projektet eller omgivningen.'
-      : 'Huset är ersatt av en kropp med höjden ur laserdatan. Rätta den med handtagen och taken; Roll avgör om den hör till projektet eller omgivningen.';
+      : 'Huset är ersatt av en enkel kropp efter ögonmått, med höjden ur laserdatan. Rätta den med handtagen och taken; Roll avgör om den hör till projektet eller omgivningen.';
     return ny;
   }
   $('hus-ersatt').addEventListener('click', () => { if (husVal) ersattHus(husVal.id); });
@@ -5802,12 +5769,12 @@
     const alla = vy3d.volymer(), grupp = Volym3D.komponent(alla, v.id), kroppar = alla.filter(x => grupp.has(x.id));
     if (kroppar.some(x => x.roll !== 'omgivning')) { st.textContent = 'Bara omgivningsbyggnader kan delas. Sätt Roll till Omgivning för alla kroppar i byggnaden.'; return; }
     const s = state.senaste, epsg = state.epsg, tm = tillTM(epsg);
-    const husIds = [...new Set(kroppar.flatMap(x => (x.kalla ? String(x.kalla).split(',') : [])))];
-    const hus = husIds.map(id => ((s && s.byggnaderAlla) || []).find(b => String(b.id) === id)).filter(Boolean);
-    // polygoner som tagit över Lantmäteriets fotavtryck rakt av kan inte delas (beslut 22 november); ett block
-    // som Ersätt lagt i husets omskrivna rektangel är en enkel form och går bra
-    const lika = (a, b) => a.length === b.length && a.every(p => b.some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.05));
-    if (kroppar.some(x => (!x.primitiv || x.primitiv.typ === 'polygon') && (x.fotavtryck || []).length > 4 && hus.some(b => lika(x.fotavtryck, b.fotavtryck)))) { st.textContent = 'En kropp har samma hörn som Lantmäteriets fotavtryck. Rita om den med egna punkter eller med en enkel form först; biblioteket tar bara emot egna ritningar.'; return; }
+    const allaHus = (s && s.byggnaderAlla) || [], husIds = new Set(kroppar.flatMap(x => (x.kalla ? String(x.kalla).split(',') : [])));
+    const hus = allaHus.filter(b => husIds.has(String(b.id)));
+    // inget ur Lantmäteriets fotavtryck i biblioteket (JL): Ersätt ger en form efter ögonmått och omgivningen snäpper
+    // inte mot husen (0.17.10), men en kropp kan ha ritats i projektet först, eller i en äldre version
+    const foljer = kroppar.find(x => Kropp.foljerHus(x, allaHus));
+    if (foljer) { st.textContent = `${foljer.namn || 'En kropp'} har samma hörn som Lantmäteriets fotavtryck. Biblioteket tar bara emot egna ritningar. Ta bort kroppen och välj Ersätt på huset igen, eller rita om den med egna mått.`; return; }
     try {
       $('bibl-skicka').disabled = true; st.textContent = 'Skickar …';
       // ingen kontrollsumma av husets fotavtryck längre (0.17.10, ägarens besked 1): inget ur Byggnad hos One.com

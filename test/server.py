@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Agrell Arkitektur AB
 """Testserver för Höjdkurvor. Efterliknar Lantmäteriet (Basic auth test:hemligt-åäö, Range, CORS, HEAD,
-STAC-sök för laserdata och ortofoto, Stompunkt Direkt) och Overpass, Naturvårdsverket, Riksantikvarieämbetet och MCF på port 8765.
+STAC-sök för laserdata och ortofoto) och Overpass, Naturvårdsverket, Riksantikvarieämbetet och MCF på port 8765.
 Användning: python3 test/server.py DATAKATALOG APPKATALOG"""
 import base64, os, sys, json, hashlib
 from urllib.parse import unquote
@@ -31,20 +31,6 @@ STAC_BILD = {'type': 'FeatureCollection', 'links': [], 'features': [
     _orto('o64275_5390_t_im25', 2025, 'cir', 539000.0, 540600.0), _orto('o64275_5390_t_fm19', 2019, 'rgb', 539000.0, 539800.0),
     _orto('o06h0a_c75', 1975, 'pan', 1539000.0, 1540600.0, 3021, 1.0),
 ]}
-# Stompunkter i SWEREF 99 TM med RH 2000-höjd
-STOMPUNKTER = [
-    dict(id='202100-4888_900001', namn='Staren', x=539705.123, y=6427722.456, z=114.218, typ='plan-höjdpunkt', kategori='brukspunkt',
-         markering='dubb', underlag='berg', aterfunnen=2019, kvP='1', kvH='1', osP=0.010, osH=0.004,
-         besk='Punkten är belägen 12 m S om gårdens ladugård, i en berghäll.'),
-    dict(id='202100-4888_900002', namn='Kinda 12', x=539880.5, y=6427640.25, z=None, typ='planpunkt', kategori='brukspunkt',
-         markering='rör', underlag='mark', aterfunnen=2011, kvP='2', kvH=None, osP=0.020, osH=None,
-         besk='Vid vägkanten, 3,2 m V om stolpe.'),
-    dict(id='202100-4888_900003', namn='H 4711', x=539620.0, y=6427790.0, z=116.902, typ='höjdpunkt', kategori='riksavvägningspunkt',
-         markering='bult', underlag='berg', aterfunnen=2022, kvP=None, kvH='1', osP=None, osH=0.002,
-         besk='Bult i berg vid gamla skolan.'),
-    dict(id='202100-4888_900004', namn='Långt bort', x=545000.0, y=6440000.0, z=150.0, typ='planpunkt', kategori='brukspunkt',
-         markering='dubb', underlag='berg', aterfunnen=2000, kvP='3', kvH=None, osP=0.05, osH=None, besk=''),
-]
 # Låtsad Overpass: några vägar i testområdet (SWEREF 99 TM → WGS 84)
 _tm = Transformer.from_crs(3006, 4326, always_xy=True)
 def _vag(i, typ, namn, pts):
@@ -91,35 +77,6 @@ def png_halv(w, h, fylld):
             for y in range(h):
                 im.putpixel((x, y), (60, 120, 220, 160))
     b = io.BytesIO(); im.save(b, 'PNG'); return b.getvalue()
-
-SRID_2D = {5845: 3006, 5846: 3007, 5847: 3008, 5851: 3012, 5848: 3009, 5852: 3013, 5849: 3010,
-           5853: 3014, 5850: 3011, 5854: 3015, 5855: 3016, 5856: 3017, 5857: 3018}
-
-
-def inne(pt, ring):
-    x, y = pt; c = False; j = len(ring) - 1
-    for i in range(len(ring)):
-        xi, yi = ring[i]; xj, yj = ring[j]
-        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi: c = not c
-        j = i
-    return c
-
-
-def feature(p, srid, full):
-    plan = SRID_2D.get(srid, srid)
-    x, y = Transformer.from_crs(3006, plan, always_xy=True).transform(p['x'], p['y']) if plan != 3006 else (p['x'], p['y'])
-    koord = [round(x, 3), round(y, 3)] + ([p['z']] if (srid in SRID_2D and p['z'] is not None) else [])
-    pr = {'stompunktId': p['id'], 'namn': p['namn'], 'mbPlan': {'kvalitetKlass': p['kvP']} if p['kvP'] else None,
-          'historik': {'aterfunnen': p['aterfunnen']}, 'stomnat': {'natNamn': 'Nationellt passivt referensnät i plan'}}
-    if full:
-        pr.update({'typ': p['typ'], 'kategori': p['kategori'],
-                   'mbHojd': {'ursprung': 'utjämnad (RH 2000)', 'kvalitetKlass': p['kvH'], 'lagesosakerhet': p['osH']} if p['kvH'] else None,
-                   'mbPlan': {'ursprung': 'utjämnad (SWEREF 99)', 'kvalitetKlass': p['kvP'], 'lagesosakerhet': p['osP']} if p['kvP'] else None,
-                   'markering': {'markeringTyp': p['markering'], 'underlag': p['underlag']},
-                   'anmarkning': [{'anmarkningTyp': 'lägesbeskrivning', 'anmarkningText': p['besk']}] if p['besk'] else [],
-                   'kommun': '0513', 'bild': [f"http://download.lantmateriet.se/stompunkt/skisser/Plan/900/{p['id'][-6:]}.png"]})
-    pr = {k: v for k, v in pr.items() if v is not None}
-    return {'type': 'Feature', 'id': p['id'], 'geometry': {'type': 'Point', 'coordinates': koord}, 'properties': pr}
 
 
 class H(BaseHTTPRequestHandler):
@@ -170,26 +127,6 @@ class H(BaseHTTPRequestHandler):
             return self.svara_json(VATTEN if slag == 'vatten' else OVERPASS, alla=True)
         if path == '/bibliotek.php':
             return self.bibliotek_post(raw, params)
-        body = json.loads(raw or b'null')
-        if not path.startswith('/distribution/produkter/stompunkt-direkt/v1.1/'):
-            return self.svara_json({'code': 404, 'reason': 'Not Found'}, 404)
-        if self.headers.get('Authorization') != AUTH:
-            return self.svara_json({'code': 401, 'reason': 'Unauthorized'}, 401)
-        if self.headers.get('Content-Type', '').split(';')[0] != 'application/json':
-            return self.svara_json({'code': 415, 'reason': 'Unsupported Media Type'}, 415)
-        srid = int(params.get('srid', 3006))
-        if path.endswith('/filter'):
-            g = body['geometri']
-            assert g['crs']['properties']['name'] == 'urn:ogc:def:crs:EPSG::3006', g['crs']
-            ring = g['coordinates'][0]
-            traff = [p for p in STOMPUNKTER if inne((p['x'], p['y']), ring)]
-            fc = {'type': 'FeatureCollection', 'crs': {'type': 'name', 'properties': {'name': f'urn:ogc:def:crs:EPSG::{srid}'}},
-                  'features': [feature(p, srid, False) for p in traff]}
-            return self.svara_json(fc)
-        if path.endswith('/id'):
-            ids = body if isinstance(body, list) else body.get('id', [])
-            traff = [p for p in STOMPUNKTER if p['id'] in ids]
-            return self.svara_json({'type': 'FeatureCollection', 'features': [feature(p, srid, True) for p in traff]})
         return self.svara_json({'code': 404, 'reason': 'Not Found'}, 404)
 
     # Biblioteket (0.17.7): som bibliotek.php, med modellerna i minnet och nyckeln BIBLIOTEK_NYCKEL

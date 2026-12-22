@@ -12,6 +12,8 @@
  *
  * Byggnad (JQ): bara fotavtryckets geometri (yttre ring och hål). Inga attribut, ingen objektidentitet.
  *
+ * Marktäcke är öppna data: ytorna klipps mot utsnittet som i appen, och klassen följer med.
+ *
  * Ytkontrollen (JR, JT, och samma tak för fastighetsgränserna): utsnittet räknas om till SWEREF 99 TM
  * och får vara högst `maxYta` m².
  */
@@ -19,7 +21,7 @@
 const path = require('path');
 const { DatabaseSync } = require('node:sqlite');
 const ClipperLib = require('clipper-lib');
-const { Terrang, Kommunfil } = require('./moduler.js');
+const { Terrang, Kommunfil, Marktacke } = require('./moduler.js');
 const Fastighet = require(path.join(__dirname, '..', 'js/fastighet.js'));
 const Byggnad = require(path.join(__dirname, '..', 'js/byggnad.js'));
 
@@ -242,4 +244,19 @@ function byggnadUrval(filer, r, epsg) {
   return Byggnad.franObjekt(res.objekt, r).map(b => ({ fotavtryck: b.fotavtryck.map(avrunda), hal: b.hal.map(h => h.map(avrunda)) }));
 }
 
-module.exports = { utsnitt, kommuner, lasObjekt, fastighetsObjekt, fastighetVid, fastighetUrval, byggnadUrval, Fel, FAST_FALT };
+// ------------------------------------------------------------------
+// Marktäcke (öppna data)
+// ------------------------------------------------------------------
+/** Som Marktacke.hamtaUtsnitt i appen: { ytor, linjer, klasser, vatten }, med koordinaterna i millimeter. */
+function marktackeUrval(filer, r, epsg, vattenMarginal) {
+  const { objekt } = lasObjekt(filer, r, epsg, { marginal: vattenMarginal || 1 });
+  const m = Marktacke.franObjekt(objekt, r, vattenMarginal);
+  return {
+    ytor: m.ytor.map(y => ({ klass: y.klass, ringar: y.ringar.map(ring => ring.map(avrunda)) })),
+    linjer: m.linjer.map(l => ({ klass: l.klass, pts: l.pts.map(avrunda) })),
+    klasser: m.klasser,
+    vatten: m.vatten.map(v => Object.assign({}, v, { pts: v.pts.map(avrunda) })),
+  };
+}
+
+module.exports = { utsnitt, kommuner, lasObjekt, fastighetsObjekt, fastighetVid, fastighetUrval, byggnadUrval, marktackeUrval, Fel, FAST_FALT };
