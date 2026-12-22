@@ -2,6 +2,8 @@
 # Copyright (C) 2026 Agrell Arkitektur AB
 # PU-proxyn (0.17.10): testar pu/ vid varje push som rör den, och lägger den på UpCloud-servern
 # i Stockholm (pu.hojdkurvor.se) vid push till main eller för hand (Actions → "Publicera PU-proxyn").
+# Tills 0.17.10 är sammanslagen laddar också push till grenen v0.17.10 upp (knappen Run workflow
+# syns bara när arbetsflödet finns på main). Ta bort grenen ur villkoren vid sammanslagningen.
 # Aldrig till One.com: publicera-vps.yml och releaserna undantar pu/.
 #
 # Förutsättningar (drift/pu/README.md i agrellarkitektur/apps):
@@ -68,7 +70,7 @@ jobs:
           if grep -rIl -e 'LM_LOSEN=' -e 'PU_PROVNYCKEL=' ut | grep -v 'pu/installningar.js'; then echo "::error::Något som ser ut som en hemlighet"; exit 1; fi
 
       - name: Ladda upp till UpCloud
-        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/v0.17.10' || github.event_name == 'workflow_dispatch'
         env:
           KEY: ${{ secrets.PU_SSH_KEY }}
         run: |
@@ -83,7 +85,7 @@ jobs:
           rsync -z --chmod=F644 -e "$SSH" publicerad "$USER@$HOST:./.publicerad"
 
       - name: Kontrollera
-        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/v0.17.10' || github.event_name == 'workflow_dispatch'
         env:
           KEY: ${{ secrets.PU_SSH_KEY }}
         run: |
