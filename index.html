@@ -7,14 +7,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Höjdkurvor – kartan</title>
   <meta name="description" content="Höjdkurvor, markmodell, punktmoln och annat projekteringsunderlag ur Lantmäteriets öppna data, för Archicad, Revit och AutoCAD.">
-  <script src="js/version.js?v=0.17.10.1"></script>
-  <script src="js/kalla.js?v=0.17.10.1" defer></script>
-  <script src="js/tema.js?v=0.17.10.1"></script>
-  <script src="js/synpunkter.js?v=0.17.10.1" defer></script>
-  <script src="js/stod.js?v=0.17.10.1" defer></script>
+  <script src="js/version.js?v=0.17.11"></script>
+  <script src="js/kalla.js?v=0.17.11" defer></script>
+  <script src="js/tema.js?v=0.17.11"></script>
+  <script src="js/synpunkter.js?v=0.17.11" defer></script>
+  <script src="js/stod.js?v=0.17.11" defer></script>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=0.17.10.1">
-  <link rel="stylesheet" href="app.css?v=0.17.10.1">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=0.17.11">
+  <link rel="stylesheet" href="app.css?v=0.17.11">
 </head>
 <body class="kartsida">
   <header class="toppmeny">
@@ -201,7 +201,11 @@
 
           <div class="del" id="steg-inloggning">
             <h2 class="del-rubrik">Lantmäteriet</h2>
-            <p class="hjalp">Med ditt konto på Geotorget. <a href="instruktioner.html#konto">Så skaffar du ett konto</a></p>
+            <p class="hjalp" id="pu-lage" data-pu hidden>Du behöver inget konto. Välj <em>Skapa</em>, så hämtas underlaget genom Höjdkurvors egen server i Stockholm. Fastighetsgränser, byggnader och ortofoto får du bara använda för ditt eget ritarbete. <a href="om.html#villkor">Villkor</a> · <a href="om.html#integritet">Personuppgifter</a></p>
+            <p class="hjalp" data-utan-pu>Med ditt konto på Geotorget. <a href="instruktioner.html#konto">Så skaffar du ett konto</a></p>
+            <details class="eget-konto" data-pu-tillval open>
+            <summary data-pu hidden>Använd eget konto (valfritt)</summary>
+            <p class="hjalp" data-pu hidden>Med ett eget konto på Geotorget får du också byggnadernas ändamål och husnummer, och hämtningen går direkt mellan din webbläsare och Lantmäteriet. <a href="instruktioner.html#konto">Så skaffar du ett konto</a></p>
             <form id="inloggning" autocomplete="on">
               <label for="anv">Användarnamn (e-post)</label>
               <input id="anv" type="text" autocomplete="username" spellcheck="false">
@@ -215,10 +219,10 @@
               </select>
             </form>
             <p class="hjalp" id="inlogg-kalla" hidden></p>
-            <p class="hjalp" id="pu-lage" hidden>Det går lika bra utan konto: lämna fälten tomma, så hämtas underlaget genom Höjdkurvors egen server. Av byggnaderna följer då bara fotavtrycken och höjden ur laserdatan med.</p>
             <p class="hjalp">Uppgifterna skickas bara till Lantmäteriet, aldrig till den här webbplatsen. Välj <em>På den här datorn</em> bara på en dator som ingen annan använder.</p>
             <button type="button" class="lank-knapp" id="kopiera-lank">Kopiera länk med inloggning</button>
             <p class="hjalp" id="lank-hjalp">Länken fyller i inloggningen automatiskt. Den innehåller lösenordet, så dela den bara i en betrodd miljö, till exempel på kontorets intranät.</p>
+            </details>
           </div>
 
           <div class="del">
@@ -314,7 +318,7 @@
                   <label for="tradsymbol">Symbol</label>
                   <select id="tradsymbol"><option value="art">Efter art</option><option value="lov">Lövträd</option><option value="barr">Barrträd</option><option value="ring">Ring</option></select>
                 </div>
-                <p class="hjalp">Trädens symbol i DXF-filerna, utskrifterna och sektionerna. Efter art ger lövträd och barrträd; arten väljs per träd i planvyn eller 3D-vyn, annars gissas den ur formen.</p>
+                <p class="hjalp">Trädens symbol i DXF-filerna, utskrifterna, situationsplanen och sektionerna. Efter art ger lövträd och barrträd; arten väljs per träd i planvyn eller 3D-vyn, annars gissas den ur formen.</p>
                 <div class="falt-rad">
                   <label for="tradfarg">Färg</label>
                   <input id="tradfarg" type="color" value="#37aa00" title="Trädens färg på ritningarna och i utskrifterna. Förvalet är HMK:s grön (55, 170, 0)">
@@ -365,7 +369,7 @@
 
           <details class="grupp" id="g-redovisning">
             <summary><span class="grupp-namn">REDOVISNING</span><span class="sammanf" id="sf-redovisning"></span></summary>
-            <p class="hjalp">Ritningarna (utskriften i skala och platsanalysens kartor) följer i huvudsak Lantmäteriets HMK – Kartografi 2025: linjebredder, färger, höjdkurvornas siffror och kartdeklarationen.</p>
+            <p class="hjalp">Ritningarna (situationsplanen, utskriften i skala och platsanalysens kartor) följer i huvudsak Lantmäteriets HMK – Kartografi 2025: linjebredder, färger, höjdkurvornas siffror och kartdeklarationen.</p>
             <label class="kryss"><input type="checkbox" id="hmk-transparens"> Genomskinliga ytor</label>
             <p class="hjalp">HMK avråder från genomskinliga ytor. Utan kryss är marktäcke, skyddad natur och vägytor täckande ljusa färger; med kryss syns bakgrunden igenom, som före 0.17.6.</p>
             <label class="kryss"><input type="checkbox" id="hmk-svartvitt"> Strandskydd och vatten i svartvitt</label>
@@ -400,7 +404,7 @@
             <input type="checkbox" name="tillval" value="platsanalys" id="platsanalys">
             <span><strong>Skapa platsanalysblad</strong><span>Ett A3-häfte i PDF med sammanställning, sol, terräng och vatten, skydd och risker. Kartorna visas också som lager och följer med som DXF.</span></span>
           </label>
-          <p class="oppna-pdfer" id="oppna-pdfer" hidden><span class="etikett">ÖPPNA PDF</span> <button type="button" class="lank-knapp oppna-pdf" data-pdf="platsanalys" hidden>Platsanalysen</button> <button type="button" class="lank-knapp oppna-pdf" data-pdf="lutning" hidden>Lutning</button> <button type="button" class="lank-knapp oppna-pdf" data-pdf="skyfall" hidden>Skyfall</button> <button type="button" class="lank-knapp oppna-pdf" data-pdf="fasadsol" hidden>Sol på fasaderna</button> <button type="button" class="lank-knapp oppna-pdf" data-pdf="soldiagram" hidden>Soldiagram</button> <button type="button" class="lank-knapp oppna-pdf" data-pdf="skuggor" hidden>Skuggstudie</button> <button type="button" class="lank-knapp oppna-pdf" data-pdf="sektioner" hidden>Sektioner</button></p>
+          <p class="oppna-pdfer" id="oppna-pdfer" hidden><span class="etikett">ÖPPNA PDF</span> <button type="button" class="lank-knapp oppna-pdf" data-pdf="platsanalys" hidden>Platsanalysen</button> <button type="button" class="lank-knapp oppna-pdf" data-pdf="lutning" hidden>Lutning</button> <button type="button" class="lank-knapp oppna-pdf" data-pdf="skyfall" hidden>Skyfall</button> <button type="button" class="lank-knapp oppna-pdf" data-pdf="fasadsol" hidden>Sol på fasaderna</button> <button type="button" class="lank-knapp oppna-pdf" data-pdf="soldiagram" hidden>Soldiagram</button> <button type="button" class="lank-knapp oppna-pdf" data-pdf="skuggor" hidden>Skuggstudie</button> <button type="button" class="lank-knapp oppna-pdf" data-pdf="sektioner" hidden>Sektioner</button> <button type="button" class="lank-knapp oppna-pdf" data-pdf="situationsplan" hidden>Situationsplan</button></p>
 
           <div class="kapitel" id="kapitel">
             <div class="kapitel-rubrik"><span class="etikett">INNEHÅLL</span><span class="sammanf" id="sf-kapitel"></span></div>
@@ -476,7 +480,7 @@
 
         <!-- 04 SKISS -->
         <section class="steg-panel" id="steg-skiss" role="tabpanel" aria-labelledby="flik-skiss" hidden>
-          <p class="ingress">Rita byggnader på tomten i plan, med mått mot fastighetsgränserna, eller importera dem ur en DXF. Byggnaderna räknas med i skuggstudien, skyfallet och horisonten, och fasaderna får sol på fasaderna.</p>
+          <p class="ingress">Rita byggnader på tomten i plan, med mått till tomtgräns, färdigt golv och entréer, eller importera dem ur en DXF. De räknas med i skuggstudien, skyfallet, horisonten och sol på fasaderna, och situationsplanen skapas samtidigt.</p>
           <div class="knapprad">
             <button type="button" class="knapp" id="skiss-plan">Rita i plan</button>
             <button type="button" class="knapp" id="skiss-cadapa" data-cadapa hidden>Rita i cad-apa</button>
@@ -495,11 +499,35 @@
           <details class="volymlista-ruta" id="volymlista-ruta" hidden><summary title="Visa eller dölj listan över kropparna"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 3.5h1.5M2 8h1.5M2 12.5h1.5M5.5 3.5H14M5.5 8H14M5.5 12.5H14" stroke="currentColor" stroke-width="1.4" fill="none"/></svg> <span id="volymlista-antal">Kropparna</span></summary>
           <ul class="volymlista" id="volymlista"></ul></details>
           <p class="hjalp" id="volym-hjalp" hidden>Golvnivå i RH 2000. Höjd till takfot från golvet. Ändra direkt i listan.</p>
+          <details class="grupp" id="g-situationsplan" hidden>
+            <summary><span class="grupp-namn">SITUATIONSPLAN</span><span class="sammanf" id="sf-situationsplan"></span></summary>
+            <div class="tillval">
+              <label class="kryss"><input type="checkbox" id="sp-med" checked> Ta med situationsplanen i underlaget</label>
+              <button type="button" class="lank-knapp oppna-pdf" data-pdf="situationsplan" hidden>Öppna PDF</button>
+              <p class="hjalp">Skapas ur det du har ritat i plan, tillsammans med analyserna och de andra filerna: byggnaderna med yttermått, mått till tomtgräns, färdigt golv och entréer. PDF i skala och DXF.</p>
+              <div class="underval" id="sp-val">
+                <div class="falt-rad">
+                  <label for="sp-format">Format</label>
+                  <select id="sp-format"><option value="a3:1">A3 liggande</option><option value="a3:0">A3 stående</option><option value="a4:1">A4 liggande</option><option value="a4:0">A4 stående</option></select>
+                </div>
+                <div class="falt-rad">
+                  <label for="sp-skala">Skala</label>
+                  <select id="sp-skala"><option value="400">1:400</option><option value="500">1:500</option></select>
+                </div>
+                <div class="falt-rad bred"><label for="sp-fastighet">Fastighet</label><input id="sp-fastighet" type="text" maxlength="120" spellcheck="false"></div>
+                <div class="falt-rad bred"><label for="sp-uppdrag">Åtgärd</label><input id="sp-uppdrag" type="text" maxlength="120" placeholder="Nybyggnad av enbostadshus"></div>
+                <div class="falt-rad bred"><label for="sp-ritadav">Ritad av</label><input id="sp-ritadav" type="text" maxlength="120"></div>
+                <div class="falt-rad bred"><label for="sp-nummer">Ritningsnummer</label><input id="sp-nummer" type="text" maxlength="120" spellcheck="false"></div>
+                <p class="hjalp">Kommunen och datumet fylls i automatiskt. Vad som visas på planen väljer du under Visa i Rita i plan.</p>
+              </div>
+            </div>
+          </details>
         </section>
 
         <footer class="fot">
           <p><a href="instruktioner.html#ritprogram">Så tar du in filerna i Archicad, Revit och AutoCAD</a></p>
           <p>Höjddata, laserdata, ortofoto, byggnader, fastighetsindelning, marktäcke och Topografisk webbkarta: © Lantmäteriet, CC BY 4.0. Skydd och risker: Naturvårdsverket (CC0), Riksantikvarieämbetet och Myndigheten för civilt försvar. Karta, vägar, vatten och adressök: © OpenStreetMap-bidragsgivare. Kommunernas koordinatsystem är ett förslag och behöver kontrolleras.</p>
+          <p><a href="om.html#villkor">Villkor för kartdata</a> · <a href="om.html#integritet">Personuppgifter</a></p>
           <p class="mobilvy-rad"><button type="button" class="lank-knapp" id="till-mobilvy">Tillbaka till mobilvyn</button></p>
         </footer>
       </div>
@@ -642,50 +670,50 @@
     </aside>
   </div>
 
-  <script src="config.js?v=0.17.10.1"></script>
-  <script src="vendor/leaflet/leaflet.js?v=0.17.10.1"></script>
-  <script src="vendor/proj4.js?v=0.17.10.1"></script>
-  <script src="vendor/geotiff.js?v=0.17.10.1"></script>
-  <script src="vendor/jszip.min.js?v=0.17.10.1"></script>
-  <script src="js/hmk.js?v=0.17.10.1"></script>
-  <script src="js/karna.js?v=0.17.10.1"></script>
-  <script src="js/dxf.js?v=0.17.10.1"></script>
-  <script src="js/sol.js?v=0.17.10.1"></script>
-  <script src="js/laser.js?v=0.17.10.1"></script>
-  <script src="js/ortofoto.js?v=0.17.10.1"></script>
-  <script src="js/pu.js?v=0.17.10.1"></script>
-  <script src="js/kommunfil.js?v=0.17.10.1"></script>
-  <script src="js/marktacke.js?v=0.17.10.1"></script>
-  <script src="js/byggnad.js?v=0.17.10.1"></script>
-  <script src="js/ifc.js?v=0.17.10.1"></script>
-  <script src="js/fastighet.js?v=0.17.10.1"></script>
-  <script src="js/analys.js?v=0.17.10.1"></script>
-  <script src="js/vagar.js?v=0.17.10.1"></script>
-  <script src="js/platsanalys.js?v=0.17.10.1"></script>
-  <script src="js/geodata.js?v=0.17.10.1"></script>
-  <script src="js/trad3d.js?v=0.17.10.1"></script>
-  <script src="js/tradsymbol.js?v=0.17.10.1"></script>
-  <script src="js/sektionsvy.js?v=0.17.10.1"></script>
-  <script src="js/objektval.js?v=0.17.10.1"></script>
-  <script src="js/kroppgeo.js?v=0.17.10.1"></script>
-  <script src="js/volym3d.js?v=0.17.10.1"></script>
-  <script src="js/palett.js?v=0.17.10.1"></script>
-  <script src="js/smartmeny.js?v=0.17.10.1"></script>
-  <script src="js/kropp.js?v=0.17.10.1"></script>
-  <script src="js/bibliotek.js?v=0.17.10.1"></script>
-  <script src="js/fasadsol.js?v=0.17.10.1"></script>
-  <script src="js/situationsplan.js?v=0.17.10.1"></script>
-  <script src="js/planvy.js?v=0.17.10.1"></script>
-  <script src="js/projekt.js?v=0.17.10.1"></script>
-  <script src="js/resultat.js?v=0.17.10.1"></script>
-  <script src="js/hamtminne.js?v=0.17.10.1"></script>
-  <script src="js/utbyte.js?v=0.17.10.1"></script>
-  <script src="js/archicad.js?v=0.17.10.1"></script>
-  <script src="js/topowebb.js?v=0.17.10.1"></script>
-  <script src="js/utskrift.js?v=0.17.10.1"></script>
-  <script src="js/platsanalysblad.js?v=0.17.10.1"></script>
-  <script src="js/fasadsolblad.js?v=0.17.10.1"></script>
-  <script src="js/sektionsblad.js?v=0.17.10.1"></script>
-  <script src="js/app.js?v=0.17.10.1"></script>
+  <script src="config.js?v=0.17.11"></script>
+  <script src="vendor/leaflet/leaflet.js?v=0.17.11"></script>
+  <script src="vendor/proj4.js?v=0.17.11"></script>
+  <script src="vendor/geotiff.js?v=0.17.11"></script>
+  <script src="vendor/jszip.min.js?v=0.17.11"></script>
+  <script src="js/hmk.js?v=0.17.11"></script>
+  <script src="js/karna.js?v=0.17.11"></script>
+  <script src="js/dxf.js?v=0.17.11"></script>
+  <script src="js/sol.js?v=0.17.11"></script>
+  <script src="js/laser.js?v=0.17.11"></script>
+  <script src="js/ortofoto.js?v=0.17.11"></script>
+  <script src="js/pu.js?v=0.17.11"></script>
+  <script src="js/kommunfil.js?v=0.17.11"></script>
+  <script src="js/marktacke.js?v=0.17.11"></script>
+  <script src="js/byggnad.js?v=0.17.11"></script>
+  <script src="js/ifc.js?v=0.17.11"></script>
+  <script src="js/fastighet.js?v=0.17.11"></script>
+  <script src="js/analys.js?v=0.17.11"></script>
+  <script src="js/vagar.js?v=0.17.11"></script>
+  <script src="js/platsanalys.js?v=0.17.11"></script>
+  <script src="js/geodata.js?v=0.17.11"></script>
+  <script src="js/trad3d.js?v=0.17.11"></script>
+  <script src="js/tradsymbol.js?v=0.17.11"></script>
+  <script src="js/sektionsvy.js?v=0.17.11"></script>
+  <script src="js/objektval.js?v=0.17.11"></script>
+  <script src="js/kroppgeo.js?v=0.17.11"></script>
+  <script src="js/volym3d.js?v=0.17.11"></script>
+  <script src="js/palett.js?v=0.17.11"></script>
+  <script src="js/smartmeny.js?v=0.17.11"></script>
+  <script src="js/kropp.js?v=0.17.11"></script>
+  <script src="js/bibliotek.js?v=0.17.11"></script>
+  <script src="js/fasadsol.js?v=0.17.11"></script>
+  <script src="js/situationsplan.js?v=0.17.11"></script>
+  <script src="js/planvy.js?v=0.17.11"></script>
+  <script src="js/projekt.js?v=0.17.11"></script>
+  <script src="js/resultat.js?v=0.17.11"></script>
+  <script src="js/hamtminne.js?v=0.17.11"></script>
+  <script src="js/utbyte.js?v=0.17.11"></script>
+  <script src="js/archicad.js?v=0.17.11"></script>
+  <script src="js/topowebb.js?v=0.17.11"></script>
+  <script src="js/utskrift.js?v=0.17.11"></script>
+  <script src="js/platsanalysblad.js?v=0.17.11"></script>
+  <script src="js/fasadsolblad.js?v=0.17.11"></script>
+  <script src="js/sektionsblad.js?v=0.17.11"></script>
+  <script src="js/app.js?v=0.17.11"></script>
 </body>
 </html>

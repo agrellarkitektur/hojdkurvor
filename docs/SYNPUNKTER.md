@@ -25,6 +25,13 @@ Det som kan ge fel underlag eller filer, och det som nästa version bygger vidar
 bekvämlighet och kan vänta tills tjänsten har använts mer; det står under *Bra att testa vid tillfälle*. En punkt
 kan flyttas mellan rubrikerna när det visar sig att den behövs (eller inte).
 
+### 0.17.11
+
+- **KG** Rita en byggnad i Rita i plan, lägg en entré, skriv färdigt golv och ändra ett mått till tomtgräns. Stäng och välj
+  *Uppdatera*. Ligger situationsplanen i zip-filen, och stämmer den med det du ritade? Känns det som en del av flödet?
+- **KH** Situationsplanens DXF med `_lokal` i Archicad: hamnar den rätt mot de andra lokala filerna, också med vridning?
+- **KI** Läs *Villkor för kartdata* och *Personuppgifter* på Om-sidan i webbläsaren med provnyckeln.
+
 ### 0.17.10
 
 På <https://hojdkurvor.se/>. JW–JZ gäller läget utan konto och kräver provnyckeln (`?puprov=…`) och att `pu-drift uppdatera` är
@@ -272,6 +279,14 @@ DXF:en, se AÅ) och AI godkända. AA, AE och AH är inte längre aktuella: på t
 bara det enklare flödet (markera, skicka till datorn, beställ), inte 3D-vyn.
 
 ## Inarbetat ur inkorgen
+
+### 23 december 2026 → 0.17.11
+
+- Situationsplanen tillbaka, men som en delmängd av hela leveransen: när man justerar vägar och ritar volymer ska man också
+  kunna måttsätta mot gräns, ange färdigt golv och placera entréer. Inget separat flöde. Ersätter besked 15 (22 december, dold).
+  *Byggt, testas som KG och KH. Att justera vägar hör till vägbyggaren, som inte är byggd; måtten och planen är förberedda för den.*
+- Hela texter för öppnandet. *Om-sidan och appen i 0.17.11; resten i `texter-oppnandet.md` i claude.ai-projektet.*
+- Utred stabilare vägkällor. *Klart: Trafikverkets NVDB genom deras öppna API, se `utredning-vagkallor.md` i claude.ai-projektet.*
 
 ### 23 december 2026 → 0.17.10.1 (ägarens första prov av läget utan konto)
 

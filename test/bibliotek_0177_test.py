@@ -222,15 +222,8 @@ with sync_playwright() as p:
         loc = pg.locator(f'#planvy input[data-visa={vv}]')
         if loc.count() and not loc.is_checked(): loc.check(); pg.wait_for_timeout(300)
     pg.evaluate("TERRANG_TEST.planvy._test.valj(null)"); pg.wait_for_timeout(300)
-    with ctx.expect_page(timeout=120000) as nyflik:
-        pg.click('[data-a=sp-pdf]')
-    flik = nyflik.value
-    flik.wait_for_selector('a[download]', timeout=120000)
-    with flik.expect_download() as dl:
-        flik.click('a[download]')
-    pdf = open(dl.value.path(), 'rb').read()
+    pdf = __import__('base64').b64decode(pg.evaluate("TERRANG_TEST.situationsplan('pdf')"))
     open(f'{UT}/0177_situationsplan_{TEMA}.pdf', 'wb').write(pdf)
-    flik.close()
     import subprocess
     txt = subprocess.run(['pdftotext', '-layout', f'{UT}/0177_situationsplan_{TEMA}.pdf', '-'], capture_output=True, text=True).stdout
     print('7) situationsplanen:', len(pdf), '| källraden:', 'Höjdkurvors bibliotek' in txt, '| HMK:', 'HMK' in txt)

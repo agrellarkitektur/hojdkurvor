@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   /** Versionen den här filen hör till. Ska vara samma som i version.js (test/version.test.js kontrollerar). */
-  const FILVERSION = '0.17.10.1';
+  const FILVERSION = '0.17.11';
   const VERSION = window.HOJDKURVOR ? window.HOJDKURVOR.version : FILVERSION;
   /**
    * Säger till när webbläsaren eller webbhotellet har gamla filer kvar, så att sidan blandar versioner.
@@ -62,7 +62,6 @@
   const KONF = window.TERRANG_KONFIG || {};
   // läget utan konto (0.17.10): ägarens provnyckel ur ?puprov=… sparas i webbläsaren och tas bort ur adressen
   if (typeof Pu !== 'undefined') Pu.lasProvnyckel();
-  if (typeof Pu !== 'undefined' && Pu.aktiv() && document.getElementById('pu-lage')) document.getElementById('pu-lage').hidden = false;
   const karta = L.map('karta', { zoomSnap: 0.5, preferCanvas: true, maxZoom: 19 }).fitBounds([[55.2, 10.9], [69.1, 24.2]]);
   if (window.TERRANG_TEST) { window.TERRANG_TEST.karta = karta; window.TERRANG_TEST.senaste = () => state.senaste; }   // testkrokar: kartan och det senaste underlaget i gränssnittstesterna
   if (window.TERRANG_TEST) {   // testkrokar för sol på fasaderna (0.15.0): höjden på en byggnad, platsen till cad-apa, projektet
@@ -992,6 +991,11 @@
   // ------------------------------------------------------------------
   // Inställningar och inloggning
   // ------------------------------------------------------------------
+  /** Måtten till tomtgräns, entréerna och situationsplanen (visaSituationsplan i config.js; testerna sätter TERRANG_SITUATIONSPLAN). */
+  const SITPLAN = window.TERRANG_SITUATIONSPLAN != null ? !!window.TERRANG_SITUATIONSPLAN : !!KONF.visaSituationsplan;
+  const SITPLAN_VAL = 'terrang-situationsplan', PLANVISA = 'terrang-planvy-visa';
+  /** Ritningshuvudets fält under 04 Skiss → fälten i projektet. */
+  const SP_FALT = { 'sp-fastighet': 'fastighet', 'sp-uppdrag': 'uppdrag', 'sp-ritadav': 'ritadAv', 'sp-nummer': 'ritningsnummer' };
   const inst = lager.las('localStorage', 'terrang-installningar') || {};
   if (inst.intervall) $('intervall').value = inst.intervall;
   if (inst.mesh) $('mesh').value = inst.mesh;
@@ -1139,6 +1143,8 @@
       byggnadshojd: !!(t.byggnader && t.byggnadshojd), vagytor: !!(t.vagar && t.vagytor),
       // Ritade sektioner kommer alltid med, utan kryssruta (0.14.4)
       sektion: !!(state.sektioner && state.sektioner.length),
+      // situationsplanen (0.17.11) kommer med när det finns en byggnad i skissen
+      situationsplan: SITPLAN && sitplanVal().med && planByggnader(state.volymer).length > 0,
     });
   }
 
@@ -1185,7 +1191,8 @@
     const ev = effektivaVal(), f = formatVal();
     const antal = ['dxf', 'xyz', 'csv'].filter(x => f[x]).length + ['hojdpunkter', 'laser', 'trad', 'hom', 'ortofoto', 'byggnader', 'fastigheter', 'marktacke', 'vagar', 'sektion'].filter(x => ev[x]).length;
     const vol = (state.volymer || []).length;
-    $('val-sammanf').innerHTML = `<span>Underlag · ${antal} val</span><span>Platsanalys · ${ev.platsanalys ? `${kn} kapitel` : 'av'}</span><span>Skiss · ${vol ? vol + (vol === 1 ? ' volym' : ' volymer') : '–'}</span>`;
+    visaSitplanVal();
+    $('val-sammanf').innerHTML = `<span>Underlag · ${antal} val</span><span>Platsanalys · ${ev.platsanalys ? `${kn} kapitel` : 'av'}</span><span>Skiss · ${vol ? vol + (vol === 1 ? ' volym' : ' volymer') + (ev.situationsplan ? ' och situationsplan' : '') : '–'}</span>`;
     // Är underlaget redan hämtat för området säger knappen det (AY): då hämtas inget igen.
     const vad = ev.platsanalys ? 'underlag och platsanalys' : 'underlag';
     const minne = typeof Hamtminne !== 'undefined' && state.utsnitt && Hamtminne.galler({ r: state.utsnitt, epsg: state.epsg });
@@ -3240,7 +3247,7 @@
     const { extraInfo, filer, namn, varningar } = kor;
     // --- Samlad DXF i roten: alla DXF-underlag i en fil, en för lokala koordinater och en för SWEREF
     for (const sys of ['lokal', 'sweref']) {
-      const delar = Object.keys(filer).filter(f => f.includes('/') && f.endsWith(`_${sys}.dxf`)).sort();
+      const delar = Object.keys(filer).filter(f => f.includes('/') && !f.startsWith('situationsplan/') && f.endsWith(`_${sys}.dxf`)).sort();
       if (delar.length < 2) continue;
       try {
         filer[`${namn}_samlad_${sys}.dxf`] = Dxf.sammanfoga(delar.map(f => filer[f]));
@@ -3311,6 +3318,7 @@
       sektioner: f => /^sektioner\/.+_sektioner\.pdf$/.test(f),
       skuggor: f => /^skuggor\/.+_skuggstudie\.pdf$/.test(f),
       fasadsol: f => /^fasadsol\/.+\.pdf$/.test(f),
+      situationsplan: f => /^situationsplan\/.+\.pdf$/.test(f),
     };
     let nagon = false;
     document.querySelectorAll('.oppna-pdf').forEach(b => {
@@ -3488,8 +3496,8 @@
     skapaSkissfiler: 'Skissfilerna', skapaTerrangIfc: 'Terrängen som IFC', skapaKoordinatkryss: 'Koordinatkryssen', skapaSkydd: 'Skydd', skapaSektioner: 'Sektionerna', skapaFastigheter: 'Fastighetsindelningen', skapaMarktacke: 'Marktäcket',
     skapaStrandskydd: 'Strandskyddet', skapaOrtofoto: 'Ortofotot', skapaVagar: 'Vägarna', skapaSol: 'Solen',
     skapaFasadsol: 'Sol på fasaderna', skapaArchicad: 'Platsen för Archicad', skapaLagerPdf: 'Lager-PDF:en', skapaBlad: 'Platsanalysbladet', skrivBildguide: 'Bildguiden',
-    skapaProjektfilen: 'Projektfilen', skapaSamladDxf: 'Den samlade DXF:en', skapaSamladIfc: 'Den samlade IFC:n', forberedZip: 'Zip-filen', noteraHamtminne: 'Hämtminnet' };
-  const SKAPA_STEG = [skapaTerrang, skapaLaser, skapaByggnader, stallVolymerPaMarken, skapaAnalyser, skapaMarklager, skapaSkissfiler, skapaTerrangIfc, skapaKoordinatkryss, skapaSkydd, skapaSektioner, skapaFastigheter, skapaMarktacke, skapaStrandskydd, skapaOrtofoto, skapaVagar, skapaSol, skapaFasadsol, skapaArchicad, skapaLagerPdf, skapaBlad, skrivBildguide, skapaProjektfilen, skapaSamladDxf, skapaSamladIfc, forberedZip, noteraHamtminne, visaKlart];
+    skapaProjektfilen: 'Projektfilen', skapaSitplan: 'Situationsplanen', skapaSamladDxf: 'Den samlade DXF:en', skapaSamladIfc: 'Den samlade IFC:n', forberedZip: 'Zip-filen', noteraHamtminne: 'Hämtminnet' };
+  const SKAPA_STEG = [skapaTerrang, skapaLaser, skapaByggnader, stallVolymerPaMarken, skapaAnalyser, skapaMarklager, skapaSkissfiler, skapaTerrangIfc, skapaKoordinatkryss, skapaSkydd, skapaSektioner, skapaFastigheter, skapaMarktacke, skapaStrandskydd, skapaOrtofoto, skapaVagar, skapaSitplan, skapaSol, skapaFasadsol, skapaArchicad, skapaLagerPdf, skapaBlad, skrivBildguide, skapaProjektfilen, skapaSamladDxf, skapaSamladIfc, forberedZip, noteraHamtminne, visaKlart];
 
   // Avbryt (0.16.8): stoppar hämtningarna direkt och körningen före nästa steg
   let skapaStopp = null;
@@ -4247,64 +4255,129 @@
     }
     sparaVolymer(); ritaVolymer();
   }
+  /** Situationsplanens val (0.17.11): { med, format, liggande, skala }. */
+  function sitplanVal() {
+    const v = lager.las('localStorage', SITPLAN_VAL) || {};
+    return { med: v.med !== false, format: v.format === 'a4' ? 'a4' : 'a3', liggande: v.liggande !== false, skala: Number(v.skala) === 500 ? 500 : 400 };
+  }
   /**
-   * Situationsplanen som PDF eller DXF (0.16.0). Anropas direkt vid klicket i planvyn, så att PDF-fliken
-   * hinner öppnas innan något väntas in.
+   * Det som planvyn ritar mot och som situationsplanen redovisar, ur ett underlag s (state.senaste, eller
+   * kor.senaste medan det skapas): husen (också de dolda, med dolt: true), gränserna, ytorna och kartlagren.
    */
-  /** Kartdeklarationens uppgifter ur det senaste underlaget (0.17.6, HMK 3.4.3). */
-  function kartdeklaration() {
-    const s = state.senaste;
-    return { laserDatum: (s && s.laserDatum) || '', fastighetDatum: (s && s.fastighetDatum) || '' };
-  }
-  async function skapaSituationsplan(typ, d, und) {
-    const ram = d.ram, p = state.proj ? state.proj.d.projekt : {};
-    const namn = (p.fastighet || $('projekt').value.trim() || 'situationsplan').replace(/[\\/:*?"<>|]+/g, '_');
-    const ersatta = Kropp.ersatta(d.volymer);
-    const u = und.underlag || {};
-    const data = {
-      volymer: d.volymer, granser: und.granser, ytor: und.ytor, visa: d.visa, ledare: d.ledare || [],
-      underlag: { kurvor: u.kurvor, trad: d.trad || u.trad, vagar: u.vagar, skydd: u.skydd, tradsymbol: tradsymbol(), hojd: markhojdVid },
-      deklaration: kartdeklaration(),
-      // modellerna ur biblioteket (0.17.7): namn, bidragsgivare och licens
-      omgivningKalla: typeof Bibliotek !== 'undefined' ? Bibliotek.kallrad(state.volymer) || null : null,
-      kallor: [d.visa.vagar && u.vagar ? 'Vägar © OpenStreetMap-bidragsgivare (ODbL).' : '',
-        d.visa.skydd && u.skydd ? `Skydd: ${(u.skydd.natur || []).some(o => o.kalla === 'osm') ? 'Naturvårdsverket och OpenStreetMap' : 'Naturvårdsverket'}, Riksantikvarieämbetet; strandskyddet är en indikation${u.skydd.strand && u.skydd.strand.kalla ? ` (vatten: ${u.skydd.strand.kalla})` : ''}.` : '',
-        d.visa.kurvor && u.kurvor ? 'Höjdkurvor ur Lantmäteriets markhöjdmodell.' : '',
-        state.puMarkning || ''].filter(Boolean).join(' ') || null,
-      hus: und.hus.filter(b => !ersatta.has(String(b.id))),
-      zonNamn: T.zon(state.epsg).namn, centrum: ram.centrum, format: ram.format, liggande: ram.liggande, skala: ram.skala,
-      // norrpilen visar sann nord i planens mitt (0.16.6, ägarens beslut 28 november)
-      sannNord: (() => { try { const [lat, lon] = tillLatLng(state.epsg)(ram.centrum); return -konvergens(state.epsg, lat, lon); } catch (e) { return null; } })(),
-      uppgifter: { fastighet: p.fastighet || $('projekt').value.trim(), kommun: state.kommun ? state.kommun.namn : p.kommun, uppdrag: p.uppdrag, ritadAv: p.ritadAv, ritningsnummer: p.ritningsnummer, datum: idag() },
+  function planUnderlag(s) {
+    const hv = husval(), o = s && s.ortofoto;
+    const hus = s && s.byggnaderAlla ? Objektval.tillampaHus(s.byggnaderAlla, hv, { medDolda: true }).byggnader : (s && s.byggnader) || [];
+    return {
+      hus: hus.map(b => ({ id: b.id, fotavtryck: b.fotavtryck, hal: b.hal || [], mark: b.mark, hojd: b.hojd, huvudbyggnad: !!b.huvud, namn: Byggnad.beteckning(b) || 'Befintlig byggnad',
+        dolt: !!(b.id != null && hv[String(b.id)] && hv[String(b.id)].dolt) })),
+      granser: s && s.fastigheter ? s.fastigheter.granser : [],
+      ytor: s && s.fastigheter ? s.fastigheter.ytor : [],
+      underlag: s ? {
+        ortofoto: o && o.bild ? { url: o.bild, x0: o.x0, y1: o.y1, s: o.s, W: o.W, H: o.H } : null,
+        kurvor: s.kurvor || null, trad: Objektval.tillampaTrad(s.tradAlla || [], tradval(), { medDolda: true }).trad,
+        vagar: s.vagar ? { linjer: s.vagar.linjer || [], ytor: s.vagar.ytor || null } : null,
+        skydd: s.strand || Array.isArray(s.natur) || Array.isArray(s.lamningar)
+          ? { strand: s.strand && !s.strand.fel ? s.strand : null, natur: Array.isArray(s.natur) ? s.natur : null, lamningar: Array.isArray(s.lamningar) ? s.lamningar : null } : null,
+      } : {},
     };
-    if (typ === 'dxf') {
-      // DXF:en byggs före spardialogen (0.16.4, DF): ett fel efteråt lämnade en tom fil på disken
-      const filnamn = `${namn}_situationsplan.dxf`;
-      let blob;
-      try { blob = new Blob([Situationsplan.dxf(Object.assign({ markning: state.puMarkning || null }, data))], { type: 'application/dxf' }); } catch (e) {
-        console.error(e);
-        visaStatus('Situationsplanen kunde inte skapas som DXF: ' + e.message);
-        return;
-      }
-      const mal = await valjFil(filnamn, 'application/dxf', 'DXF');
-      if (mal === AVBRUTET) return;
-      await skrivFil(mal, blob, filnamn);
-      return;
-    }
-    const filnamn = `${namn}_situationsplan_1-${ram.skala}_${ram.format.toUpperCase()}.pdf`;
-    const flik = oppnaPdfFlik(filnamn);
-    const mal = flik ? null : await valjFil(filnamn, 'application/pdf', 'PDF');
-    if (mal === AVBRUTET) return;
-    try {
+  }
+  /** Ritningshuvudets fält ur projektet. */
+  function planUppgifter() {
+    const p = state.proj ? state.proj.d.projekt : {};
+    return { fastighet: p.fastighet || $('projekt').value.trim(), uppdrag: p.uppdrag, ritadAv: p.ritadAv, ritningsnummer: p.ritningsnummer };
+  }
+  function satPlanUppgifter(delar) {
+    if (!state.proj) return;
+    Object.assign(state.proj.d.projekt, delar);
+    planeraSpara(); visaSitplanVal();
+  }
+  /** Allt som Situationsplan.pdf och Situationsplan.dxf behöver, ur underlaget s och kropparna. markning: upplysningen (JI). */
+  function sitplanData(s, volymer, markning) {
+    const epsg = s.epsg, val = sitplanVal(), und = planUnderlag(s), u = und.underlag, p = state.proj ? state.proj.d.projekt : {};
+    const visa = Object.assign({}, Planvy.VISA, lager.las('localStorage', PLANVISA) || {});
+    const tillZon = franTM(epsg), ersatta = Kropp.ersatta(volymer);
+    const centrum = p.ramCentrum ? tillZon(p.ramCentrum) : Situationsplan.mitt(volymer, s.r);
+    const g = s.rutnat;
+    return {
+      volymer, granser: und.granser, ytor: und.ytor, visa,
+      ledare: (state.ledareTM || []).map(l => ({ id: l.id, text: l.text, pts: l.pts.map(tillZon) })),
+      underlag: { kurvor: u.kurvor, trad: u.trad, vagar: u.vagar, skydd: u.skydd, tradsymbol: tradsymbol(), hojd: (x, y) => (g ? Analys.nod(g, g.z, x, y) : NaN) },
+      // kartdeklarationens uppgifter (0.17.6, HMK 3.4.3)
+      deklaration: { laserDatum: s.laserDatum || '', fastighetDatum: s.fastighetDatum || '' },
+      // modellerna ur biblioteket (0.17.7): namn, bidragsgivare och licens
+      omgivningKalla: typeof Bibliotek !== 'undefined' ? Bibliotek.kallrad(volymer) || null : null,
+      kallor: [visa.vagar && u.vagar ? 'Vägar © OpenStreetMap-bidragsgivare (ODbL).' : '',
+        visa.skydd && u.skydd ? `Skydd: ${(u.skydd.natur || []).some(o => o.kalla === 'osm') ? 'Naturvårdsverket och OpenStreetMap' : 'Naturvårdsverket'}, Riksantikvarieämbetet; strandskyddet är en indikation${u.skydd.strand && u.skydd.strand.kalla ? ` (vatten: ${u.skydd.strand.kalla})` : ''}.` : '',
+        visa.kurvor && u.kurvor ? 'Höjdkurvor ur Lantmäteriets markhöjdmodell.' : '',
+        markning || ''].filter(Boolean).join(' ') || null,
+      markning: markning || null,
+      hus: und.hus.filter(b => !b.dolt && !ersatta.has(String(b.id))),
+      zonNamn: T.zon(epsg).namn, centrum, format: val.format, liggande: val.liggande, skala: val.skala,
+      // norrpilen visar sann nord i planens mitt (0.16.6, ägarens beslut 28 november)
+      sannNord: (() => { try { const [lat, lon] = tillLatLng(epsg)(centrum); return -konvergens(epsg, lat, lon); } catch (e) { return null; } })(),
+      uppgifter: Object.assign(planUppgifter(), { kommun: state.kommun ? state.kommun.namn : p.kommun, datum: idag() }),
+    };
+  }
+  /** Projektets byggnader: de som ger en situationsplan (inte omgivningen, murar, skivor och pelare). */
+  function planByggnader(vol) { return (vol || []).filter(v => !Kropp.omgivning(v) && !Kropp.ejByggnad(v)); }
+  /**
+   * Situationsplanen bland de andra filerna (0.17.11): PDF i skala och DXF i lokala koordinater och SWEREF. Görs när
+   * det finns minst en byggnad i skissen, med måtten, golven, entréerna och ledarna som de står i Rita i plan.
+   */
+  async function skapaSitplan(kor) {
+    const { X0, Y0, extraInfo, filer, namn, sammanExtra, senaste, varningar } = kor;
+    if (!kor.val.situationsplan) return;
+    const byggnader = planByggnader(senaste.volymer);
+    if (!byggnader.length) return;
+    await laddaPdf();
+    const d = sitplanData(senaste, senaste.volymer, kor.pu && kor.puProdukter.length ? Pu.markning(kor.puProdukter) : '');
+    const f = `${d.format.toUpperCase()}, 1:${d.skala}`, z = Situationsplan.ram(d).zon;
+    filer[`situationsplan/${namn}_situationsplan_1-${d.skala}_${d.format.toUpperCase()}.pdf`] = Situationsplan.pdf(Object.assign({ fonter }, d));
+    filer[`situationsplan/${namn}_situationsplan_lokal.dxf`] = Situationsplan.dxf(Object.assign({}, d, { dx: X0, dy: Y0 }));
+    filer[`situationsplan/${namn}_situationsplan_sweref.dxf`] = Situationsplan.dxf(d);
+    const utanfor = byggnader.filter(v => v.fotavtryck.some(([x, y]) => x < z.xmin || x > z.xmax || y < z.ymin || y > z.ymax));
+    if (utanfor.length) varningar.push(`Situationsplanen: ${utanfor.length === 1 ? `${utanfor[0].namn || 'en byggnad'} ryms` : `${utanfor.length} byggnader ryms`} inte på ${f}. Välj en annan skala eller ett annat format under 04 Skiss, eller flytta ramen i Rita i plan.`);
+    extraInfo.push('', 'SITUATIONSPLAN',
+      `  situationsplan/: ${f}, med det som är ritat i Rita i plan: byggnaderna med yttermått, färdigt golv och entréer${d.granser.length ? ' och mått till tomtgräns' : ''}.`,
+      ...(d.granser.length ? ['  Gränserna är Lantmäteriets och inte rättsligt säkerställda, så måtten till dem är ungefärliga.'] : ['  Fastighetsgränserna är inte med: välj Fastighetsgränser under 02 Underlag för att få mått till tomtgräns.']),
+      '  Fråga kommunen vilket kartunderlag som krävs innan planen används i en ansökan om bygglov.',
+      '  DXF:erna har ett lager per innehåll (SITPLAN_…). De ingår inte i den samlade DXF:en, som redan har gränserna och husen.');
+    sammanExtra.push(['Situationsplan', f + (d.granser.length ? '' : ', utan fastighetsgränser')]);
+  }
+  if (window.TERRANG_TEST) {   // testkrok: situationsplanen av det som är ritat just nu, utan att skapa om underlaget
+    window.TERRANG_TEST.situationsplan = async typ => {
+      const s = state.senaste, d = sitplanData(s, state.volymer, state.puMarkning);
+      if (typ === 'dxf') return Situationsplan.dxf(d);
       await laddaPdf();
-      const blob = new Blob([Situationsplan.pdf(Object.assign({ fonter }, data))], { type: 'application/pdf' });
-      if (flik) visaPdfIFlik(flik, blob, filnamn); else await skrivFil(mal, blob, filnamn);
-    } catch (e) {
-      console.error(e);
-      if (flik && !flik.closed) flik.close();
-      visaStatus('Situationsplanen kunde inte skapas: ' + e.message);
+      const b = new Uint8Array(Situationsplan.pdf(Object.assign({ fonter }, d)));
+      let t = ''; for (let i = 0; i < b.length; i += 0x8000) t += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+      return btoa(t);
+    };
+  }
+  // Valen under 04 Skiss: om planen ska med, format, skala och ritningshuvudet
+  function visaSitplanVal() {
+    $('g-situationsplan').hidden = !SITPLAN;
+    if (!SITPLAN) return;
+    const v = sitplanVal(), u = planUppgifter();
+    $('sp-med').checked = v.med; $('sp-format').value = `${v.format}:${v.liggande ? 1 : 0}`; $('sp-skala').value = String(v.skala);
+    $('sp-val').hidden = !v.med;
+    for (const [id, f] of Object.entries(SP_FALT)) if (document.activeElement !== $(id)) $(id).value = u[f] || '';
+    $('sf-situationsplan').textContent = !v.med ? 'inte med' : `${v.format.toUpperCase()} · 1:${v.skala}${planByggnader(state.volymer).length ? '' : ' · när en byggnad är ritad'}`;
+  }
+  /** Ett val om situationsplanen är ändrat: resten av underlaget gäller fortfarande, men planen är från förra gången. */
+  function sitplanAndrad() {
+    visaSitplanVal();
+    if (state.senaste && planByggnader(state.volymer).length) {
+      $('skapa').classList.remove('gjord');
+      visaStatus('Situationsplanens val är ändrade. Välj Uppdatera för att göra om planen.');
     }
   }
+  ['sp-med', 'sp-format', 'sp-skala'].forEach(id => $(id).addEventListener('change', () => {
+    const [format, l] = $('sp-format').value.split(':');
+    lager.spara('localStorage', SITPLAN_VAL, { med: $('sp-med').checked, format, liggande: l === '1', skala: Number($('sp-skala').value) });
+    sitplanAndrad(); sammanfatta();
+  }));
+  for (const [id, f] of Object.entries(SP_FALT)) $(id).addEventListener('change', () => { satPlanUppgifter({ [f]: $(id).value.trim() }); sitplanAndrad(); });
   /**
    * Sidan bakom en öppen planvy eller 3D-vy går inte att nå (0.16.3, D6): förut kom man med Tab till Skapa och
    * till en andra 3D-vy bakom den öppna. Planvyn kan öppnas ovanpå 3D-vyn, och då är 3D-vyn bakgrund.
@@ -4321,50 +4394,33 @@
     if (planvy) planvy.stang();
     if (!$('vy3d').hidden) stang3d();
   }
-  /** Situationsplanen är dold sedan 0.17.10 (visaSituationsplan i config.js; testerna sätter TERRANG_SITUATIONSPLAN). */
-  const SITPLAN = window.TERRANG_SITUATIONSPLAN != null ? !!window.TERRANG_SITUATIONSPLAN : !!KONF.visaSituationsplan;
   function oppnaPlanvy() {
     if (planvy) return;
     if (!state.utsnitt) { visaStatus('Rita ett utsnitt under 01 Plats först.'); return; }
     volymerIZon();
     const s = state.senaste && state.senaste.epsg === state.epsg ? state.senaste : null;
     // också de dolda husen (dolt: true), som planvyn visar utgråade med Se dolda (0.16.6, BP)
-    const hv = husval(), hus = s && s.byggnaderAlla ? Objektval.tillampaHus(s.byggnaderAlla, hv, { medDolda: true }).byggnader : (s && s.byggnader) || [];
-    const granser = s && s.fastigheter ? s.fastigheter.granser : [];
+    const { hus, granser, ytor, underlag } = planUnderlag(s);
     const saknas = [!granser.length && 'fastighetsgränser', !hus.length && 'byggnader'].filter(Boolean);
     planAndrad = false;
-    // underlaget som i kartan (0.16.1)
-    const o = s && s.ortofoto;
-    const underlag = s ? {
-      ortofoto: o && o.bild ? { url: o.bild, x0: o.x0, y1: o.y1, s: o.s, W: o.W, H: o.H } : null,
-      kurvor: s.kurvor || null, trad: tradForPlan(),
-      vagar: s.vagar ? { linjer: s.vagar.linjer || [], ytor: s.vagar.ytor || null } : null,
-      skydd: s.strand || Array.isArray(s.natur) || Array.isArray(s.lamningar)
-        ? { strand: s.strand && !s.strand.fel ? s.strand : null, natur: Array.isArray(s.natur) ? s.natur : null, lamningar: Array.isArray(s.lamningar) ? s.lamningar : null } : null,
-    } : {};
     const tillZon = franTM(state.epsg), franZon = tillTM(state.epsg);
     document.body.classList.add('planvy-oppen');
     planvy = Planvy.oppna($('planvy'), {
       volymer: state.volymer, granser, redovisning: SITPLAN,
-      ytor: s && s.fastigheter ? s.fastigheter.ytor : [],
-      hus: hus.map(b => ({ id: b.id, fotavtryck: b.fotavtryck, hal: b.hal || [], mark: b.mark, hojd: b.hojd, huvudbyggnad: !!b.huvud, namn: Byggnad.beteckning(b) || 'Befintlig byggnad',
-        dolt: !!(b.id != null && hv[String(b.id)] && hv[String(b.id)].dolt) })),
+      ytor, hus,
       husAndrat: s && s.byggnaderAlla ? husIPlan : null,
       utsnitt: state.utsnitt, zonNamn: T.zon(state.epsg).namn, sannNord: -utsnittsMitt().konvergens,
       markhojd: markhojdVid, nyttId: () => Utbyte.nyttId(), andrad: skissFranPlan,
       // Ersätt i planvyn ger samma förenklade kropp som i 3D-vyn (0.17.6, HX)
       kroppAvHus: h => { const b = ((s && (s.byggnaderAlla || s.byggnader)) || []).find(x => x.id != null && String(x.id) === String(h.id)) || h; try { return kroppAvHus(b); } catch (err) { console.error(err); return null; } },
-      ram: lager.las('localStorage', 'terrang-situationsplan') || null,
-      ramAndrad: r => lager.spara('localStorage', 'terrang-situationsplan', r),
+      ram: sitplanVal(),
       // ramen flyttad av användaren (0.16.4, DF), i projektet i SWEREF 99 TM
       ramCentrum: state.proj && state.proj.d.projekt.ramCentrum ? tillZon(state.proj.d.projekt.ramCentrum) : null,
       ramCentrumAndrad: c => { if (!state.proj) return; state.proj.d.projekt.ramCentrum = c ? franZon(c) : null; planeraSpara(); },
-      uppgifter: () => { const p = state.proj ? state.proj.d.projekt : {}; return { fastighet: p.fastighet || $('projekt').value.trim(), uppdrag: p.uppdrag, ritadAv: p.ritadAv, ritningsnummer: p.ritningsnummer }; },
-      satUppgifter: delar => { if (!state.proj) return; Object.assign(state.proj.d.projekt, delar); planeraSpara(); },
-      situationsplan: (typ, d) => skapaSituationsplan(typ, d, { granser, hus: hus.filter(b => !(b.id != null && husval()[String(b.id)] && husval()[String(b.id)].dolt)), ytor: s && s.fastigheter ? s.fastigheter.ytor : [], underlag }),
+      uppgifter: planUppgifter, satUppgifter: satPlanUppgifter,
       underlag,
-      visa: lager.las('localStorage', 'terrang-planvy-visa') || null,
-      visaAndrad: v => lager.spara('localStorage', 'terrang-planvy-visa', v),
+      visa: lager.las('localStorage', PLANVISA) || null,
+      visaAndrad: v => lager.spara('localStorage', PLANVISA, v),
       ledare: (state.ledareTM || []).map(l => ({ id: l.id, text: l.text, pts: l.pts.map(tillZon) })),
       ledareAndrad: l => { state.ledareTM = l.map(x => ({ id: x.id, text: x.text, pts: x.pts.map(franZon) })); planeraSpara(); },
       tradAndrat: s ? tradIPlan : null,
@@ -4382,8 +4438,9 @@
         satVyBakgrund();
         if (planAndrad && state.senaste) {
           $('skapa').classList.remove('gjord');
-          visaStatus('Skissen är ändrad i planvyn. Välj Skapa igen för att räkna om skuggor, horisont och filer med den.');
+          visaStatus('Skissen är ändrad i planvyn. Välj Uppdatera för att räkna om analyserna och filerna med den' + (SITPLAN ? ', också situationsplanen.' : '.'));
         }
+        visaSitplanVal();
         if (window.TERRANG_TEST) window.TERRANG_TEST.planvy = null;
         const k = $('skiss-plan'); if (k && $('vy3d').hidden) k.focus();
       },

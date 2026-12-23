@@ -229,8 +229,15 @@
     return ut.buffer;
   }
 
-  /** Texterna om läget utan konto på instruktions- och Om-sidan (data-pu) syns bara när läget är öppet i webbläsaren. */
-  function visaTexter(dok) { if (aktiv()) dok.querySelectorAll('[data-pu]').forEach(el => { el.hidden = false; }); }
+  /** Texterna om läget utan konto (data-pu) syns bara när läget är öppet i webbläsaren, och de som kräver konto (data-utan-pu) bara annars. */
+  function visaTexter(dok) {
+    if (!aktiv()) return;
+    dok.querySelectorAll('[data-pu]').forEach(el => { el.hidden = false; });
+    // det som bara stämmer när ett eget konto krävs (0.17.11)
+    dok.querySelectorAll('[data-utan-pu]').forEach(el => { el.hidden = true; });
+    // inloggningen blir ett tillval: hopfälld med en egen rubrik
+    dok.querySelectorAll('details[data-pu-tillval]').forEach(el => { el.open = false; });
+  }
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => visaTexter(document)); else visaTexter(document);
   }

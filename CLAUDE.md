@@ -317,8 +317,9 @@ python3 test/ersatt_01710_test.py test/ut ritning
 python3 test/dold_situationsplan_test.py test/ut ritning
 ```
 
-Situationsplanen är dold sedan 0.17.10 (`visaSituationsplan` i `config.js`). Testerna sätter `TERRANG_SITUATIONSPLAN=true` så att
-koden fortsätter att prövas; `dold_situationsplan_test.py` och `ersatt_01710_test.py` kör som besökaren ser appen.
+Situationsplanen skapas med resten av underlaget sedan 0.17.11 (`skapaSitplan`, `visaSituationsplan: true` i `config.js`).
+`dold_situationsplan_test.py` prövar en installation där den är avstängd. Testkroken `TERRANG_TEST.situationsplan('pdf'|'dxf')` ger
+planen av det som är ritat just nu.
 
 `pu/test/pu.test.js` och `pu_test.py` kräver `npm ci` i `pu/` (PU-proxyn, 0.17.10).
 

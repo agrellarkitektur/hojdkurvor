@@ -1369,7 +1369,8 @@
   }
 
   /**
-   * Situationsplanen som DXF (R12) i zonens koordinater, ett lager per innehåll. Texthöjderna följer skalan.
+   * Situationsplanen som DXF (R12), ett lager per innehåll. Texthöjderna följer skalan. I zonens koordinater, eller
+   * i de lokala med dx och dy (nollpunkten; vridningen som i de andra lokala filerna, 0.17.11).
    * opt som pdf (utan format och fonter). Ger texten.
    */
   function dxf(opt) {
@@ -1446,7 +1447,7 @@
         rad(`${p.nr}   N ${fmt(p.y, 3)}   E ${fmt(p.x, 3)}`);
       });
     }
-    return D.skriv(LAGER, obj, { ext, block, markning: opt.markning });
+    return D.skriv(LAGER, obj, { dx: opt.dx || 0, dy: opt.dy || 0, ext, block, markning: opt.markning });
   }
 
   return { nivagranser, rundKropp, radieGeo, KRYSS_STD, entreGeo, entreText, kryssSteg, kryssLinjer, enheter, enhetFor, matt, satAnnot, visaDolda, sidaIKropp, etiketter, skraffering, klippLinje, utanforRutor, hornOrdning, numreradeHorn, ledarGeometri, sidanOmNock, ritning, mattAvst, mattHinder, nrPunkt, nrLinje, gransVinkelratt, ram, rutor, mitt, pdf, dxf, mattText, etikettText, FORMAT };

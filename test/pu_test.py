@@ -190,7 +190,7 @@ try:
             if n.endswith('.dxf'):
                 return re.sub(r'\\U\+([0-9A-F]{4})', lambda m: chr(int(m.group(1), 16)), data.decode('cp1252', 'replace')).replace('\r\n', ' ')
             return (data if n.endswith('.json') else data[:3000]).decode('utf-8', 'replace')
-        ska = [n for n in z.namelist() if re.search(r'(fastigheter|byggnader)/.*\.(dxf|ifc)$|_samlad_.*\.(dxf|ifc)$|_(platsanalys|skuggstudie|sol_pa_fasader|lutning|skyfall|sektioner)\.pdf$|_sektioner\.dxf$|ortofoto[^/]*\.jpg$|^archicad/.*\.(txt|json)$', n)]
+        ska = [n for n in z.namelist() if re.search(r'(fastigheter|byggnader)/.*\.(dxf|ifc)$|_samlad_.*\.(dxf|ifc)$|_(platsanalys|skuggstudie|sol_pa_fasader|lutning|skyfall|sektioner)\.pdf$|^situationsplan/.+|_sektioner\.dxf$|ortofoto[^/]*\.jpg$|^archicad/.*\.(txt|json)$', n)]
         # texten kan vara bruten på rader i DXF-filerna och PDF:erna: sök på det korta stycket och på produkten
         for n in ska:
             t = innehall(n, z.read(n))
@@ -199,22 +199,13 @@ try:
             assert ok, n
         print('  övriga filer:', [n for n in z.namelist() if n not in ska])
         # situationsplanen som PDF och DXF
-        pg.click('#flik-skiss'); pg.click('#skiss-plan'); pg.wait_for_timeout(600)
-        with ctx.expect_page() as ny:
-            pg.click('[data-a=sp-pdf]')
-        with ny.value.expect_download() as dl:
-            ny.value.click('a[download]')
-        filer = [('situationsplan.pdf', open(dl.value.path(), 'rb').read())]
-        with pg.expect_download() as dl:
-            pg.click('[data-a=sp-dxf]')
-        filer.append(('situationsplan.dxf', open(dl.value.path(), 'rb').read()))
+        import base64
+        filer = [('situationsplan.pdf', base64.b64decode(pg.evaluate("TERRANG_TEST.situationsplan('pdf')"))), ('situationsplan.dxf', pg.evaluate("TERRANG_TEST.situationsplan('dxf')").encode('latin-1', 'replace'))]
         for fn, data in filer:
             open(os.path.join(UT, 'pu-' + fn), 'wb').write(data)
             t2 = innehall(fn, data)
             print('  ', 'ok ' if 'ritarbete' in t2 else 'SAKNAS', fn)
             assert 'ritarbete' in t2, fn
-        ny.value.close()
-        pg.click('[data-pv=stang]'); pg.wait_for_timeout(300)
         # Skriv ut i skala: märkningen i källraden
         pg.click('#lp-skriv'); pg.wait_for_timeout(200)
         with ctx.expect_page(timeout=120000) as ny:

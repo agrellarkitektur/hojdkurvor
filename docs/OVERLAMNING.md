@@ -1,10 +1,25 @@
 # Överlämning
 
 Läget när en session slutar, så att nästa kan ta vid. Skrivs om vid varje
-överlämning; historiken finns i git. Senast: 23 december 2026, **0.17.10.1 på `main`** (läget utan konto byggt men stängt,
-situationsplanen dold).
+överlämning; historiken finns i git. Senast: 23 december 2026, **0.17.11 på `main`** (läget utan konto byggt men stängt,
+situationsplanen tillbaka som en del av underlaget, texterna för öppnandet på plats).
 
 ## Läget
+
+- **0.17.11, 23 december (förmiddag)**, ägarens beställning samma dag:
+  - **Situationsplanen som en delmängd av leveransen**: `visaSituationsplan: true`. Planvyn har kvar måtten till tomtgräns, entréerna,
+    ledarna, koordinatlistan och ramen, men inte panelen *Situationsplan* med PDF och DXF. Steget `skapaSitplan` i `SKAPA_STEG` (efter
+    `skapaVagar`) gör PDF och DXF (lokal och SWEREF) i `situationsplan/` när `planByggnader` ger minst en kropp. `sitplanData(s, volymer,
+    markning)` samlar allt ur ett underlag; `planUnderlag(s)` är gemensam med `oppnaPlanvy`. Valen under 04 Skiss (`#g-situationsplan`):
+    `terrang-situationsplan` i localStorage har fått `med`; ritningshuvudets fält ligger i projektet som förut. `Planvy.VISA` är
+    förvalen för Visa. Planen är undantagen ur den samlade DXF:en.
+  - **Texterna**: *Villkor för kartdata* och *Personuppgifter* på Om-sidan. `data-pu` visas när läget är öppet, `data-utan-pu` göms då, och
+    `details[data-pu-tillval]` (inloggningen) fälls ihop (`Pu.visaTexter`, också på kartsidan). Intresseavvägning, registerförteckning,
+    rutiner och lanseringstexter: `texter-oppnandet.md` i claude.ai-projektet.
+  - **Vägkällorna utredda**: `utredning-vagkallor.md` i claude.ai-projektet. NVDB genom Trafikverkets öppna API (CORS öppet, nyckel krävs)
+    föreslås som huvudkälla med OSM som komplement. Inget byggt; ägaren skapar kontot och nyckeln först.
+  - **Servern**: ägaren har kört `pu-drift buffert 0`.
+  - **Inte provat:** iPhone, DXF:erna i Archicad, den riktiga proxyn.
 
 - **0.17.10.1, 23 december**, efter ägarens första prov av läget utan konto (det mesta fungerade):
   - **Vägarna**: Overpass svarade 200 med en XML-felsida. `Vagar.hamta` är omgjord (`lasSvar`, `fragaOverpass`): felsidor och
@@ -2097,14 +2112,15 @@ vilka andra system som passar. Text med EPSG eller SWEREF-namn går före.
 
 ## Nästa session
 
-0.17.10.1 är på `main` med läget utan konto stängt. Före öppnandet (se *Publik visning (0.17.10)* och `docs/PU-KONTROLL.md`):
+0.17.11 är på `main` med läget utan konto stängt. Före öppnandet (se *Publik visning (0.17.10)* och `docs/PU-KONTROLL.md`):
 
 1. **Ägaren på servern:** `pu-drift uppdatera` med det nya skriptet (gränsen `pulaser`; utan den hinner laserdatan inte fram),
    och kontrollera att systemkontot har Laserdata Nedladdning, skog, och Marktäcke Nedladdning, vektor. Grenen `pu-proxy` i apps
    är inte sammanslagen.
 2. **Ägarens prov** med provnyckeln på hojdkurvor.se: JW–KB i `docs/SYNPUNKTER.md`.
-3. **Syftet för fastighetsgränserna** när situationsplanen är dold: ägaren tar ställning (`docs/PU-KONTROLL.md`, *Syftet*).
-4. **Texterna:** intresseavvägning, registerförteckning och integritetstext (Claude kan skriva dem).
+3. **Texterna**: ägaren läser och beslutar intresseavvägningen och registerförteckningen (`texter-oppnandet.md`), och svarar på
+   frågorna överst där (Fastmail, One.coms loggar, spärrlista för invändningar).
+4. **NVDB** (`utredning-vagkallor.md`): när ägaren har en nyckel hos Trafikverket. Helst före marknadsföringen och före vägbyggaren.
 5. Öppna (`pu-drift oppna`, `puOppen: true`) först efter JV.
 
 Kvar från flytten (se `docs/FLYTT.md`): ta bort FTP-hemligheterna och `stang-webbhotellet.yml` när avstängningen är
@@ -2142,6 +2158,8 @@ november). Besluten 1 december står under *Besked 1 december 2026* i `docs/SYNP
 | 0.17.9.1 | Tydligt besked när kontot saknar behörighet (403 utan CORS-huvuden; byggd 15 december) |
 | 0.17.10 | **PU-proxyn**: publik visning av fastighetsgränser, byggnader och ortofoto för besökare utan konto, efter Lantmäteriets beslut LM2026/189237. Proxyn på en egen server hos UpCloud (SE-STO1), läget utan konto, upplysningen och märkningen, kontrollen före publicering (JE–JV) |
 | 0.17.10.1 | Vägarna när Overpass svarar med en felsida, fastighetsgränserna i hela utsnittet utan konto (byggd 23 december; testas som JX, KF) |
+| 0.17.11 | Situationsplanen som en del av underlaget, texterna för öppnandet (byggd 23 december; testas som KG–KI) |
+| 0.17.12 | Förslag: vägarna ur NVDB med OSM som komplement (väntar på ägarens nyckel) |
 | 0.18.0 | Skalet och flik 01–03 (`plan-0.18.0.md`): arbetsgången (CD, CC, BK; Skapa delas i Hämta underlag och Skapa analys), ikonbaserat gränssnitt (BL) och omtaget av gränssnittet (HÖ, IA, IB). Mockupen godkänns först |
 | 0.18.1 | Alternativen och Testa skissen (`plan-0.18.0.md`): alternativ med namn, analyserna per alternativ, rapporten och nedladdningarna |
 | efter 0.18.1 | Vägbyggaren, steg 1–3 i `plan-vagbyggaren.md` (prototyp 1 finns; ägarens besked 4 december). Rättar också IO |

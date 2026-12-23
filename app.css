@@ -1031,3 +1031,13 @@ dialog.bibl-dialog input { width: 100%; box-sizing: border-box; }
 .vy3d-alternativ:hover { opacity: 1; }
 #omgivning-rad select { max-width: 100%; }
 .bibl-status:empty { display: none; }
+
+/* inloggningen som tillval när läget utan konto är öppet (0.17.11) */
+.eget-konto > summary { cursor: pointer; font-size: 14px; padding: 6px 0; text-decoration: underline; text-underline-offset: 3px; }
+.eget-konto > summary[hidden] { display: none; }
+.eget-konto[open] { display: flex; flex-direction: column; gap: inherit; }
+/* villkoren och personuppgifterna på Om-sidan (0.17.11) */
+.artikel .tva.rattsligt { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 36px 72px; }
+.rattsligt > div { display: flex; flex-direction: column; gap: 12px; }
+.rattsligt > div[hidden] { display: none; }
+.rattsligt h3 { margin: 0; }

@@ -342,8 +342,8 @@ python3 test/situationsplan_test.py test/ut ritning
 planvyn och prövar att de är en byggnad med ett yttre skal (sex hörn, ett mått per yttersida,
 BYA med överlappet en gång), att kropparna syns var för sig när en markeras, att ett yttermått
 ändrar kroppen, att ett mått döljs och kommer tillbaka och att ett dras ut, ramen och
-ritningshuvudets fält, PDF:en i en ny flik (`situationsplan.pdf`) och DXF:en
-(`situationsplan.dxf`) med lagren, 3D-vyn, och att fälten, formatet och måtten ligger kvar efter
+färdigt golv och en entré, valen under 04 Skiss, och (0.17.11) att *Uppdatera* lägger PDF:en och DXF:erna (lokal och
+SWEREF) i zip-filen, med lagren, texterna och koordinaterna, 3D-vyn, och att fälten, formatet och måtten ligger kvar efter
 omladdning. Skärmbilder `situationsplan_1_skal_<tema>.png`, `_2_markerad`, `_3_ram`, `_4_3d`.
 
 Enhetstestet för situationsplanen (`node test/situationsplan.test.js`, 0.16.0) prövar enheterna
@@ -494,8 +494,8 @@ husen och gränserna, och spärren i Dela.
 python3 test/dold_situationsplan_test.py test/ut ritning
 ```
 
-Rita i plan och 3D-vyn som besökaren ser dem, med situationsplanen dold (`visaSituationsplan: false`): inga verktyg, mått, menyer
-eller texter om den, och att entréer, ledare och val i ett projekt ligger kvar. De andra testerna sätter
+Rita i plan, 3D-vyn och 04 Skiss i en installation med `visaSituationsplan: false` (testkroken `TERRANG_SITUATIONSPLAN = false`): inga
+verktyg, mått, menyer eller val för situationsplanen och ingen plan i filerna, och att entréer, ledare och val i ett projekt ligger kvar. De andra testerna sätter
 `window.TERRANG_SITUATIONSPLAN = true`.
 
 ## Testdata

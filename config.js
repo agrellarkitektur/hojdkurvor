@@ -33,9 +33,9 @@ window.TERRANG_KONFIG = {
   // cad-apa, Spara platsfil). Dolda tills cad-apa är i beta (0.16.6).
   visaCadApa: false,
 
-  // Situationsplanen i Rita i plan (0.17.10): måtten till tomtgräns, entrépilarna, ledarna, koordinatlistan,
-  // ritningshuvudet och PDF/DXF. Dold tills funktionen utvecklas vidare; koden och testerna finns kvar.
-  visaSituationsplan: false,
+  // Måtten till tomtgräns, entréerna, ledarna och koordinatlistan i Rita i plan, och situationsplanen (PDF och
+  // DXF) bland filerna när underlaget skapas (0.17.11). false döljer alltihop, som i 0.17.10.
+  visaSituationsplan: true,
 
   // Läget utan konto (0.17.10): allt från Lantmäteriet som appen använder genom
   // PU-proxyn hos UpCloud i Stockholm (pu/, Lantmäteriets beslut LM2026/189237). Används bara

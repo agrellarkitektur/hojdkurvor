@@ -1,17 +1,18 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Agrell Arkitektur AB
 """
-Gränssnittstest för den dolda situationsplanen (0.17.10, visaSituationsplan: false i config.js).
+Gränssnittstest för en installation med visaSituationsplan: false i config.js (så var appen i 0.17.10). Sedan 0.17.11 är
+det true; testet slår av det med testkroken.
 
     python3 test/server.py test/data . &
     python3 test/dold_situationsplan_test.py <utkatalog> [tema]
 
-- Som besökaren ser det (utan testkroken TERRANG_SITUATIONSPLAN): Rita i plan har inga verktyg, val, mått eller menyer
+- Avstängt: Rita i plan har inga verktyg, val, mått eller menyer
   för situationsplanen (Entré, Ledare, Fastighet, avstånd till tomtgräns, koordinatlista, ram, PDF, DXF).
 - Att rita, måttsätta byggnaden, flytta och fästa mot gränsen fungerar som förut.
 - Entréer, ledare och val som redan finns ligger kvar i projektet och kommer tillbaka med flaggan på.
 - I 3D-vyn står inget avstånd till fastighetsgränsen efter ett snäpp mot den.
-- Inga synliga texter i appen och instruktionerna nämner situationsplanen.
+- Under 04 Skiss finns inga val för situationsplanen, och ingen plan kommer med i underlaget.
 """
 import sys, re, os
 UT = sys.argv[1] if len(sys.argv) > 1 else 'test/ut'
@@ -20,7 +21,7 @@ os.makedirs(UT, exist_ok=True)
 from playwright.sync_api import sync_playwright
 ROT = 'http://127.0.0.1:8765'
 INIT = f"""window.TERRANG_DL_ROT='{ROT}'; window.TERRANG_STAC_BAS='{ROT}'; window.TERRANG_API_BAS='{ROT}'; window.TERRANG_TEST={{}};
-if (sessionStorage.getItem('prov-sitplan')) window.TERRANG_SITUATIONSPLAN = true;
+window.TERRANG_SITUATIONSPLAN = !!sessionStorage.getItem('prov-sitplan');
 try {{ localStorage.setItem('terrang-tema', '{TEMA}'); }} catch (e) {{}}
 delete window.showSaveFilePicker;"""
 T = 'TERRANG_TEST.planvy._test'
@@ -33,7 +34,7 @@ with sync_playwright() as p:
     ctx.add_init_script(INIT)
     ctx.route(re.compile(r'https://.*(openstreetmap|opentopomap|arcgis|nominatim|kumi|private\.coffee).*'), lambda r: r.abort())
     pg.goto('http://localhost:8765/index.html'); pg.wait_for_timeout(800)
-    assert pg.evaluate('TERRANG_KONFIG.visaSituationsplan') is False
+    assert pg.evaluate('TERRANG_KONFIG.visaSituationsplan') is True and not pg.evaluate('window.TERRANG_SITUATIONSPLAN')
     pg.click('#rita'); box = pg.locator('#karta').bounding_box()
     cx, cy = box['x'] + box['width'] * 0.45, box['y'] + box['height'] * 0.6
     pg.mouse.move(cx, cy); pg.mouse.down(); pg.mouse.move(cx + 40, cy + 30, steps=5); pg.mouse.up()
@@ -66,7 +67,6 @@ with sync_playwright() as p:
     oppna()
     print('1) verktyg:', verktyg())
     assert not {'entre', 'ledare', 'fast'} & set(verktyg()) and {'valj', 'rekt', 'flytta', 'rotera', 'trad'} <= set(verktyg())
-    assert pg.locator('#planvy .pv-sitplan').count() == 0
     val = [e.get_attribute('data-visa') for e in pg.locator('#planvy [data-visa]').all()]
     print('   val under Visa:', val)
     assert 'matt' in val and not {'grans', 'koord', 'koordlista', 'kryss', 'entre', 'ram'} & set(val)
@@ -116,7 +116,7 @@ with sync_playwright() as p:
         pg.evaluate("sessionStorage.setItem('prov-sitplan', '1')" if pa else "sessionStorage.removeItem('prov-sitplan')")
         pg.reload(); pg.wait_for_timeout(2500); oppna()
     ladda(True)
-    assert {'entre', 'ledare', 'fast'} <= set(verktyg()) and pg.locator('#planvy .pv-sitplan').count() == 1, 'allt finns med flaggan på'
+    assert {'entre', 'ledare', 'fast'} <= set(verktyg())  and pg.locator('#planvy [data-visa=grans]').count() == 1, 'allt finns med flaggan på'
     pg.check('#planvy [data-visa=koordlista]')
     pg.evaluate(f"{T}.zooma(539832, 6427730, 12)"); pg.wait_for_timeout(150)
     f = pg.evaluate(f"{T}.S.volymer[0].fotavtryck")
@@ -134,13 +134,12 @@ with sync_playwright() as p:
     c = las(); print('   med flaggan igen:', c); assert c == a, 'inget gick förlorat'
     pg.evaluate("sessionStorage.removeItem('prov-sitplan')")
 
-    # 5. texterna i appen och instruktionerna (Ändringar på Om-sidan och licenstexterna undantagna)
-    for sida in ('index.html', 'instruktioner.html', 'bestall.html'):
-        pg.goto('http://localhost:8765/' + sida); pg.wait_for_timeout(500)
-        t = pg.evaluate("document.body.textContent.replace(/\\s+/g, ' ')")
-        m = re.search(r'situationsplan|mått till tomtgräns|entrépil', t, re.I)
-        assert not m, (sida, m and t[max(0, m.start() - 80):m.end() + 60])
-    print('5) texterna ok')
+    # 5. inga val under 04 Skiss och ingen plan i filerna
+    pg.click('[data-pv=stang]'); ladda(False); pg.click('[data-pv=stang]'); pg.click('#flik-skiss')
+    assert not pg.is_visible('#g-situationsplan')
+    pg.click('#skapa'); pg.wait_for_timeout(300)
+    pg.wait_for_function("!document.getElementById('skapa').disabled && !document.getElementById('resultat').hidden", timeout=240000)
+    assert 'Situationsplan' not in pg.text_content('#sammanfattning'); print('5) ingen plan i underlaget')
     print('konsolfel:', fel); assert not fel
     print('dold_situationsplan_test: godkänt')
     browser.close()

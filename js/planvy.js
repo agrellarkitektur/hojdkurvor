@@ -17,8 +17,8 @@
  *     till3d,             (valfri) öppnar 3D-vyn
  *     stangd(),           anropas när fönstret stängs
  *     saknas,             (valfri) text om underlag som saknas (gränser, byggnader)
- *     situationsplan(typ, { volymer, visa, ram }) (valfri, 0.16.0) skapar PDF ('pdf') eller DXF ('dxf')
- *     ram,                (valfri) { format, liggande, skala } för situationsplanen; ramAndrad(ram) när den ändras
+ *     ram,                (valfri) { format, liggande, skala } för situationsplanen, som väljs under 04 Skiss (0.17.11)
+ *                         och skapas med resten av underlaget
  *     uppgifter(), satUppgifter(delar)  (valfria) ritningshuvudets fält: fastighet, uppdrag, ritadAv, ritningsnummer
  *     underlag,           (valfri, 0.16.1) { ortofoto: { url, x0, y1, s, W, H }, kurvor, trad, vagar, skydd } att rita under
  *     visa, visaAndrad(visa)  (valfria, 0.16.1) vad som visas, och när det ändras
@@ -85,6 +85,9 @@
     ['trad', 'Träd', 'G', 'Lägg till, dölj eller ta bort träd'],
     ['fast', 'Fastighet', 'F', 'Hämta fastighetsbeteckningen ur kartan'],
   ];
+  /** Vad som visas från början. Situationsplanen utgår från samma val (0.17.11). */
+  const VISA = { matt: true, ytter: true, relativa: true, grans: true, koord: false, koordlista: false, entre: true, kryss: true, ram: false,
+    orto: true, kurvor: true, trad: true, vagar: false, skydd: false };
   /** Verktygen som bara behövs för situationsplanen. */
   const BARA_REDOVISNING = ['entre', 'ledare', 'fast'];
   // ikonerna på verktygen (0.17.1), i samma stil som paletten i 3D-vyn
@@ -130,8 +133,7 @@
       volymer: (opt.volymer || []).map(v => Kr.normalisera(kopia(v))),
       vald: null, verktyg: 'valj', riktning: 0, ortho: false, snapp: true,
       vy: { cx: 0, cy: 0, z: 4 }, ritar: [], markor: [0, 0], traff: null, hovKant: null, hovHus: null,
-      visa: Object.assign({ matt: true, ytter: true, relativa: true, grans: true, koord: false, koordlista: false, entre: true, kryss: true, ram: false,
-        orto: true, kurvor: true, trad: true, vagar: false, skydd: false }, opt.visa || {}),
+      visa: Object.assign({}, VISA, opt.visa || {}),
       ledare: kopia(opt.ledare || []).filter(l => l && Array.isArray(l.pts) && l.pts.length >= 2),
       trad: (opt.underlag && opt.underlag.trad) || [], vm: null,
       ram: Object.assign({ format: 'a3', liggande: true, skala: 400 }, opt.ram || {}),
@@ -903,24 +905,15 @@
       const kryss = ([n, t, ind]) => `<label class="pv-kryss${ind ? ' pv-indrag' : ''}"><input type="checkbox" data-visa="${n}"${S.visa[n] !== false && S.visa[n] ? ' checked' : ''}${ind && S.visa.matt === false ? ' disabled' : ''}> ${t}</label>`;
       const und = [['orto', RED ? 'Ortofoto (bara här)' : 'Ortofoto', U.ortofoto], ['kurvor', 'Höjdkurvor', U.kurvor && U.kurvor.length], ['trad', 'Träd', S.trad.length || opt.tradAndrat],
         ['vagar', 'Vägar', U.vagar], ['skydd', 'Skydd (strandskydd, natur, lämningar)', U.skydd]].filter(x => x[2]);
-      o += `<section><h3>Visa</h3>${[['matt', 'Mått'], ['ytter', 'Yttermått', 1], ['relativa', 'Mått mellan byggnader', 1], ['grans', 'Avstånd till tomtgräns', 1], ['koord', 'Hörnkoordinater'], ['koordlista', 'Numrerade hörn och koordinatlista'], ['kryss', 'Koordinatkryss (PDF och DXF)'], ['entre', 'Entrépil'], ['ram', 'Ritningens ram']]
+      o += `<section><h3>Visa</h3>${[['matt', 'Mått'], ['ytter', 'Yttermått', 1], ['relativa', 'Mått mellan byggnader', 1], ['grans', 'Avstånd till tomtgräns', 1], ['koord', 'Hörnkoordinater'], ['koordlista', 'Numrerade hörn och koordinatlista'], ['entre', 'Entréer'], ['kryss', 'Koordinatkryss på ritningen'], ['ram', 'Ritningens ram']]
         .filter(x => RED || ['matt', 'ytter', 'relativa'].includes(x[0])).map(kryss).join('')}
         ${RED ? `<label class="pv-falt pv-indrag">Koordinatkryss var, m <input data-ksteg inputmode="decimal" value="${S.visa.kryssSteg || SP().KRYSS_STD}"${S.visa.kryss === false ? ' disabled' : ''}></label>` : ''}
+        ${RED && S.visa.ram ? `<p class="pv-not">Ramen visar vad som kommer med på situationsplanen, och det gråa det som ritningshuvudet och texterna täcker. Dra i ramens kant för att flytta den. Format, skala och ritningshuvud väljer du under 04 Skiss.</p>${S.ramCentrum ? '<div class="pv-knappar"><button type="button" class="knapp liten" data-a="ram-mitt" title="Lägg ramen kring byggnaderna igen">Ramen kring byggnaderna</button></div>' : ''}` : ''}
         ${und.length ? `<h4 class="pv-under-rubrik">${RED ? 'Underlag, också på ritningen' : 'Underlag'}</h4>${und.map(([n, t]) => kryss([n, t])).join('')}` : ''}
         ${dolda ? `<div class="pv-knappar"><button type="button" class="knapp liten" data-a="visadolda">Visa dolda mått (${dolda})</button></div>` : ''}
         <p class="pv-not">Klicka på ett mått för att ändra det eller dölja det, dra det för att flytta måttlinjen. ${RED ? 'Måtten till tomtgräns går vinkelrätt mot två gränser: två från långsidan, ett från kortsidan. Gränserna är Lantmäteriets och inte säkerställda; hörnkoordinaterna är det säkra måttet.' : 'Fastighetsgränserna är Lantmäteriets och inte juridiskt säkerställda.'}</p>
         <p class="pv-not">Kroppar med samma status som går in i varandra visas som en byggnad. Markera en av dem för att ändra dem var för sig.</p>
         <p class="pv-not pv-teckn"><span class="pv-t pv-t-ny"></span>Ny <span class="pv-t pv-t-tillbyggnad"></span>Tillbyggnad <span class="pv-t pv-t-befintlig"></span>Befintlig <span class="pv-t pv-t-rivs"></span>Rivs</p></section>`;
-      if (!k && RED && opt.situationsplan) {
-        const u = (opt.uppgifter && opt.uppgifter()) || {}, r = S.ram;
-        o += `<section class="pv-sitplan"><h3>Situationsplan</h3>
-          <label class="pv-falt">Format <select data-ram="format">${[['a3:1', 'A3 liggande'], ['a3:0', 'A3 stående'], ['a4:1', 'A4 liggande'], ['a4:0', 'A4 stående']].map(([v, t]) => `<option value="${v}"${v === r.format + ':' + (r.liggande ? 1 : 0) ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-          <label class="pv-falt">Skala <select data-ram="skala">${[400, 500].map(x => `<option value="${x}"${x === r.skala ? ' selected' : ''}>1:${x}</option>`).join('')}</select></label>
-          ${[['fastighet', 'Fastighet'], ['uppdrag', 'Åtgärd', 'Nybyggnad av enbostadshus'], ['ritadAv', 'Ritad av'], ['ritningsnummer', 'Ritningsnummer']].map(([f, t, ph]) =>
-            `<label class="pv-falt">${t} <input data-u="${f}" maxlength="120" value="${esc(u[f] || '')}"${ph ? ` placeholder="${esc(ph)}"` : ''}></label>`).join('')}
-          <div class="pv-knappar"><button type="button" class="knapp liten" data-a="sp-pdf">PDF</button><button type="button" class="knapp liten" data-a="sp-dxf">DXF</button>${S.ramCentrum ? '<button type="button" class="knapp liten" data-a="ram-mitt" title="Lägg ramen kring byggnaderna igen">Ramen kring byggnaderna</button>' : ''}</div>
-          <p class="pv-not">Ritningshuvudet hämtar kommunen och dagens datum själv. Hämta fastigheten med verktyget Fastighet. Ramen på planen visar vad som kommer med, och det gråa det som ritningshuvudet och texterna täcker. Dra i ramens kant för att flytta den. Underlaget som är ikryssat under Visa kommer med (utom ortofotot). DXF:en är i ${esc(opt.zonNamn || 'zonen')}, med ett lager per innehåll.</p></section>`;
-      }
       panel.innerHTML = o;
       ritaHarlett();
     }
@@ -957,11 +950,6 @@
         else besked('Skriv ett avstånd mellan 1 och 1000 m.');
         return;
       }
-      if (t.dataset.ram) {
-        if (t.dataset.ram === 'format') { const [f, l] = t.value.split(':'); S.ram.format = f; S.ram.liggande = l === '1'; } else S.ram.skala = +t.value;
-        S.visa.ram = true; if (opt.ramAndrad) opt.ramAndrad(Object.assign({}, S.ram)); allt(); return;
-      }
-      if (t.dataset.u) { if (opt.satUppgifter) opt.satUppgifter({ [t.dataset.u]: t.value.trim() }); return; }
       if (!k) return;
       // pelaren (0.17.5.1): formen, måtten, mitten och raden
       if (Kr.pelare(k) && (t.dataset.pf || t.dataset.pr || t.dataset.pm != null)) {
@@ -1037,11 +1025,6 @@
       if (b.dataset.valj) { S.vald = b.dataset.valj; allt(); return; }
       if (b.dataset.a === 'visadolda') { andra(() => SP().visaDolda(S.volymer)); return; }
       if (b.dataset.a === 'ram-mitt') { S.ramCentrum = null; if (opt.ramCentrumAndrad) opt.ramCentrumAndrad(null); allt(); return; }
-      if (b.dataset.a === 'sp-pdf' || b.dataset.a === 'sp-dxf') {
-        panel.querySelectorAll('[data-u]').forEach(el => { if (opt.satUppgifter) opt.satUppgifter({ [el.dataset.u]: el.value.trim() }); });
-        opt.situationsplan(b.dataset.a === 'sp-pdf' ? 'pdf' : 'dxf', { volymer: S.volymer.map(kopia), visa: Object.assign({}, S.visa), ram: Object.assign({ centrum: ramMitt() }, S.ram), ledare: kopia(S.ledare), trad: S.trad });
-        return;
-      }
       const k = vald(), a = b.dataset.a;
       if (!k || !a) return;
       if (a === 'avmarkera') { S.vald = null; allt(); }
@@ -2311,5 +2294,5 @@
     };
   }
 
-  return { oppna };
+  return { oppna, VISA };
 }));

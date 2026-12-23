@@ -258,15 +258,8 @@ with sync_playwright() as p:
     pg.screenshot(path=f'{UT}/smartmeny_2_{TEMA}.png')
 
     # 12. situationsplanen som PDF: texten, ledaren och numren som de dragits
-    with ctx.expect_page(timeout=120000) as ny:
-        pg.click('[data-a=sp-pdf]')
-    flik = ny.value
-    flik.wait_for_selector('a[download]', timeout=120000)
-    with flik.expect_download() as dl:
-        flik.click('a[download]')
-    pdf = open(dl.value.path(), 'rb').read()
+    pdf = __import__('base64').b64decode(pg.evaluate("TERRANG_TEST.situationsplan('pdf')"))
     open(f'{UT}/smartmeny.pdf', 'wb').write(pdf)
-    flik.close()
     txt = subprocess.run(['pdftotext', f'{UT}/smartmeny.pdf', '-'], capture_output=True, text=True).stdout
     print('12) PDF:', len(pdf), 'LÄGENHETER' in txt, 'BYGGNAD 2' in txt)
     assert 'LÄGENHETER' in txt and 'BYGGNAD 2' in txt

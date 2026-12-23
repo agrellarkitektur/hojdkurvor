@@ -3,6 +3,22 @@
 Versionsnumret står i `js/version.js` och visas i felrapporten och i
 platsanalysbladet. En kortare version av listan finns under Ändringar på `om.html`.
 
+## 0.17.11 – 2026-12-23
+
+Situationsplanen är tillbaka som en del av underlaget, och texterna inför öppnandet av läget utan konto är på plats.
+
+- **Situationsplanen** (`visaSituationsplan: true`) har inget eget flöde längre. I Rita i plan finns måtten till tomtgräns,
+  färdigt golv, entréerna, ledarna och koordinatlistan som vanliga verktyg och val. Finns det en byggnad i skissen gör
+  steget `skapaSitplan` planen tillsammans med de andra filerna: PDF i skala, och DXF i både lokala koordinater och
+  SWEREF, i mappen `situationsplan/`. Knapparna PDF och DXF i Rita i plan är borta. DXF:en fanns förut bara i zonens
+  koordinater. Planen kopieras inte in i den samlade DXF:en, som redan har gränserna och husen.
+- **04 Skiss** har gruppen *Situationsplan*: om planen ska med, format, skala, ritningshuvudets fält och *Öppna PDF*. Att
+  ändra dem tömmer inte det som redan är skapat. Ryms en byggnad inte på det valda formatet kommer en varning.
+- **Om-sidan** har avsnitten *Villkor för kartdata* och *Personuppgifter*, länkade från sidfoten och panelen. Det som gäller
+  läget utan konto visas först när det öppnas (`data-pu`).
+- **Läget utan konto** (fortfarande stängt): när det öppnas säger 01 Plats att inget konto behövs, inloggningen fälls ihop
+  som ett tillval, och instruktionerna börjar med det. Text som kräver ett konto göms (`data-utan-pu`).
+
 ## 0.17.10.1 – 2026-12-23
 
 - **Vägarna från OpenStreetMap** gav *Unexpected token '<' … is not valid JSON* när en Overpass-server svarade 200 med en

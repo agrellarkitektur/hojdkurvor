@@ -133,10 +133,10 @@ with sync_playwright() as p:
     assert t1 == 1 and t2 == 0
 
     # 8. fastigheten ur kartan
-    pg.fill('[data-u=fastighet]', ''); pg.dispatch_event('[data-u=fastighet]', 'change')
+    pg.evaluate("(() => { const e = document.getElementById('sp-fastighet'); e.value = ''; e.dispatchEvent(new Event('change')); })()")
     pg.click('[data-verktyg=fast]'); pg.wait_for_timeout(100)
     klick(539796, 6427712); pg.wait_for_timeout(500)
-    fast = pg.input_value('[data-u=fastighet]')
+    fast = pg.evaluate("TERRANG_TEST.byggProjekt().projekt.fastighet")
     print('8) fastighet:', fast)
     assert fast, 'beteckningen hämtad'
 
@@ -154,15 +154,8 @@ with sync_playwright() as p:
     pg.screenshot(path=f'{UT}/planverktyg_1_{TEMA}.png')
 
     # 10. situationsplanen som PDF med underlaget, ledaren och koordinatlistan
-    with ctx.expect_page(timeout=120000) as ny:
-        pg.click('[data-a=sp-pdf]')
-    flik = ny.value
-    flik.wait_for_selector('a[download]', timeout=120000)
-    with flik.expect_download() as dl:
-        flik.click('a[download]')
-    pdf = open(dl.value.path(), 'rb').read()
+    pdf = __import__('base64').b64decode(pg.evaluate("TERRANG_TEST.situationsplan('pdf')"))
     open(f'{UT}/planverktyg.pdf', 'wb').write(pdf)
-    flik.close()
     txt = subprocess.run(['pdftotext', f'{UT}/planverktyg.pdf', '-'], capture_output=True, text=True).stdout
     print('10) PDF:', len(pdf), 'KOORDINATER' in txt, 'Plank' in txt, 'Höjdkurva' in txt)
     assert 'KOORDINATER' in txt and 'Plank 1,8 m' in txt and 'Höjdkurva' in txt and 'Komplementbyggnad' in txt
