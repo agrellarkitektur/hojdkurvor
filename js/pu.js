@@ -3,7 +3,7 @@
 /*
  * Läget utan konto (0.17.10): fastighetsgränser, byggnader, ortofoto, höjddata, laserdata och marktäcke genom PU-proxyn
  * på pu.hojdkurvor.se (UpCloud i Stockholm), med organisationens systemkonto. Lantmäteriets beslut
- * LM2026/189237; kraven JE–JV under 0.17.10 i docs/SYNPUNKTER.md, proxyn i pu/.
+ * LM2026/189237 och LM2026/195389; kraven JE–JV under 0.17.10 i docs/SYNPUNKTER.md, proxyn i pu/.
  *
  * Av tills vidare: läget används bara när config.js har puProxy och antingen puOppen är satt (först
  * när JV är klar) eller webbläsaren har provnyckeln (öppna sidan en gång med ?puprov=…, se
@@ -83,7 +83,8 @@
   // Fastighetsindelning (JM, JN, JO)
   // ------------------------------------------------------------------
   /**
-   * Fastighetsgränserna för den valda fastigheten (punkten [x, y] i zonen) med 100 m runt om.
+   * Fastighetsgränserna i utsnittet (beslut LM2026/195389). punkten [x, y] i zonen används bara när serverns
+   * buffert är över 0: då gäller den fastigheten med bufferten runt om (urval i svaret).
    * Returnerar samma form som Fastighet.hamta, utan listan över fastigheter (JO), och urval.
    */
   async function fastigheter({ utsnitt, epsg, kommuner, punkt }, opt = {}) {
@@ -185,9 +186,7 @@
   function markning(produkter) {
     const p = Object.keys(PRODUKT).filter(k => produkter.includes(k));
     if (!p.length) return '';
-    const anv = p.includes('fastighet')
-      ? 'Uppgifterna får bara användas för ritarbetet för den aktuella fastigheten' + (p.length > 1 ? ' och, för byggnaderna och ortofotot, för det egna ritarbetet.' : '.')
-      : 'Uppgifterna får bara användas för det egna ritarbetet.';
+    const anv = 'Uppgifterna får bara användas för det egna ritarbetet.';
     return `${p.map(k => PRODUKT[k]).join(', ')}. © Lantmäteriet. Bearbetat av Höjdkurvor. Licens: CC BY 4.0. ${anv}`;
   }
 

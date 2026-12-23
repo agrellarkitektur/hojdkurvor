@@ -43,10 +43,10 @@ function las(env = process.env) {
     ursprung: (env.PU_URSPRUNG || 'https://hojdkurvor.se,https://www.hojdkurvor.se').split(',').map(s => s.trim()).filter(Boolean),
 
     /**
-     * JM: fastighetsgränser bara för den valda fastigheten med så här många meter runt om.
-     * 0 = hela utsnittet (först när Lantmäteriet har beviljat kompletteringen; ägarens besked 3).
+     * JM: 0 = fastighetsgränser i hela utsnittet, högst maxYta (Lantmäteriets beslut LM2026/195389,
+     * 23 december 2026). Över 0 = bara den valda fastigheten med så här många meter runt om.
      */
-    fastighetBuffert: tal(env.PU_FASTIGHET_BUFFERT, 100),
+    fastighetBuffert: tal(env.PU_FASTIGHET_BUFFERT, 0),
     /** JR, JT: största yta per hämtning i m² (4 km²). */
     maxYta: tal(env.PU_MAX_YTA, 4e6),
     /** Högst så många kommuner per hämtning (ett utsnitt på 4 km² berör sällan fler än två). */

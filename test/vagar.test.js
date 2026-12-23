@@ -139,5 +139,30 @@ assert.strictEqual(V.ytor(par, r, { cell: 0.25, noder: { bil: [[50, 10]], gang: 
     : Promise.resolve({ ok: true, status: 200, text: async () => JSON.stringify({ elements: [] }) }));
   const v = await V.hamta({ utsnitt, epsg: 3006 });
   assert.strictEqual(v.antal, 0);
+
+  // 0.17.10.1: felsida i XML med status 200 (ägarens logg 23 december)
+  const XML = '<?xml version="1.0" encoding="UTF-8"?><html><body>The server is probably too busy</body></html>';
+  const text = t => Promise.resolve({ ok: true, status: 200, text: async () => t });
+  const vag = JSON.stringify({ elements: [] }), adresser = [];
+  globalThis.fetch = url => { adresser.push(url); return text(url.includes('overpass-api.de') ? XML : vag); };
+  assert.strictEqual((await V.hamta({ utsnitt, epsg: 3006 })).antal, 0);
+  assert.strictEqual(adresser.filter(u => u.includes('overpass-api.de')).length, 3, 'tre försök på huvudservern');
+  assert.ok(adresser[3].includes('overpass.private.coffee'));
+  for (const t of [XML, JSON.stringify({ elements: [], remark: 'runtime error: Query timed out in "query"' })]) {
+    globalThis.fetch = () => text(t);
+    await assert.rejects(V.hamta({ utsnitt, epsg: 3006 }), e => /överbelastat just nu/.test(e.message) && !/token|JSON/.test(e.message));
+  }
+  // först tidsgräns, sedan felsida från reserven, som i loggen
+  globalThis.fetch = (url, o) => (url.includes('overpass-api.de') ? new Promise((_, nej) => o.signal.addEventListener('abort', () => nej(new Error('abort')))) : text(XML));
+  await assert.rejects(V.hamta({ utsnitt, epsg: 3006 }), /överbelastat just nu/);
+  // en trög huvudserver: reserven frågas efter TERRANG_OVERPASS_PARALLELL och den första avbryts
+  self.TERRANG_OVERPASS_TID = 5000; self.TERRANG_OVERPASS_PARALLELL = 20;
+  let avbruten = false; const t0 = Date.now();
+  globalThis.fetch = (url, o) => (url.includes('overpass-api.de') ? new Promise((_, nej) => o.signal.addEventListener('abort', () => { avbruten = true; nej(new Error('abort')); })) : text(vag));
+  assert.strictEqual((await V.hamta({ utsnitt, epsg: 3006 })).antal, 0);
+  assert.ok(avbruten && Date.now() - t0 < 1000);
+  // 400 är ett fel i frågan
+  globalThis.fetch = () => Promise.resolve({ ok: false, status: 400, text: async () => '' });
+  await assert.rejects(V.hamta({ utsnitt, epsg: 3006 }), /svarade 400/);
   console.log('vagar: ok');
 })().catch(e => { console.error(e); process.exit(1); });

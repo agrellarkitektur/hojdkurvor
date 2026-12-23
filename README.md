@@ -164,12 +164,12 @@ en tom lista, och appen använder standardhusen.
 ## PU-proxyn (pu/, 0.17.10)
 
 Fastighetsgränser, byggnader och ortofoto för besökare utan eget konto hos Lantmäteriet, med organisationens
-systemkonto (Lantmäteriets beslut LM2026/189237). Node-tjänst på en egen server hos UpCloud i Stockholm
+systemkonto (Lantmäteriets beslut LM2026/189237 och LM2026/195389). Node-tjänst på en egen server hos UpCloud i Stockholm
 (<https://pu.hojdkurvor.se>), aldrig på VPS:en hos One.com. Den läser kommunfilerna med samma kod som appen
 (`js/kommunfil.js`, `fastighet.js`, `byggnad.js`, `marktacke.js`, `ortofoto.js`) och tar bort attributen och gör urvalet innan
 något skickas:
 
-- `GET /v1/fastighet` – den valda fastigheten med 100 m runt om (`PU_FASTIGHET_BUFFERT`), bara beteckningar,
+- `GET /v1/fastighet` – gränserna i utsnittet (`PU_FASTIGHET_BUFFERT` över 0: bara den valda fastigheten med så många meter runt om), bara beteckningar,
   gränstyp och lägesosäkerhet. `GET /v1/fastighet/vid` – beteckningen vid en punkt.
 - `GET /v1/byggnad` – fotavtrycken, utan attribut. `GET /v1/ortofoto` – bilden över utsnittet som JPEG.
 - `GET /v1/hojd/<ruta>.tif` och `GET /v1/laser/<sökväg>.copc.laz` – Markhöjdmodell och Laserdata skog (öppna data) med
@@ -299,7 +299,7 @@ Vanlig JavaScript utan byggsteg. Varje fil lägger ett globalt objekt på `windo
   kontrollerat mot tjänsterna 19 november 2026
 - Lämningar: pub.raa.se/visning/lamningar_v1/wms (GetFeatureInfo)
 - Översvämning: gis-tjanster.mcf.se, Oversvamningskarteringar (WMS)
-- Vägar, vatten och skyddad natur när Naturvårdsverket inte svarar: overpass-api.de (OpenStreetMap), med overpass.kumi.systems som reserv när den inte svarar (0.16.1)
+- Vägar, vatten och skyddad natur när Naturvårdsverket inte svarar: overpass-api.de (OpenStreetMap), med overpass.private.coffee (f.d. overpass.kumi.systems) som reserv när den inte svarar (0.16.1)
 - Bakgrundskartor: tile.openstreetmap.org, tile.opentopomap.org, samt Esri om
   nyckel finns i config.js
 - Adressök: nominatim.openstreetmap.org

@@ -21,7 +21,7 @@
   'use strict';
   const T = () => (typeof Terrang !== 'undefined' ? Terrang : globalThis.Terrang);
   const URL_STD = 'https://overpass-api.de/api/interpreter';
-  const URL_RESERV = 'https://overpass.kumi.systems/api/interpreter';
+  const URL_RESERV = 'https://overpass.private.coffee/api/interpreter';
 
   // lager, DXF-färg (ACI), linjebredd i utskriften (mm), streckning och slag (bil eller gång)
   const KLASSER = {
@@ -127,6 +127,76 @@
   }
 
   /**
+   * Tolkar ett Overpass-svar med status 200. En överbelastad server kan svara 200 med en felsida (XML eller
+   * HTML), eller med JSON där `remark` säger att frågan avbröts; då kastas ett fel med `felsida` (0.17.10.1).
+   */
+  function lasSvar(text) {
+    let d = null;
+    try { d = JSON.parse(text); } catch (e) { /* felsida eller avhugget svar */ }
+    if (!d || !Array.isArray(d.elements) || /runtime error/i.test(d.remark || '')) throw Object.assign(new Error('svarade med ett fel i stället för data'), { felsida: true });
+    return d;
+  }
+
+  /**
+   * Frågar Overpass (POST) och returnerar svaret som objekt. Vid 429, 502, 503, 504 och felsidor görs två nya
+   * försök med paus (0.13.4), och varje försök har en tidsgräns (0.16.5, DU). Reservservern (0.16.1) frågas när
+   * huvudservern har gett upp eller inte har svarat på 12 s, och det första riktiga svaret gäller (0.17.10.1;
+   * som Geodata.overpass).
+   */
+  function fragaOverpass(fraga) {
+    const S = typeof self !== 'undefined' ? self : globalThis;
+    const pauser = S.TERRANG_PAUSER || [2000, 5000], tid = S.TERRANG_OVERPASS_TID || 40000;
+    const servrar = S.TERRANG_OVERPASS ? [S.TERRANG_OVERPASS] : [URL_STD, URL_RESERV];
+    const TILLF = [429, 502, 503, 504];
+    const stopp = new AbortController();
+    async function en(url) {
+      for (let i = 0; ; i++) {
+        const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), tid), avbrott = () => ctrl.abort();
+        stopp.signal.addEventListener('abort', avbrott);
+        let fel;
+        try {
+          const svar = await fetch(url, { method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(fraga) });
+          if (svar.ok) return lasSvar(await svar.text());
+          fel = Object.assign(new Error(`svarade ${svar.status}`), { status: svar.status });
+        } catch (e) {
+          fel = e.felsida ? e : Object.assign(new Error('svarade inte'), ctrl.signal.aborted ? { tidsgrans: true } : { natfel: true });
+        } finally { clearTimeout(t); stopp.signal.removeEventListener('abort', avbrott); }
+        // ingen ny fråga mot en server som inte svarar, eller när den andra servern redan har svarat
+        if (!(fel.felsida || TILLF.includes(fel.status)) || i >= pauser.length || stopp.signal.aborted) throw fel;
+        await new Promise(klar => setTimeout(klar, pauser[i]));
+        if (stopp.signal.aborted) throw fel;
+      }
+    }
+    return new Promise((resolve, reject) => {
+      const fel = [];
+      let nasta = 0, klocka = null, klar = false;
+      const starta = () => {
+        clearTimeout(klocka);
+        const url = servrar[nasta++];
+        if (nasta < servrar.length) klocka = setTimeout(starta, S.TERRANG_OVERPASS_PARALLELL || 12000);
+        en(url).then(d => {
+          if (klar) return;
+          klar = true; clearTimeout(klocka); stopp.abort(); resolve(d);
+        }, e => {
+          if (klar) return;
+          fel.push(e);
+          if (nasta < servrar.length) starta();
+          else if (fel.length === servrar.length) { klar = true; reject(felText(fel)); }
+        });
+      };
+      starta();
+    });
+
+    function felText(fel) {
+      const reserv = servrar.length > 1, over = fel.find(e => e.felsida || TILLF.includes(e.status)), svarade = fel.find(e => e.status);
+      if (over) return new Error(`OpenStreetMap är överbelastat just nu (${over.status ? 'svarade ' + over.status : over.message}${reserv ? '; reservservern gav inte heller några vägar' : ''}). Försök igen om en stund; det som redan är hämtat hämtas inte igen.`);
+      if (svarade) return new Error(`OpenStreetMap svarade ${svarade.status}.`);
+      if (fel.some(e => e.tidsgrans)) return new Error(`OpenStreetMap (Overpass) svarade inte inom ${Math.round(tid / 1000)} s${reserv ? ', inte heller reservservern' : ''}. Uppdatera om en stund; det som redan är hämtat hämtas inte igen.`);
+      return new Error('kunde inte nå OpenStreetMap (Overpass).');
+    }
+  }
+
+  /**
    * Hämtar vägar inom utsnittet (i zonen). Returnerar { linjer: [{lager, slag, typ, namn, pts, bredd?, …}], antal }.
    * `linjer` är klippta mot utsnittet; `alla` går `marg` meter utanför (för ytorna).
    */
@@ -136,36 +206,7 @@
     const s = Math.min(...hörn.map(p => p[1])), n = Math.max(...hörn.map(p => p[1]));
     const w = Math.min(...hörn.map(p => p[0])), e = Math.max(...hörn.map(p => p[0]));
     const fraga = `[out:json][timeout:25];way["highway"](${s.toFixed(6)},${w.toFixed(6)},${n.toFixed(6)},${e.toFixed(6)});out geom tags;`;
-    // Overpass svarar ofta 429, 502 eller 504 när den är överbelastad: två nya försök med paus (0.13.4),
-    // och sedan samma sak mot reservservern (0.16.1, som i Geodata)
-    const pauser = (typeof self !== 'undefined' && self.TERRANG_PAUSER) || [2000, 5000];
-    const servrar = (typeof self !== 'undefined' && self.TERRANG_OVERPASS) ? [self.TERRANG_OVERPASS] : [URL_STD, URL_RESERV];
-    const TILLF = [429, 502, 503, 504];
-    // Varje försök har en tidsgräns (0.16.5, DU): utan den kunde Skapa vänta hur länge som helst på vägarna.
-    const tid = (typeof self !== 'undefined' && self.TERRANG_OVERPASS_TID) || 40000;
-    let svar = null, natfel = false, tidsgrans = false, text = null;
-    for (const url of servrar) {
-      svar = null; natfel = false; tidsgrans = false;
-      for (let i = 0; ; i++) {
-        const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), tid);
-        try {
-          svar = await fetch(url, { method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(fraga) });
-          text = svar.ok ? await svar.text() : null;
-        } catch (err) {
-          if (ctrl.signal.aborted) tidsgrans = true; else natfel = true;
-          svar = null;
-        } finally { clearTimeout(t); }
-        if (!svar) break;   // ingen ny fråga mot en server som inte svarar: reservservern i stället
-        if (!TILLF.includes(svar.status) || i >= pauser.length) break;
-        await new Promise(klar => setTimeout(klar, pauser[i]));
-      }
-      if (svar && !TILLF.includes(svar.status)) break;
-    }
-    if (!svar && tidsgrans) throw new Error(`OpenStreetMap (Overpass) svarade inte inom ${Math.round(tid / 1000)} s${servrar.length > 1 ? ', inte heller reservservern' : ''}. Uppdatera om en stund; det som redan är hämtat hämtas inte igen.`);
-    if (!svar) throw new Error('kunde inte nå OpenStreetMap (Overpass).');
-    if (TILLF.includes(svar.status)) throw new Error(`OpenStreetMap är överbelastat just nu (svarade ${svar.status} vid ${pauser.length + 1} försök${servrar.length > 1 ? ', också på reservservern' : ''}). Försök igen om en stund.`);
-    if (!svar.ok) throw new Error(`OpenStreetMap svarade ${svar.status}.`);
-    const d = JSON.parse(text);
+    const d = await fragaOverpass(fraga);
     const linjer = tolka(d, tillZon, r, 0), alla = tolka(d, tillZon, r, Math.min(marg, 15));
     return { linjer, alla, antal: linjer.length };
   }

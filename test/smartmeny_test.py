@@ -24,7 +24,7 @@ with sync_playwright() as p:
     fel = []
     pg.on('pageerror', lambda e: fel.append(str(e)))
     ctx.add_init_script(INIT)
-    ctx.route(re.compile(r'https://.*(openstreetmap|opentopomap|arcgis|nominatim|kumi).*'), lambda r: r.abort())
+    ctx.route(re.compile(r'https://.*(openstreetmap|opentopomap|arcgis|nominatim|kumi|private\.coffee).*'), lambda r: r.abort())
     pg.goto('http://localhost:8765/index.html'); pg.wait_for_timeout(800)
     # knapparna till cad-apa är dolda (BV/AÄ)
     dolda = pg.evaluate("[...document.querySelectorAll('[data-cadapa]')].map(e => e.hidden)")

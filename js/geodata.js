@@ -26,7 +26,7 @@
     oversvamningWms: 'https://gis-tjanster.mcf.se/arcgis/services/Oversvamningskarteringar/karteringar/MapServer/WmsServer',
     overpass: 'https://overpass-api.de/api/interpreter',
     // Reserv när huvudservern inte svarar efter tre försök (0.16.1, BG)
-    overpassReserv: 'https://overpass.kumi.systems/api/interpreter',
+    overpassReserv: 'https://overpass.private.coffee/api/interpreter',
   };
   /** Lager i Kulturmiljöregistret som räknas, från mest till minst skyddat. */
   const LAMNINGAR = [
@@ -92,7 +92,7 @@
         try { return JSON.parse(text); } catch (e) {
           // WFS/WMS svarar ofta 200 med ett XML-fel (ServiceException) när tjänsten har problem (0.12.1)
           const fel = /<(?:\w+:)?(?:ExceptionText|ServiceException)[^>]*>\s*(?:<!\[CDATA\[)?([^<\]]{1,200})/.exec(text);   // texten står ofta i CDATA
-          if (/^\s*</.test(text)) throw new Error('svarade med ett fel i stället för data' + (fel ? `: ${fel[1].trim()}` : '') + '. Försök igen senare.');
+          if (/^\s*</.test(text)) throw Object.assign(new Error('svarade med ett fel i stället för data' + (fel ? `: ${fel[1].trim()}` : '') + '. Försök igen senare.'), { felsida: true });
           throw e;
         }
       } finally { clearTimeout(t); if (avbryt) avbryt.removeEventListener('abort', avbrott); }
@@ -116,13 +116,18 @@
    * eller inte svarar alls efter tre försök, mot reservservern (0.16.1, BG). Felet från huvudservern
    * står kvar om också reserven faller. Sedan 0.16.6 frågas reservservern också när huvudservern inte
    * har svarat på 12 s, och det första svaret gäller: förut kunde det ta flera minuter (tre försök med
-   * 40 s tidsgräns) innan reserven ens frågades (BG, 70 s för strandskyddet).
+   * 40 s tidsgräns) innan reserven ens frågades (BG, 70 s för strandskyddet). Sedan 0.17.10.1 går frågan
+   * också vidare när svaret är en felsida med status 200, eller säger (`remark`) att frågan avbröts.
    */
   async function overpass(q, tid = 40000) {
+    const hamtaOsm = (url, opt) => hamta(url, 'json', opt).then(v => {
+      if (/runtime error/i.test((v && v.remark) || '')) throw Object.assign(new Error('svarade med ett fel i stället för data. Försök igen senare.'), { felsida: true });
+      return v;
+    });
     const kropp = 'data=' + encodeURIComponent(q), reserv = adress('overpassReserv');
-    if (!reserv || reserv === adress('overpass')) return hamta(adress('overpass'), 'json', { metod: 'POST', kropp, tid });
+    if (!reserv || reserv === adress('overpass')) return hamtaOsm(adress('overpass'), { metod: 'POST', kropp, tid });
     const stopp = new AbortController();
-    const huvud = hamta(adress('overpass'), 'json', { metod: 'POST', kropp, tid, avbryt: stopp.signal });
+    const huvud = hamtaOsm(adress('overpass'), { metod: 'POST', kropp, tid, avbryt: stopp.signal });
     return new Promise((resolve, reject) => {
       let klar = false, startad = false, fel1 = null, fel2 = null;
       const avsluta = () => {
@@ -134,13 +139,13 @@
       const fragaReserv = () => {
         if (startad || klar) return;
         startad = true;
-        hamta(reserv, 'json', { metod: 'POST', kropp, tid }).then(v => { if (!klar) { klar = true; clearTimeout(t); stopp.abort(); resolve(v); } }, e => { fel2 = e || new Error('okänt fel'); if (fel1) avsluta(); });
+        hamtaOsm(reserv, { metod: 'POST', kropp, tid }).then(v => { if (!klar) { klar = true; clearTimeout(t); stopp.abort(); resolve(v); } }, e => { fel2 = e || new Error('okänt fel'); if (fel1) avsluta(); });
       };
       const t = setTimeout(fragaReserv, parallell());
       huvud.then(v => { if (!klar) { klar = true; clearTimeout(t); resolve(v); } }, e => {
         fel1 = e || new Error('okänt fel');
         clearTimeout(t);
-        const tillfalligt = TILLFALLIGT.includes(e && e.status) || (e && e.tidsgrans) || e instanceof TypeError;
+        const tillfalligt = TILLFALLIGT.includes(e && e.status) || (e && (e.tidsgrans || e.felsida)) || e instanceof TypeError;
         if (!startad && !tillfalligt) { klar = true; reject(e); return; }   // ett fel i frågan prövas inte mot reserven
         if (!startad) fragaReserv(); else if (fel2) avsluta();
       });

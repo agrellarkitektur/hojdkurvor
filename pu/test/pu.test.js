@@ -88,7 +88,7 @@ const lyssna = s => new Promise(ok => s.listen(0, '127.0.0.1', () => ok(s.addres
   const cacheDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'pu-cache-'));
   const inst = las({
     PU_CACHE: cacheDir, PU_DL_ROT: `http://127.0.0.1:${lmPort}`, LM_ANV: ANV, LM_LOSEN: LOSEN,
-    PU_PROVNYCKEL: 'provnyckel-123', PU_BAKOM_NGINX: '1', PU_PER_MINUT: '1000', PU_PER_DYGN: '1000',
+    PU_PROVNYCKEL: 'provnyckel-123', PU_BAKOM_NGINX: '1', PU_PER_MINUT: '1000', PU_PER_DYGN: '1000', PU_FASTIGHET_BUFFERT: '100',
   });
   const loggar = [];
   const orto = { oppnade: [] };
@@ -223,7 +223,7 @@ const lyssna = s => new Promise(ok => s.listen(0, '127.0.0.1', () => ok(s.addres
   assert.deepStrictEqual(f.j, { fastigheter: [{ beteckning: 'Staren 1:3', kommun: 'Kinda' }] });
   assert.strictEqual(lm.get.fastighet, 1);
 
-  // hela utsnittet när bufferten är 0 (om Lantmäteriet beviljar kompletteringen)
+  // hela utsnittet när bufferten är 0 (standard sedan beslutet LM2026/195389)
   {
     const inst0 = Object.assign({}, inst, { fastighetBuffert: 0 });
     const p0 = skapaServer(inst0, deps), port0 = await lyssna(p0);
@@ -232,6 +232,10 @@ const lyssna = s => new Promise(ok => s.listen(0, '127.0.0.1', () => ok(s.addres
     assert.strictEqual(r0.status, 200, JSON.stringify(j0));
     assert.strictEqual(j0.urval.vald, null);
     assert.ok(j0.granser.some(g => g.pts.some(p => p[0] === 540200 && p[1] === U.ymin)), 'traktgränsen klippt mot utsnittets kant');
+    // utan punkt går det också, men inte över 4 km²
+    const stor = await fetch(`http://127.0.0.1:${port0}/v1/fastighet?${new URLSearchParams(Object.assign({}, U, { xmax: U.xmin + 2100, ymax: U.ymin + 2000 }))}`, { headers: { Origin: URSPRUNG, 'User-Agent': UA, 'X-PU-Prov': 'provnyckel-123' } });
+    assert.strictEqual(stor.status, 413);
+    assert.strictEqual(require('../installningar.js').las({}).fastighetBuffert, 0, 'hela utsnittet är standard');
     p0.close();
   }
 

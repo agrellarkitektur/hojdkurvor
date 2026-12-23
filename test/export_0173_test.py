@@ -25,7 +25,7 @@ with sync_playwright() as p:
     fel = []
     pg.on('pageerror', lambda e: fel.append(str(e)))
     ctx.add_init_script(INIT)
-    ctx.route(re.compile(r'https://.*(openstreetmap|opentopomap|arcgis|nominatim|kumi).*'), lambda r: r.abort())
+    ctx.route(re.compile(r'https://.*(openstreetmap|opentopomap|arcgis|nominatim|kumi|private\.coffee).*'), lambda r: r.abort())
     pg.on('dialog', lambda d: d.accept())
     pg.goto('http://localhost:8765/index.html'); pg.wait_for_timeout(800)
     pg.click('#rita'); box = pg.locator('#karta').bounding_box()

@@ -3,6 +3,17 @@
 Versionsnumret står i `js/version.js` och visas i felrapporten och i
 platsanalysbladet. En kortare version av listan finns under Ändringar på `om.html`.
 
+## 0.17.10.1 – 2026-12-23
+
+- **Vägarna från OpenStreetMap** gav *Unexpected token '<' … is not valid JSON* när en Overpass-server svarade 200 med en
+  felsida i XML. En sådan sida räknas nu som ett tillfälligt fel: nytt försök, sedan reservservern. Samma sak för svar där
+  `remark` säger att frågan avbröts (förut blev det tyst inga vägar). `Vagar.hamta` frågar reservservern redan när
+  huvudservern inte har svarat på 12 s, som `Geodata.overpass`, som fått samma rättelse för felsidor (vatten, strandskydd).
+- **Reservservern** heter nu `overpass.private.coffee`, det nya namnet på `overpass.kumi.systems`.
+- **Läget utan konto** (fortfarande stängt): fastighetsgränserna gäller hela utsnittet, högst 4 km², efter Lantmäteriets
+  beslut LM2026/195389 den 23 december. Förut den valda fastigheten med 100 m runt om. Märkningen säger nu *för det egna
+  ritarbetet* för alla tre produkterna. På servern ändras det med `pu-drift buffert 0`.
+
 ## 0.17.10 – 2026-12-22
 
 Läget utan eget konto hos Lantmäteriet (PU-proxyn) är byggt men inte öppet, situationsplanen är dold tills vidare, och

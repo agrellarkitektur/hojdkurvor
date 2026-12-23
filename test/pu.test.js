@@ -86,8 +86,9 @@ const Pu = require('../js/pu.js');
 
   // märkningen (JI)
   const m = Pu.markning(['fastighet', 'byggnad']);
-  for (const del of ['Fastighetsindelning Nedladdning, vektor', 'Byggnad Nedladdning, vektor', '© Lantmäteriet', 'Bearbetat', 'CC BY 4.0', 'ritarbetet för den aktuella fastigheten'])
+  for (const del of ['Fastighetsindelning Nedladdning, vektor', 'Byggnad Nedladdning, vektor', '© Lantmäteriet', 'Bearbetat', 'CC BY 4.0', 'bara användas för det egna ritarbetet'])
     assert.ok(m.includes(del), 'märkningen saknar ' + del);
+  assert.ok(!m.includes('aktuella fastigheten'), 'märkningen efter LM2026/195389');
   assert.ok(/det egna ritarbetet\.$/.test(Pu.markning(['ortofoto'])));
   assert.strictEqual(Pu.markning(['hojd']), '');
 

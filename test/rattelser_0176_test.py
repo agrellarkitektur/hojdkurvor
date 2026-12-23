@@ -25,7 +25,7 @@ with sync_playwright() as p:
     fel = []
     pg.on('pageerror', lambda e: fel.append(str(e)))
     ctx.add_init_script(INIT)
-    ctx.route(re.compile(r'https://.*(openstreetmap|opentopomap|arcgis|nominatim|kumi).*'), lambda r: r.abort())
+    ctx.route(re.compile(r'https://.*(openstreetmap|opentopomap|arcgis|nominatim|kumi|private\.coffee).*'), lambda r: r.abort())
     pg.goto('http://localhost:8765/index.html'); pg.wait_for_timeout(800)
     # 0. fältet Projekt eller fastighet har inget exempel; anteckningen finns
     print('0) platshållare:', repr(pg.get_attribute('#projekt', 'placeholder')), '| anteckning:', pg.locator('#anteckning').count())

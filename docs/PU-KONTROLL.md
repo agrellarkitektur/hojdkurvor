@@ -1,7 +1,7 @@
 # Kontrollen JV: kraven JE–JU mot koden (0.17.10)
 
 Underlag för kontrollen punkt för punkt före publik visning (JV under *0.17.10* i `docs/SYNPUNKTER.md`).
-Lantmäteriets beslut LM2026/189237 (21 december 2026) och de stämplade blanketterna gäller om något här
+Lantmäteriets beslut LM2026/189237 (21 december 2026), LM2026/195389 (23 december, fastighetsgränser i hela utsnittet) och de stämplade blanketterna gäller om något här
 skiljer sig. Radnumren gäller 0.17.10 den 22 december 2026 och flyttar sig när koden ändras; sök
 då på texten i kolumnen *Var*.
 
@@ -32,7 +32,7 @@ begränsning som står i kolumnen; *saknas* = inte byggt.
 
 | Krav | Var | Status |
 |---|---|---|
-| **JM** Vald fastighet + 100 m | `pu/urval.js:197` (`fastighetUrval`), `:103` (`omrade`: bufferten med runda hörn, snittad med utsnittet); inställningen `PU_FASTIGHET_BUFFERT` (`pu/installningar.js:49`, `pu-drift buffert`); punkten ur *Hämta från kartan* sparas i projektet (`js/app.js`, `plats.fastighetspunkt`), annars utsnittets mitt | finns (`pu.test.js`: allt inom 100,01 m, också i en lokal zon; bufferten 0 ger hela utsnittet) |
+| **JM** Hela utsnittet, högst 4 km² (LM2026/195389, 23 december; förut vald fastighet + 100 m) | `pu/urval.js` (`utsnitt`: ytan; `fastighetUrval`, `omrade`: klippt mot utsnittet); inställningen `PU_FASTIGHET_BUFFERT` (`pu/installningar.js`, standard 0; `pu-drift buffert`), över 0 ger den valda fastigheten med bufferten runt om | finns (`pu.test.js`: hela utsnittet, 413 över 4 km², och bufferten 100). **Servern står kvar på 100 tills `pu-drift buffert 0` är kört** |
 | **JN** Alla attribut bort utom beteckningen, på servern | `pu/urval.js:217` (ytor: beteckning, etikett ur beteckningen, kommun), `:226` (gränser: typ och lägesosäkerhet, ägarens besked 21 december), `:230` (punkter: bara läget) | finns (`pu.test.js`: nycklarna och förbjudna ord) |
 | **JO** Inga sammanställningar | Proxyn skickar ingen lista; listan över fastigheter är borta ur info-filen i alla lägen (`js/app.js`, `skapaFastigheter`) | finns (`pu.test.js`, `pu_test.py`) |
 | **JP** Spridning bara i karta, 3D, DXF, PDF | Proxyn svarar bara Höjdkurvor (JH); appen gör inga andra filer av gränserna utan konto | delvis: proxyns svar är JSON till appen; Origin och User-Agent går att förfalska, så spärren mot andra program är gränserna per IP |
@@ -72,6 +72,10 @@ besked 15). Kvar av det angivna syftet är att placera byggnaden mot gränsen, o
 utan de två funktionerna, eller genom att visa dem igen. För Byggnad och Ortofoto väger frågan lättare: de anger *en
 situationsplan och platsanalyser (sol, skugga, skyfall)*, att orientera sig och att placera en byggnad mot befintliga hus, och
 allt utom situationsplanen finns. Den som använder ett eget konto berörs inte.
+
+**Tillägg 23 december:** kompletteringen LM2026/195389 är beviljad med skälet att situationsplanen och placeringen av en
+byggnad kräver grannfastigheternas gränser, *och att skyfalls- och skuggstudier ofta sträcker sig över flera fastigheter*.
+Analyserna är alltså nämnda, men ändamålet (2 § 4 FRL) är oförändrat. Ägaren tar fortfarande ställning.
 
 ## Kvar före ägarens prov
 

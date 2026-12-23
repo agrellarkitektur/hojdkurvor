@@ -9,7 +9,7 @@ PU-proxyn (pu/server.js, kräver  npm ci  i pu/) med Playwright och Chromium.
 Proxyn startas här med testserverns låtsas-Lantmäteriet som nedladdning och dess inloggning
 (test / hemligt-åäö) som systemkonto. Prövar:
 - Utan provnyckel och utan puOppen syns inget nytt: Skapa kräver inloggningen som förut.
-- Med provnyckeln går Skapa utan inloggning: höjddatan, fastighetsgränserna (vald fastighet + 100 m),
+- Med provnyckeln går Skapa utan inloggning: höjddatan, fastighetsgränserna (hela utsnittet),
   byggnaderna (bara fotavtryck) och ortofotot kommer från proxyn, inget direkt från Lantmäteriet.
 - Laserdata (träd, byggnadshöjder, skuggor, sol på fasaderna, horisont) och marktäcke kommer också från proxyn (besked 11).
 - Märkningen läses i varje fil som har fastighetsgränser, byggnader eller ortofoto: DXF, IFC, JPG, PDF (kräver pdftotext).
@@ -119,13 +119,15 @@ try:
             listan: s.fastigheter ? s.fastigheter.fastigheter.length : -1,
             hus: (s.byggnaderAlla || []).map(b => [String(b.id), b.typ, b.husnummer]), orto: !!s.ortofoto }; }""")
         print('  urval:', s['urval'], 'ytor:', sorted(set(s['ytor'])), 'hus:', s['hus'])
-        assert s['urval'] == {'buffert': 100, 'vald': 'Staren 1:2', 'kommun': 'Kinda'}, s['urval']
+        assert s['urval'] == {'buffert': 0, 'vald': None, 'kommun': None}, s['urval']
+        assert {'Staren 1:2', 'Staren 1:3'} <= set(s['ytor']), s['ytor']
+        assert 'null' not in hela and '0 m' not in re.findall(r'Fastighetsgränser[^\n]*', hela), hela
         assert 'Kisa S:1' not in s['ytor']
         assert s['listan'] == 0
         assert s['hus'] and all(h[0].startswith('g:') and h[1] == 'Byggnad' and h[2] is None for h in s['hus']), s['hus']
         assert s['orto']
         upp = pg.locator('#pu-upplysning')
-        assert upp.is_visible() and 'ritarbetet för den aktuella fastigheten' in upp.text_content(), upp.text_content()
+        assert upp.is_visible() and 'bara användas för det egna ritarbetet' in upp.text_content(), upp.text_content()
         pg.locator('.panel-fot').screenshot(path=os.path.join(UT, f'pu-resultat-{TEMA}.png'))
 
         with pg.expect_download() as dl:
@@ -135,7 +137,8 @@ try:
         info = next(n for n in namn if re.search(r'(INFO|info)[^/]*\.txt$', n) and '/' not in n)
         it = z.read(info).decode('utf-8', 'replace')
         assert it.startswith('FASTIGHETSGRÄNSER, BYGGNADER OCH ORTOFOTO UTAN EGET KONTO'), it[:200]
-        assert 'ritarbetet för den aktuella fastigheten' in it
+        assert 'bara användas för det egna ritarbetet' in it
+        assert 'Urval:' not in it and 'null' not in it, 'inget begränsat urval i info-filen'
         assert 'Fastigheter som utsnittet berör' not in it, 'ingen lista över fastigheter (JO)'
         assert not any(n.endswith('_byggnader.csv') for n in namn), 'ingen byggnadslista utan konto'
         for n in namn:

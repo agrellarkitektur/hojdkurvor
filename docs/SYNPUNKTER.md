@@ -32,8 +32,9 @@ körd på servern; logga ut från Lantmäteriet i steg 01 (töm fälten) först.
 
 - **JW** Skapa utan konto för en plats du känner till, med fastighetsgränser, byggnader, ortofoto, laserdata och marktäcke. Kommer
   allt med, och hur lång tid tar det för ett litet och ett stort utsnitt?
-- **JX** Välj fastigheten med *Hämta från kartan*. Syns gränserna för den och 100 m runt om, och är det begripligt varför det tar
-  slut där?
+- **JX** Efter `pu-drift buffert 0` på servern (LM2026/195389): syns gränserna och beteckningarna i hela utsnittet, och säger
+  märkningen *för det egna ritarbetet*?
+- **KF** Vägarna (0.17.10.1): kommer de med, och blir felet begripligt när OpenStreetMap är överbelastat?
 - **JY** Läs upplysningen ovanför *Ladda ner* och öppna några filer (DXF, IFC, PDF, en 3D-bild). Står märkningen där?
 - **JZ** Rita ett utsnitt över 4 km² och hämta många gånger i rad. Stoppas det, med ett begripligt meddelande?
 - **KA** Rita i plan utan situationsplanen: saknar du något av det som är dolt när du modellerar en byggnad för analyserna? Finns
@@ -271,6 +272,13 @@ DXF:en, se AÅ) och AI godkända. AA, AE och AH är inte längre aktuella: på t
 bara det enklare flödet (markera, skicka till datorn, beställ), inte 3D-vyn.
 
 ## Inarbetat ur inkorgen
+
+### 23 december 2026 → 0.17.10.1 (ägarens första prov av läget utan konto)
+
+- **JW** delvis: 170 × 150 m i Vimmerby gick på 52 s, med höjddata, laserdata, byggnader, gränser, marktäcke och ortofoto
+  genom proxyn (11 s) och vägarna 41 s. Systemkontot har alltså Laserdata skog och Marktäcke. Ett stort utsnitt är inte provat.
+- Vägarna gav *Unexpected token '<'* (en felsida i XML från Overpass). Rättat, testas som KF.
+- Kompletteringen beviljad (LM2026/195389): gränserna i hela utsnittet, testas som JX.
 
 Det som lämnades i inkorgen och byggdes direkt, så som det lämnades. Testas under *Att testa*.
 
@@ -797,8 +805,8 @@ gäller om något här skiljer sig; planen är `plan-publik-visning.md` där.
   säkerhetskopior. Bara PU-proxyn ligger hos UpCloud; resten av appen ligger kvar.
 - Systemkontots lösenord och nycklar skrivs aldrig i något repo. De läggs som hemligheter på servern.
 - Dagens väg med besökarens eget konto (webbläsaren hämtar direkt från dl1.lantmateriet.se) finns kvar oförändrad.
-- Fastighetsgränser bara för den valda fastigheten med 100 m runt om (JM), tills Lantmäteriet har beviljat
-  kompletteringen om hela utsnittet (se *Öppna frågor* nedan).
+- Fastighetsgränser i hela utsnittet, högst 4 km² per hämtning (JM, beslut LM2026/195389, 23 december).
+  Före beslutet gällde den valda fastigheten med 100 m runt om.
 
 **Gemensamt för alla tre:**
 
@@ -825,7 +833,8 @@ gäller om något här skiljer sig; planen är `plan-publik-visning.md` där.
 
 **Fastighetsindelning (2 § 4 FRL):**
 
-- **JM** Urvalet är den valda fastigheten med 100 m runt om, inte hela utsnittet.
+- **JM** Urvalet är utsnittet som besökaren väljer, högst 4 km² per hämtning och kontrollerat på servern (LM2026/195389;
+  ersätter den valda fastigheten med 100 m runt om). Märkningen: bara för det egna ritarbetet.
 - **JN** Alla attribut tas bort utom fastighetsbeteckningen, på servern och innan något skickas till webbläsaren.
 - **JO** Inga sammanställningar över flera fastigheter eller ägare.
 - **JP** Spridning bara i kartan, 3D-vyn och nedladdade ritunderlag (DXF, situationsplan som PDF). Ingen annan
@@ -860,9 +869,9 @@ leverantör om den byts.
 1. Fastighet + 100 m eller hela utsnittet (högst 4 km²) för fastighetsgränserna? Blanketten som beviljades säger
    fastighet + 100 m. Ägaren skickar 21 december en kompletteringsansökan (bara fältet Spridning/bearbetning) om hela
    utsnittet. Till dess gäller JM: besökaren utan konto måste välja en fastighet för att se gränser, och kartan visar
-   gränser bara inom fastigheten + 100 m.
+   gränser bara inom fastigheten + 100 m. **Besvarad 23 december:** beviljat (LM2026/195389), hela utsnittet gäller.
 2. Flera fastigheter i samma projekt (t.ex. grannfastigheter vid en fastighetsreglering)? Blanketten säger *den valda
-   fastigheten*, så nej tills vidare.
+   fastigheten*, så nej tills vidare. **Inte längre aktuell** efter LM2026/195389.
 
 **Ägarens besked 21 december (avstämning före bygget):**
 

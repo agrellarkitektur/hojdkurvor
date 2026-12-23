@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   /** Versionen den här filen hör till. Ska vara samma som i version.js (test/version.test.js kontrollerar). */
-  const FILVERSION = '0.17.10';
+  const FILVERSION = '0.17.10.1';
   const VERSION = window.HOJDKURVOR ? window.HOJDKURVOR.version : FILVERSION;
   /**
    * Säger till när webbläsaren eller webbhotellet har gamla filer kvar, så att sidan blandar versioner.
@@ -871,8 +871,8 @@
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && fastlage) { satFastlage(false); fastStatus(null); } });
   /**
-   * Punkten i den valda fastigheten (Hämta från kartan) i zonen epsg, annars utsnittets mitt. Läget utan
-   * konto visar fastighetsgränser bara för den fastigheten med 100 m runt om (0.17.10, JM).
+   * Punkten i den valda fastigheten (Hämta från kartan) i zonen epsg, annars utsnittets mitt. Behövs i
+   * läget utan konto bara när servern begränsar urvalet till fastigheten och en buffert (PU_FASTIGHET_BUFFERT).
    */
   function valdFastighetsPunkt(r, epsg) {
     const p = state.fastighetPunkt && (epsg === 3006 ? state.fastighetPunkt.slice() : T.omvandlare(3006, epsg).forward(state.fastighetPunkt));
@@ -917,7 +917,7 @@
     try {
       const ytor = await fastigheterVid(x, y, epsg, lat, lng);
       if (!ytor.length) { fastStatus('Ingen fastighet på den punkten. Prova att klicka en bit in från gränsen.', true); return; }
-      // punkten sparas i projektet: fastighetsgränserna utan konto gäller den här fastigheten + 100 m (0.17.10, JM)
+      // punkten sparas i projektet: behövs om servern begränsar urvalet till fastigheten (PU_FASTIGHET_BUFFERT)
       state.fastighetPunkt = runda3(franLatLng(3006)([lat, lng]));
       $('projekt').value = ytor[0].beteckning;
       $('projekt').dispatchEvent(new Event('input'));
@@ -2649,7 +2649,8 @@
         if (!kommuner.length) throw new Error('kunde inte avgöra vilken kommun området ligger i.');
         let fi;
         if (kor.pu) {
-          // utan konto (0.17.10, JM): den valda fastigheten med 100 m runt om, genom PU-proxyn
+          // utan konto: gränserna i hela utsnittet genom PU-proxyn (beslut LM2026/195389). Står serverns buffert
+          // över 0 gäller den valda fastigheten med bufferten runt om, och svaret säger det i urval.
           fi = await Pu.fastigheter({ utsnitt: r, epsg, kommuner, punkt: valdFastighetsPunkt(r, epsg) });
           kor.puProdukter.push('fastighet');
         } else {
@@ -2672,7 +2673,7 @@
         const markning = kor.pu ? Pu.markning(['fastighet']) : null;
         filer[`fastigheter/${namn}_fastigheter_lokal.dxf`] = Fastighet.dxf(fi, r, X0, Y0, { markning });
         filer[`fastigheter/${namn}_fastigheter_sweref.dxf`] = Fastighet.dxf(fi, r, 0, 0, { markning });
-        const pl = Fastighet.perLager(fi);
+        const pl = Fastighet.perLager(fi), begransat = fi.urval && fi.urval.buffert > 0;
         extraInfo.push('', 'FASTIGHETSINDELNING',
           '  Källa: Fastighetsindelning Nedladdning, vektor. © Lantmäteriet. Bearbetad: utklippt och omprojicerad. Licens: CC BY 4.0.',
           ...Fastighet.VARNING.match(/.{1,100}(\s|$)/g).map(t => '  ' + t.trim()),
@@ -2681,10 +2682,10 @@
           `    _OSAKER i lagernamnet: lägesosäkerhet över ${Fastighet.OSAKER} m enligt registret.`,
           `    GRANSPUNKT: ${fi.punkter.length} gränspunkter. FASTIGHET_BETECKNING: beteckningen inne i varje område.`,
           // ingen lista över fastigheterna i utsnittet, i något läge (ägarens besked 21 december, JO)
-          ...(fi.urval ? [`  Urval: ${fi.urval.vald}${fi.urval.kommun ? ', ' + fi.urval.kommun : ''} med ${fi.urval.buffert} m runt om, inom utsnittet.`,
+          ...(begransat ? [`  Urval: ${fi.urval.vald}${fi.urval.kommun ? ', ' + fi.urval.kommun : ''} med ${fi.urval.buffert} m runt om, inom utsnittet.`,
             '  Välj en annan fastighet med Hämta från kartan (steg 01 Plats).'] : []),
           ...(markning ? ['  ' + markning, '  Samma text står på lagret KALLA i DXF-filerna.'] : []));
-        if (fi.urval) sammanExtra.push(['Fastighetsgränser', `${fi.urval.vald} + ${fi.urval.buffert} m`]);
+        if (begransat) sammanExtra.push(['Fastighetsgränser', `${fi.urval.vald} + ${fi.urval.buffert} m`]);
         visaFastigheter(fi, tt);
         visaLagring();
       } catch (e) { console.error(e); varningar.push('Fastighetsindelning: ' + e.message); }

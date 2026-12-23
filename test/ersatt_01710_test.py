@@ -32,7 +32,7 @@ with sync_playwright() as p:
     pg = ctx.new_page(); fel = []
     pg.on('pageerror', lambda e: fel.append(str(e))); pg.on('dialog', lambda d: d.accept())
     ctx.add_init_script(INIT)
-    ctx.route(re.compile(r'https://.*(openstreetmap|opentopomap|arcgis|nominatim|kumi).*'), lambda r: r.abort())
+    ctx.route(re.compile(r'https://.*(openstreetmap|opentopomap|arcgis|nominatim|kumi|private\.coffee).*'), lambda r: r.abort())
     pg.goto('http://localhost:8765/index.html'); pg.wait_for_timeout(800)
     pg.evaluate("fetch('bibliotek.php?atgard=tom', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Bibliotek-Nyckel': 'bibl-test' }, body: '{}' })")
     pg.click('#rita'); box = pg.locator('#karta').bounding_box()

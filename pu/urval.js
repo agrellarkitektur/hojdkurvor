@@ -3,8 +3,8 @@
 /*
  * Urvalet och borttagningen av attribut, på servern innan något skickas till webbläsaren.
  *
- * Fastighetsindelning (JM, JN, JO): bara den valda fastigheten med `buffert` meter runt om
- * (inställningen PU_FASTIGHET_BUFFERT, 100 m; 0 = hela utsnittet). Gränserna, gränspunkterna och
+ * Fastighetsindelning (JM, JN, JO): hela utsnittet (beslut LM2026/195389), eller, när inställningen
+ * PU_FASTIGHET_BUFFERT är över 0, den valda fastigheten med så många meter runt om. Gränserna, gränspunkterna och
  * ytorna klipps mot området (fastigheten förstorad med bufferten, snittat med utsnittet). Det enda
  * som följer med av attributen är fastighetsbeteckningen (med kommunens namn, som hör till den) och, för
  * gränserna, gränstypen och lägesosäkerheten (ägarens besked 21 december).

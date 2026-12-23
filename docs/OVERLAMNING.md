@@ -1,10 +1,20 @@
 # Överlämning
 
 Läget när en session slutar, så att nästa kan ta vid. Skrivs om vid varje
-överlämning; historiken finns i git. Senast: 22 december 2026, **0.17.10 på `main`** (läget utan konto byggt men stängt,
+överlämning; historiken finns i git. Senast: 23 december 2026, **0.17.10.1 på `main`** (läget utan konto byggt men stängt,
 situationsplanen dold).
 
 ## Läget
+
+- **0.17.10.1, 23 december**, efter ägarens första prov av läget utan konto (det mesta fungerade):
+  - **Vägarna**: Overpass svarade 200 med en XML-felsida. `Vagar.hamta` är omgjord (`lasSvar`, `fragaOverpass`): felsidor och
+    `remark: runtime error` räknas som tillfälliga fel, och reservservern frågas parallellt efter 12 s. Samma felsidor går nu
+    vidare till reserven i `Geodata.overpass`. Reserven heter `overpass.private.coffee` (f.d. kumi.systems).
+  - **Fastighetsgränserna i hela utsnittet** (LM2026/195389): standard 0 för `PU_FASTIGHET_BUFFERT`, märkningen *för det egna
+    ritarbetet*, texterna. **Ägaren kör `pu-drift buffert 0` på servern**; `pu.env` där säger 100 tills dess. Appen klarar båda.
+  - **Inte provat:** riktiga Overpass-svar (att private.coffee tillåter CORS från hojdkurvor.se), och 4 km² i tät stad genom proxyn.
+  - **Att tänka på:** overpass-api.de avråder från användning på webbplatser (OSM-wikin, december 2026). På sikt behövs en egen
+    källa för vägarna. CSP:n i `drift/apps.caddy` är bara rapporterande, men saknar reservservern och pu.hojdkurvor.se.
 
 - **0.17.10, 22 december (förmiddag), sammanslagen med `main`.** Punkt 3 och 5 i förra överlämningen och ägarens besked 13–15
   (`docs/SYNPUNKTER.md`):
@@ -722,9 +732,8 @@ Stockholm; skriftligt besked 16 december) skickades 17 december och beviljades 2
   biblioteket (K2 i granskningen 10 december, se JL och JF).
 
 **Regler tills JV är klar:** inget PU-data visas för besökare utan konto; inget PU-data hos One.com, inte i loggar eller
-säkerhetskopior; inga lösenord eller nycklar för systemkontot i något repo. Fastighetsgränser bara för den valda
-fastigheten + 100 m (JM) tills Lantmäteriet har beviljat ägarens kompletteringsansökan om hela utsnittet (skickas 21
-december).
+säkerhetskopior; inga lösenord eller nycklar för systemkontot i något repo. Fastighetsgränser i hela utsnittet,
+högst 4 km² (JM), sedan Lantmäteriet beviljade kompletteringen 23 december (LM2026/195389).
 
 **Ordningen (planen):** ägaren beställer servern och kontrollerar systemkontot → proxyn (urval, attribut,
 ytkontroll, spärrar, cache, gallring) → läget utan konto i appen, upplysningen före nedladdning, märkningen i alla
@@ -2088,7 +2097,7 @@ vilka andra system som passar. Text med EPSG eller SWEREF-namn går före.
 
 ## Nästa session
 
-0.17.10 är på `main` med läget utan konto stängt. Före öppnandet (se *Publik visning (0.17.10)* och `docs/PU-KONTROLL.md`):
+0.17.10.1 är på `main` med läget utan konto stängt. Före öppnandet (se *Publik visning (0.17.10)* och `docs/PU-KONTROLL.md`):
 
 1. **Ägaren på servern:** `pu-drift uppdatera` med det nya skriptet (gränsen `pulaser`; utan den hinner laserdatan inte fram),
    och kontrollera att systemkontot har Laserdata Nedladdning, skog, och Marktäcke Nedladdning, vektor. Grenen `pu-proxy` i apps
@@ -2132,6 +2141,7 @@ november). Besluten 1 december står under *Besked 1 december 2026* i `docs/SYNP
 | 0.17.9 | Proxybytet som eget skript (JC, byggd 8 december; första körningen godkänd 8 december) |
 | 0.17.9.1 | Tydligt besked när kontot saknar behörighet (403 utan CORS-huvuden; byggd 15 december) |
 | 0.17.10 | **PU-proxyn**: publik visning av fastighetsgränser, byggnader och ortofoto för besökare utan konto, efter Lantmäteriets beslut LM2026/189237. Proxyn på en egen server hos UpCloud (SE-STO1), läget utan konto, upplysningen och märkningen, kontrollen före publicering (JE–JV) |
+| 0.17.10.1 | Vägarna när Overpass svarar med en felsida, fastighetsgränserna i hela utsnittet utan konto (byggd 23 december; testas som JX, KF) |
 | 0.18.0 | Skalet och flik 01–03 (`plan-0.18.0.md`): arbetsgången (CD, CC, BK; Skapa delas i Hämta underlag och Skapa analys), ikonbaserat gränssnitt (BL) och omtaget av gränssnittet (HÖ, IA, IB). Mockupen godkänns först |
 | 0.18.1 | Alternativen och Testa skissen (`plan-0.18.0.md`): alternativ med namn, analyserna per alternativ, rapporten och nedladdningarna |
 | efter 0.18.1 | Vägbyggaren, steg 1–3 i `plan-vagbyggaren.md` (prototyp 1 finns; ägarens besked 4 december). Rättar också IO |

@@ -2,13 +2,13 @@
 // Copyright (C) 2026 Agrell Arkitektur AB
 /*
  * PU-proxyn för Höjdkurvor (0.17.10): fastighetsgränser, byggnader och ortofoto för besökare utan eget
- * konto hos Lantmäteriet, med organisationens systemkonto. Lantmäteriets beslut LM2026/189237; kraven
+ * konto hos Lantmäteriet, med organisationens systemkonto. Lantmäteriets beslut LM2026/189237 och LM2026/195389; kraven
  * JE–JV står under 0.17.10 i docs/SYNPUNKTER.md. Körs bara på UpCloud-servern i Stockholm
  * (pu.hojdkurvor.se), bakom nginx. Driften står i agrellarkitektur/apps (drift/pu/).
  *
  *   GET /status                     läget: öppen eller stängd, gallringen och cachen (inga data)
  *   GET /v1/fastighet/vid           beteckningen på fastigheten vid en punkt (Hämta från kartan)
- *   GET /v1/fastighet               fastighetsgränserna för den valda fastigheten + 100 m (JM, JN)
+ *   GET /v1/fastighet               fastighetsgränserna i utsnittet, högst 4 km² (JM, JN)
  *   GET /v1/byggnad                 byggnadernas fotavtryck utan attribut (JQ, JR)
  *   GET /v1/ortofoto                ortofotot över utsnittet som JPEG (JT)
  *   GET /v1/hojd/<n>_<e>.tif        en ruta ur Markhöjdmodell (öppna data), med Range, för läget utan konto
@@ -204,7 +204,7 @@ if (require.main === module) {
   const inst = lasInstallningar();
   if (!inst.lmAnv || !inst.lmLosen) console.warn('Systemkontot saknas (LM_ANV, LM_LOSEN i hemligt.env). Inga hämtningar går.');
   if (!inst.oppen && !inst.provnyckel) console.warn('Proxyn är stängd och saknar provnyckel: den svarar inte på några hämtningar.');
-  skapaServer(inst).listen(inst.port, inst.vard, () => console.log(`PU-proxyn ${VERSION} lyssnar på ${inst.vard}:${inst.port} (${inst.oppen ? 'öppen' : 'stängd'}, fastigheter + ${inst.fastighetBuffert} m)`));
+  skapaServer(inst).listen(inst.port, inst.vard, () => console.log(`PU-proxyn ${VERSION} lyssnar på ${inst.vard}:${inst.port} (${inst.oppen ? 'öppen' : 'stängd'}, fastighetsgränser: ${inst.fastighetBuffert > 0 ? `vald fastighet + ${inst.fastighetBuffert} m` : 'hela utsnittet'})`));
 }
 
 module.exports = { skapaServer };

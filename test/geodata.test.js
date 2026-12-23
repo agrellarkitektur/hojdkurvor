@@ -178,7 +178,7 @@ const somDen = p => p;
   globalThis.fetch = async url => { anrop.push(url); return url.includes('overpass-api.de') ? svar(502, '') : svar(200, JSON.stringify({ elements: [] })); };
   vt = await G.vatten(ll, somDen);
   assert.deepStrictEqual(vt, []);
-  assert.deepStrictEqual(anrop.map(u => u.includes('kumi')), [false, false, false, true]);
+  assert.deepStrictEqual(anrop.map(u => u.includes('private.coffee')), [false, false, false, true]);
   // båda faller: huvudserverns fel med reservens
   globalThis.fetch = async () => svar(502, '');
   await assert.rejects(G.vatten(ll, somDen), /svarade 502 \(3 försök\); reservservern svarade 502 \(3 försök\)/);
@@ -195,13 +195,18 @@ const somDen = p => p;
   vt = await G.vatten(ll, somDen);
   assert.deepStrictEqual(vt, []);
   assert(Date.now() - t1 < 2000, 'reservens svar väntar inte på huvudservern');
-  assert.deepStrictEqual(anrop.map(u => u.includes('kumi')), [false, true]);
+  assert.deepStrictEqual(anrop.map(u => u.includes('private.coffee')), [false, true]);
   // relationens inre ringar är öar (inre: true), och varje vatten har sitt id
   globalThis.fetch = async url => (url.includes('overpass-api.de') ? svar(200, JSON.stringify({ elements: [{ type: 'relation', id: 8, tags: { natural: 'water', name: 'Sjön' },
     members: [{ type: 'way', role: 'outer', geometry: [{ lat: 58, lon: 15 }, { lat: 58, lon: 15.02 }, { lat: 58.02, lon: 15.02 }, { lat: 58, lon: 15 }] },
       { type: 'way', role: 'inner', geometry: [{ lat: 58.005, lon: 15.01 }, { lat: 58.005, lon: 15.012 }, { lat: 58.006, lon: 15.012 }, { lat: 58.005, lon: 15.01 }] }] }] })) : svar(500, ''));
   vt = await G.vatten(ll, somDen);
   assert.deepStrictEqual(vt.map(x => [x.id, !!x.inre, x.sluten]), [['relation/8', false, true], ['relation/8', true, true]]);
+  // 0.17.10.1: en felsida (XML) eller en avbruten fråga med status 200 går vidare till reservservern
+  for (const skrap of ['<?xml version="1.0" encoding="UTF-8"?><html><body>Error: runtime error</body></html>', JSON.stringify({ elements: [], remark: 'runtime error: Query timed out' })]) {
+    globalThis.fetch = async url => svar(200, url.includes('overpass-api.de') ? skrap : JSON.stringify({ elements: [{ type: 'node', id: 9 }] }));
+    assert.strictEqual((await G.overpass('x')).elements[0].id, 9);
+  }
   delete globalThis.TERRANG_OVERPASS_PARALLELL;
 
   // 0.16.4 (DE): skydden klipps till utsnittet
