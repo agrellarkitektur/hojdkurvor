@@ -49,7 +49,7 @@
       sannNord: avrunda(o.sannNord || 0, 6),
       terrang: {},
       lankar: o.projektlank ? { projekt: o.projektlank } : {},
-      licens: 'Höjddata och laserdata © Lantmäteriet (CC BY 4.0). Vägar © OpenStreetMap-bidragsgivare (ODbL).',
+      licens: 'Höjddata och laserdata © Lantmäteriet (CC BY 4.0). ' + (o.vagar && typeof Vagar !== 'undefined' ? Vagar.kallrad(o.vagar) : 'Vägar © OpenStreetMap-bidragsgivare (ODbL)') + '.',
     };
     if (o.rutnat) {
       const g = o.rutnat;

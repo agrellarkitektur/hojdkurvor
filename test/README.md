@@ -87,6 +87,10 @@ node test/vagar.test.js
 ```
 
 ```
+node test/nvdb.test.js
+```
+
+```
 node test/objektval.test.js
 ```
 
@@ -492,6 +496,10 @@ husen och gränserna, och spärren i Dela.
 
 ```
 python3 test/dold_situationsplan_test.py test/ut ritning
+```
+
+```
+python3 test/nvdb_01712_test.py test/ut ritning
 ```
 
 Rita i plan, 3D-vyn och 04 Skiss i en installation med `visaSituationsplan: false` (testkroken `TERRANG_SITUATIONSPLAN = false`): inga

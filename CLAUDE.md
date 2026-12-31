@@ -150,6 +150,10 @@ node test/vagar.test.js
 ```
 
 ```
+node test/nvdb.test.js
+```
+
+```
 node test/objektval.test.js
 ```
 
@@ -315,6 +319,10 @@ python3 test/ersatt_01710_test.py test/ut ritning
 
 ```
 python3 test/dold_situationsplan_test.py test/ut ritning
+```
+
+```
+python3 test/nvdb_01712_test.py test/ut ritning
 ```
 
 Situationsplanen skapas med resten av underlaget sedan 0.17.11 (`skapaSitplan`, `visaSituationsplan: true` i `config.js`).

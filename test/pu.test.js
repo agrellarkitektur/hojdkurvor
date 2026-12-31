@@ -82,6 +82,12 @@ const Pu = require('../js/pu.js');
 
   // felet från proxyn som text
   await assert.rejects(Pu.fastigheter({ utsnitt: r, epsg: 3006, kommuner: ['0513'] }, { fetch: async () => svar(503, { fel: 'Inte öppet än.' }) }), /Inte öppet än/);
+  // 0.17.12: en spärrad fastighet i utsnittet står i märkningen tills nästa Skapa
+  assert.ok(!Pu.markning(['byggnad']).includes(Pu.UNDANTAG) && !Pu.harUndantag());
+  await Pu.byggnader({ utsnitt: r, epsg: 3006, kommuner: ['0513'] }, { fetch: async () => ({ ok: true, json: async () => ({ byggnader: [], undantag: true }) }) });
+  assert.ok(Pu.harUndantag() && Pu.markning(['byggnad']).endsWith(Pu.UNDANTAG));
+  Pu.nollstall();
+  assert.ok(!Pu.markning(['byggnad']).includes(Pu.UNDANTAG));
   await assert.rejects(Pu.byggnader({ utsnitt: r, epsg: 3006, kommuner: ['0513'] }, { fetch: async () => { throw new TypeError('nät'); } }), /Kunde inte nå/);
 
   // märkningen (JI)

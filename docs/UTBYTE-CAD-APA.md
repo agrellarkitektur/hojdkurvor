@@ -218,7 +218,7 @@ fliken. Om den stoppas: visa ett meddelande och erbjud filvägen.
 - `vagytor` (från 0.11.0, när användaren har valt *Utkast till vägytor*):
   vägytorna per slag, ihopslagna i korsningarna och klippta mot utsnittet.
   `ringar[0]` är den yttre ringen och resten hål (slutna, utan upprepad första
-  punkt); `yta` i m². Bredden är ur OSM, en schablon eller mätt i ortofotot.
+  punkt); `yta` i m². Bredden är ur NVDB (0.17.12), OSM, en schablon eller mätt i ortofotot.
   Ett utkast, inte en inmätning.
 
 ## Skiss (cad-apa → höjdkurvor)

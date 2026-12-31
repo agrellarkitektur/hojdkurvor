@@ -65,7 +65,7 @@
   // dagar. De ändras sällan, tjänsterna är långsamma och ibland nere, och samma utsnitt efter omladdning ska
   // inte behöva vänta på dem igen. Höjd- och laserdata är för stora och sparas bara i fliken som förut.
   // ------------------------------------------------------------------
-  const VARAKTIG = /\/api\/interpreter|naturvardsverket\.se|pub\.raa\.se|gis-tjanster\.mcf\.se|geodata\.php/i;
+  const VARAKTIG = /\/api\/interpreter|naturvardsverket\.se|pub\.raa\.se|gis-tjanster\.mcf\.se|geodata\.php|nvdb\.php/i;
   const VARAKTIG_DAGAR = 30, VARAKTIG_MAX = 30 * 1024 * 1024;
   const varaktig = url => { const re = rot.TERRANG_VARAKTIG || VARAKTIG; return !!url && re.test(url); };
   let dbLofte = null, varaktigaTraffar = 0;

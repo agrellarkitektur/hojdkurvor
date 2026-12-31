@@ -7,15 +7,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Om – Höjdkurvor</title>
   <meta name="description" content="Höjdkurvor gör Lantmäteriets öppna geodata till underlag som går att rita på. En gratis betatjänst från Agrell Arkitektur.">
-  <script src="js/version.js?v=0.17.11"></script>
-  <script src="js/kalla.js?v=0.17.11" defer></script>
-  <script src="js/tema.js?v=0.17.11"></script>
-  <script src="js/synpunkter.js?v=0.17.11" defer></script>
-  <script src="js/stod.js?v=0.17.11" defer></script>
-  <script src="config.js?v=0.17.11" defer></script>
-  <script src="js/pu.js?v=0.17.11" defer></script>
+  <script src="js/version.js?v=0.17.12"></script>
+  <script src="js/kalla.js?v=0.17.12" defer></script>
+  <script src="js/tema.js?v=0.17.12"></script>
+  <script src="js/synpunkter.js?v=0.17.12" defer></script>
+  <script src="js/stod.js?v=0.17.12" defer></script>
+  <script src="config.js?v=0.17.12" defer></script>
+  <script src="js/pu.js?v=0.17.12" defer></script>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="app.css?v=0.17.11">
+  <link rel="stylesheet" href="app.css?v=0.17.12">
 </head>
 <body class="sida">
   <header class="toppmeny">
@@ -155,6 +155,7 @@
             <h3>Dina rättigheter</h3>
             <p>Du har rätt att få veta vilka uppgifter om dig vi behandlar, få fel rättade och i vissa fall få uppgifter raderade eller begränsade. Du har också rätt att invända mot behandling som bygger på en intresseavvägning. Mejla <a href="mailto:kontakt@agrellarkitektur.se">kontakt@agrellarkitektur.se</a>, så svarar vi inom en månad.</p>
             <p data-pu hidden>Ange fastighetsbeteckningen om det gäller en fastighet, eftersom vi inte vet vem som äger den. Är något fel i fastighetsregistret rättar Lantmäteriet det, och rättelsen följer med hit nästa gång uppgifterna hämtas.</p>
+            <p data-pu hidden>Godtar vi en invändning tar vi bort fastighetens beteckning, husen på den och flygfotot över den för alla som använder Höjdkurvor utan eget konto. Gränslinjerna är kvar, eftersom de också är grannarnas. Den som har ett eget konto hos Lantmäteriet hämtar uppgifterna direkt därifrån, och det kan vi inte påverka. Höjddata och laserdata är öppna data och visas som förut.</p>
             <p>Är du missnöjd med hur vi hanterar personuppgifter kan du klaga hos <a href="https://www.imy.se">Integritetsskyddsmyndigheten</a>.</p>
           </div>
         </div>
@@ -184,6 +185,7 @@
       <section id="andringar" style="padding-top: 40px; border-top: 1px solid var(--rule)">
         <h2>Ändringar</h2>
         <dl class="par bred">
+          <dt>0.17.12 · 31 dec 2026</dt><dd>Förberedelser: vägarna kan hämtas ur Trafikverkets nationella vägdatabas (NVDB) med officiella gatunamn och vägbredder, och OpenStreetMap fyller på med stigar och uppfarter. Det är inte påslaget än; vägarna kommer från OpenStreetMap som förut. Ritningarna och filerna säger nu vilken källa vägarna har.</dd>
           <dt>0.17.11 · 23 dec 2026</dt><dd>Situationsplanen är tillbaka, nu som en del av underlaget. I Rita i plan måttsätter du mot tomtgräns, anger färdigt golv och placerar entréer medan du ritar. När du väljer Skapa eller Uppdatera kommer situationsplanen med bland de andra filerna, som PDF i skala och som DXF i lokala koordinater och SWEREF. Format, skala och ritningshuvud väljer du under 04 Skiss. Om-sidan har nya texter om personuppgifter och villkoren för kartdatan.</dd>
           <dt>0.17.10.1 · 23 dec 2026</dt><dd>Vägar och vatten från OpenStreetMap: svarar servern med en felsida i stället för data går frågan vidare till reservservern, och den frågas redan när den första har dröjt 12 sekunder. Går det ändå inte säger felet vad som hände.</dd>
           <dt>0.17.10 · 22 dec 2026</dt><dd>Rita i plan är renodlad för att modellera byggnader till analyserna. Mått till tomtgräns, entrépilar, ledare och situationsplanen som PDF och DXF är dolda tills vidare; det som redan finns i ett projekt ligger kvar. Ersätt ger en form efter ögonmått, i hela och halva meter, och ett hus i vinkel blir två block med var sitt tak som visas som en byggnad. Där två tak möts ritas vinkelrännan. Omgivningen fäster bara mot andra kroppar, inte mot Lantmäteriets hus och gränser. Listan över fastigheterna i utsnittet är borta ur info-filen, och stompunkterna är borta eftersom Lantmäteriet slutar med dem som gratisprodukt. Förberedelser för att kunna använda Höjdkurvor utan eget konto hos Lantmäteriet; det öppnas senare.</dd>

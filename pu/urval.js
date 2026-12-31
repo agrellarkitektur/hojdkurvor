@@ -24,6 +24,7 @@ const ClipperLib = require('clipper-lib');
 const { Terrang, Kommunfil, Marktacke } = require('./moduler.js');
 const Fastighet = require(path.join(__dirname, '..', 'js/fastighet.js'));
 const Byggnad = require(path.join(__dirname, '..', 'js/byggnad.js'));
+const { samma } = require('./sparrlista.js');
 
 const ARYTA = t => /^registerenhetsomradesyta$|^registerenhet_yta$/i.test(t);
 const ARGRANS = t => /^registerenhetsomradesgrans$|^fastighetsgrans$/i.test(t);
@@ -182,9 +183,9 @@ function ytorMedBeteckning(objekt) {
   });
 }
 
-/** Fastigheterna vid punkten (största först): bara beteckning och kommun. */
-function fastighetVid(objekt, x, y) {
-  const ytor = ytorMedBeteckning(objekt).filter(y0 => Fastighet.iYta(y0.ringar, x, y)).sort((a, b) => area(b.ringar[0]) - area(a.ringar[0]));
+/** Fastigheterna vid punkten (största först): bara beteckning och kommun. dolda: spärrade fastigheters nycklar. */
+function fastighetVid(objekt, x, y, dolda = new Set()) {
+  const ytor = ytorMedBeteckning(objekt).filter(y0 => !dolda.has(y0.nyckel) && Fastighet.iYta(y0.ringar, x, y)).sort((a, b) => area(b.ringar[0]) - area(a.ringar[0]));
   const sedda = new Set(), ut = [];
   for (const y0 of ytor) if (!sedda.has(y0.nyckel)) { sedda.add(y0.nyckel); ut.push({ beteckning: y0.beteckning, kommun: y0.kommun }); }
   return ut;
@@ -193,9 +194,10 @@ function fastighetVid(objekt, x, y) {
 /**
  * Fastighetsindelningen inom urvalet. punkt = [x, y] i zonen, i den valda fastigheten (krävs när buffert > 0).
  * Returnerar { ytor: [{beteckning, etikett, kommun, ringar, ankare, yta, vald}], granser: [{pts}], punkter: [{x, y}], urval }.
+ * dolda: spärrade fastigheters nycklar (sparrlista.js). Deras ytor och beteckningar tas bort; gränserna är kvar.
  */
-function fastighetUrval(objekt, r, punkt, buffert) {
-  const ytor = ytorMedBeteckning(objekt);
+function fastighetUrval(objekt, r, punkt, buffert, dolda = new Set()) {
+  const ytor = ytorMedBeteckning(objekt).filter(y0 => !dolda.has(y0.nyckel));
   let vald = null, valda = [];
   if (buffert > 0) {
     if (!punkt) throw new Fel(400, 'Välj en fastighet.');
@@ -235,13 +237,60 @@ function fastighetUrval(objekt, r, punkt, buffert) {
 // ------------------------------------------------------------------
 // Byggnad
 // ------------------------------------------------------------------
-/** Fotavtrycken som berör utsnittet, utan attribut (JQ). */
-function byggnadUrval(filer, r, epsg) {
+/** Fotavtrycken som berör utsnittet, utan attribut (JQ). sparrade: ytor ur sparradeYtor; hus på dem tas bort. */
+function byggnadUrval(filer, r, epsg, sparrade = []) {
   const arYta = t => /byggnad/i.test(t) && !/punkt|linje|anlaggning|anläggning/i.test(t);
   // objektidentiteten läses bara för att ta bort dubbletter mellan två kommunfiler och skickas inte vidare
   const res = lasObjekt(filer, r, epsg, { tabell: arYta, falt: ['objektidentitet'], marginal: 2 });
   if (!res.objekt.length && !res.tabeller.some(t => arYta(t.namn))) throw new Fel(502, 'Hittade inget byggnadsskikt i Lantmäteriets fil.');
-  return Byggnad.franObjekt(res.objekt, r).map(b => ({ fotavtryck: b.fotavtryck.map(avrunda), hal: b.hal.map(h => h.map(avrunda)) }));
+  return Byggnad.franObjekt(res.objekt, r).filter(b => !paSparrad(b, sparrade)).map(b => ({ fotavtryck: b.fotavtryck.map(avrunda), hal: b.hal.map(h => h.map(avrunda)) }));
+}
+
+// ------------------------------------------------------------------
+// Spärrade fastigheter (0.17.12, sparrlista.js)
+// ------------------------------------------------------------------
+/** De spärrade fastigheternas ytor vid utsnittet ur en kommuns filer: [{ ringar, nyckel }]. Lämnar aldrig servern. */
+function sparradeYtor(filer, r, epsg, beteckningar) {
+  // marginalen: ett hus som når in i utsnittet kan stå på en fastighet som inte gör det
+  return ytorMedBeteckning(fastighetsObjekt(filer, r, epsg, 300))
+    .filter(y => beteckningar.some(b => samma(b, y.beteckning, y.kommun)));
+}
+/** Når någon av ytorna in i utsnittet? Då får besökaren veta att uppgifter saknas. */
+function berorUtsnitt(sparrade, r) {
+  const L = lokal([Math.round(r.xmin), Math.round(r.ymin)]), rekt = [L.till(rektangel(r))];
+  return sparrade.some(y => klippYta(y.ringar, rekt, L).length > 0);
+}
+const ytan = ringar => area(ringar[0]) - ringar.slice(1).reduce((s, h) => s + area(h), 0);
+/** Ligger minst hälften av huset på spärrade fastigheter? */
+function paSparrad(b, sparrade) {
+  if (!sparrade.length) return false;
+  const L = lokal([Math.round(b.fotavtryck[0][0]), Math.round(b.fotavtryck[0][1])]), hus = [b.fotavtryck, ...b.hal];
+  let pa = 0;
+  for (const y of sparrade) for (const del of klippYta(y.ringar, klippYta(hus, [L.till(b.fotavtryck)], L).flatMap(d => d.map(L.till)), L)) pa += ytan(del);
+  return pa >= ytan(hus) / 2;
+}
+/** Gör de spärrade fastigheterna vita i bilden { rgba, W, H }; mal = Ortofoto.rutnat (x0, y1 = hörnet). */
+function maskera(bild, mal, sparrade) {
+  const { rgba, W, H } = bild, { x0, y1, s } = mal;
+  for (const { ringar } of sparrade) {
+    const ys = ringar[0].map(p => p[1]);
+    // en rad och en pixel extra åt varje håll, så att inget av tomten syns i kanten
+    const j0 = Math.max(0, Math.floor((y1 - Math.max(...ys)) / s) - 1), j1 = Math.min(H - 1, Math.ceil((y1 - Math.min(...ys)) / s) + 1);
+    for (let j = j0; j <= j1; j++) {
+      for (const dy of [-0.5, 0, 0.5]) {
+        const y = y1 - (j + 0.5 + dy) * s, x = [];
+        for (const ring of ringar) for (let i = 0, k = ring.length - 1; i < ring.length; k = i++) {
+          const [ax, ay] = ring[k], [bx, by] = ring[i];
+          if ((ay > y) !== (by > y)) x.push(ax + (y - ay) / (by - ay) * (bx - ax));
+        }
+        x.sort((a, b) => a - b);
+        for (let n = 0; n + 1 < x.length; n += 2) {
+          const i0 = Math.max(0, Math.floor((x[n] - x0) / s) - 1), i1 = Math.min(W - 1, Math.ceil((x[n + 1] - x0) / s));
+          if (i1 >= i0) rgba.fill(255, (j * W + i0) * 4, (j * W + i1 + 1) * 4);
+        }
+      }
+    }
+  }
 }
 
 // ------------------------------------------------------------------
@@ -259,4 +308,4 @@ function marktackeUrval(filer, r, epsg, vattenMarginal) {
   };
 }
 
-module.exports = { utsnitt, kommuner, lasObjekt, fastighetsObjekt, fastighetVid, fastighetUrval, byggnadUrval, marktackeUrval, Fel, FAST_FALT };
+module.exports = { utsnitt, kommuner, lasObjekt, fastighetsObjekt, ytorMedBeteckning, sparradeYtor, berorUtsnitt, maskera, fastighetVid, fastighetUrval, byggnadUrval, marktackeUrval, Fel, FAST_FALT };

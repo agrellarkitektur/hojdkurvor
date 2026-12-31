@@ -66,7 +66,7 @@ def forbered(pg, tillval):
 
 
 cache = tempfile.mkdtemp(prefix='pu-ui-')
-env = dict(os.environ, PU_PORT='8417', PU_VARD='127.0.0.1', PU_CACHE=cache, PU_DL_ROT=ROT, PU_STAC_BAS=ROT,
+env = dict(os.environ, PU_PORT='8417', PU_VARD='127.0.0.1', PU_CACHE=cache, PU_SPARRLISTA=os.path.join(cache, 'sparrlista.txt'), PU_DL_ROT=ROT, PU_STAC_BAS=ROT,
            LM_ANV='test', LM_LOSEN='hemligt-åäö', PU_PROVNYCKEL='prov-ui', PU_URSPRUNG='http://localhost:8765', PU_BAKOM_NGINX='0')
 proxy = subprocess.Popen(['node', '--disable-warning=ExperimentalWarning', os.path.join(REPO, 'pu', 'server.js')], env=env,
                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -243,6 +243,28 @@ try:
         las = za.read(next(n for n in za.namelist() if n.endswith('.txt'))).decode('utf-8')
         assert 'ritarbete' in las, 'märkningen i textfilen'
         ctx.close()
+
+        # --- en spärrad fastighet (0.17.12): beteckningen, huset och ortofotot är borta, och upplysningen säger det
+        open(os.path.join(cache, 'sparrlista.txt'), 'w').write('0513;Staren 1:2;2026-12-31\n')
+        ctx, pg = sida(True)
+        forbered(pg, ['fastigheter', 'byggnader', 'ortofoto'])
+        pg.click('#skapa'); fardig(pg)
+        s = pg.evaluate("""() => { const s = window.TERRANG_TEST.senaste(), o = s.ortofoto, c = o.canvas.getContext('2d');
+            const vid = (x, y) => [...c.getImageData(Math.round((x - o.x0) / o.s), Math.round((o.y1 - y) / o.s), 1, 1).data].slice(0, 3);
+            return { ytor: s.fastigheter.ytor.map(y => y.beteckning), granser: s.fastigheter.granser.length, hus: (s.byggnaderAlla || []).length, pa: vid(539800, 6427700), bredvid: vid(539880, 6427700) }; }""")
+        print('spärrad fastighet:', s)
+        assert 'Staren 1:2' not in s['ytor'] and 'Staren 1:3' in s['ytor'] and s['granser'] >= 4 and s['hus'] == 0, s
+        assert min(s['pa']) > 235 and min(s['bredvid']) < 200, s
+        assert 'visas inte: beteckning, byggnader och ortofoto' in pg.locator('#pu-upplysning').text_content()
+        with pg.expect_download() as dl:
+            pg.click('#ladda-ner')
+        z = zipfile.ZipFile(io.BytesIO(open(dl.value.path(), 'rb').read()))
+        for n in z.namelist():
+            assert b'1:2' not in z.read(n) or not n.endswith(('.dxf', '.txt', '.csv')) or b'Staren 1:2' not in z.read(n), n
+        assert any('visas inte: beteckning' in z.read(n).decode('utf-8', 'replace') for n in z.namelist() if n.endswith('.txt'))
+        pg.screenshot(path=os.path.join(UT, f'pu-sparrad-{TEMA}.png'))
+        ctx.close()
+        os.remove(os.path.join(cache, 'sparrlista.txt'))
 
         # --- proxyn stängd för en fel provnyckel: begripligt fel
         ctx, pg = sida(True)

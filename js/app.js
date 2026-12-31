@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   /** Versionen den här filen hör till. Ska vara samma som i version.js (test/version.test.js kontrollerar). */
-  const FILVERSION = '0.17.11';
+  const FILVERSION = '0.17.12';
   const VERSION = window.HOJDKURVOR ? window.HOJDKURVOR.version : FILVERSION;
   /**
    * Säger till när webbläsaren eller webbhotellet har gamla filer kvar, så att sidan blandar versioner.
@@ -62,6 +62,7 @@
   const KONF = window.TERRANG_KONFIG || {};
   // läget utan konto (0.17.10): ägarens provnyckel ur ?puprov=… sparas i webbläsaren och tas bort ur adressen
   if (typeof Pu !== 'undefined') Pu.lasProvnyckel();
+  if (typeof Nvdb !== 'undefined') { Nvdb.lasProv(); if (Nvdb.adress() && $('vag-kalla')) $('vag-kalla').textContent = 'NVDB och OpenStreetMap'; }   // ?nvdb=prov (0.17.12)
   const karta = L.map('karta', { zoomSnap: 0.5, preferCanvas: true, maxZoom: 19 }).fitBounds([[55.2, 10.9], [69.1, 24.2]]);
   if (window.TERRANG_TEST) { window.TERRANG_TEST.karta = karta; window.TERRANG_TEST.senaste = () => state.senaste; }   // testkrokar: kartan och det senaste underlaget i gränssnittstesterna
   if (window.TERRANG_TEST) {   // testkrokar för sol på fasaderna (0.15.0): höjden på en byggnad, platsen till cad-apa, projektet
@@ -178,7 +179,7 @@
   const RES = [
     ['kurvor', 'Höjdkurvor', 'linje', 'sw-kurva', 'u'], ['hojdpunkter', 'Höjdpunkter', 'ring', 'annot', 'u'], ['byggnader', 'Byggnader', 'yta', 'sw-byggnad', 'u'], ['fastigheter', 'Fastighetsgränser', 'linje', 'sw-fastighet', 'u'], ['marktacke', 'Marktäcke', 'yta', 'sw-mark', 'u'], ['ortofoto', 'Ortofoto', 'yta', 'sw-orto', 'u'],
     ['hom', 'Höjd över mark', 'yta', 'sw-hom', 'u'], ['trad', 'Träd', 'ring', 'sw-trad', 'u'], 
-    ['vagar', 'Vägar (OSM)', 'linje', 'sw-vag', 'u'], ['gangvagar', 'Gång- och cykelvägar (OSM)', 'linje', 'sw-vag-gang', 'u'], ['laser', 'Laserpunkter', 'yta', 'sw-skugga', 'u'],
+    ['vagar', 'Vägar', 'linje', 'sw-vag', 'u'], ['gangvagar', 'Gång- och cykelvägar', 'linje', 'sw-vag-gang', 'u'], ['laser', 'Laserpunkter', 'yta', 'sw-skugga', 'u'],
     ['lutning', 'Lutning', 'yta', 'sw-lutning', 'a'], ['skyfall', 'Skyfall', 'yta', 'sw-skyfall', 'a'], ['skugga', 'Skugga', 'yta', 'sw-skugga', 'a'],
     ['lamningar', 'Lämningar (RAÄ)', 'ring', 'sw-lamning', 'a'], ['natur', 'Skyddad natur', 'linje', 'sw-natur', 'a'], ['strandskydd', 'Strandskydd (indikation)', 'linje', 'sw-strand', 'a'], ['oversvamning', 'Översvämning', 'yta', 'sw-skyfall', 'a'],
   ];
@@ -915,7 +916,7 @@
     fastStatus('Letar efter fastigheten …');
     try {
       const ytor = await fastigheterVid(x, y, epsg, lat, lng);
-      if (!ytor.length) { fastStatus('Ingen fastighet på den punkten. Prova att klicka en bit in från gränsen.', true); return; }
+      if (!ytor.length) { fastStatus('Ingen fastighet på den punkten' + (!inloggning() && Pu.aktiv() ? ', eller så visas den inte utan eget konto' : '') + '. Prova att klicka en bit in från gränsen.', true); return; }
       // punkten sparas i projektet: behövs om servern begränsar urvalet till fastigheten (PU_FASTIGHET_BUFFERT)
       state.fastighetPunkt = runda3(franLatLng(3006)([lat, lng]));
       $('projekt').value = ytor[0].beteckning;
@@ -1945,7 +1946,7 @@
     // utan konto: huvudena till PU-proxyn i stället för inloggningen (Terrang.huvud)
     const auth = kor.pu ? Pu.huvud() : T.basicAuth(anv, losen); kor.auth = auth;
     kor.hojdOpt = kor.pu ? { urlFor: Pu.hojdUrl } : {};
-    kor.puProdukter = [];
+    kor.puProdukter = []; Pu.nollstall();
     const r = state.utsnitt, epsg = state.epsg; kor.r = r; kor.epsg = epsg;
     const tt = tillLatLng(epsg), franLL = franLatLng(epsg); kor.tt = tt; kor.franLL = franLL;
     const mitt = mittV; kor.mitt = mitt;
@@ -2936,14 +2937,17 @@
     }
   }
 
-  /** Vägar från OpenStreetMap. Efter ortofotot, som bredden mäts i. */
+  /** Vägar ur NVDB och OpenStreetMap (0.17.12), eller bara OpenStreetMap. Efter ortofotot, som bredden mäts i. */
   async function skapaVagar(kor) {
     const { X0, Y0, delFramsteg, epsg, extraInfo, filer, namn, r, sammanExtra, senaste, tt, val, varningar } = kor;
-    // --- Vägar från OpenStreetMap
+    // --- Vägar
     if (val.vagar) {
       try {
-        delFramsteg('vagar', 0, 'Hämtar vägar från OpenStreetMap');
-        const v = await Vagar.hamta({ utsnitt: r, epsg });
+        const nvdb = Nvdb.adress();
+        delFramsteg('vagar', 0, nvdb ? 'Hämtar vägar från NVDB och OpenStreetMap' : 'Hämtar vägar från OpenStreetMap');
+        const v = await Vagar.hamta({ utsnitt: r, epsg, nvdb });
+        if (v.varning) varningar.push('Vägar: ' + v.varning);
+        const kn = v.kallor || { nvdb: false, osm: true };
         senaste.vagar = v;
         // utkast till vägytorna (0.11.0): bredden ur OSM, mätt i ortofotot eller schablonen
         if (val.vagytor) {
@@ -2960,24 +2964,25 @@
         const per = {};
         v.linjer.forEach(l => { per[l.lager] = (per[l.lager] || 0) + 1; });
         const antalSlag = sl => v.linjer.filter(l => l.slag === sl).length;
-        const y = v.ytor, kallText = { osm: 'bredd i OSM', korfalt: 'antal körfält i OSM', ortofoto: 'mätt i ortofotot', gatan: 'samma bredd som resten av gatan', schablon: 'schablon för vägtypen' };
+        const y = v.ytor, kallText = { nvdb: 'bredd i NVDB', osm: 'bredd i OSM', korfalt: 'antal körfält i OSM', ortofoto: 'mätt i ortofotot', gatan: 'samma bredd som resten av gatan', schablon: 'schablon för vägtypen' };
         const perKalla = {};
         if (y) y.profiler.forEach(p => { perKalla[p.kalla] = (perKalla[p.kalla] || 0) + 1; });
         extraInfo.push('', 'VÄGAR',
-          '  Källa: © OpenStreetMap-bidragsgivare, licens ODbL (www.openstreetmap.org/copyright). Hämtat via Overpass API.',
+          ...(kn.nvdb ? [`  Källa: Trafikverket, NVDB (nationella vägdatabasen), licens CC0. Hämtat ${v.nvdbHamtad || idag()}.`] : []),
+          ...(kn.osm ? [`  ${kn.nvdb ? `Vägar som saknas i NVDB (${v.linjer.filter(l => l.kalla === 'osm').length} linjer)` : 'Källa'}: © OpenStreetMap-bidragsgivare, licens ODbL (www.openstreetmap.org/copyright). Hämtat via Overpass API.`] : []),
           '  Mittlinjer i 2D (Z = 0), klippta mot utsnittet. Kvaliteten varierar; kontrollera mot grundkartan.',
           `  Bilvägar och gångvägar i varsin fil: _vagar (${antalSlag('bil')} linjer) och _gangvagar (${antalSlag('gang')} linjer).`,
           '  DXF-lager:',
           ...Object.keys(Vagar.KLASSER).filter(k => per[k]).map(k => `    ${k}: ${Vagar.KLASSER[k].namn}, ${per[k]} linjer`),
           ...(y ? [
-            '  VÄGYTOR (utkast, beräknade): slutna polylinjer i lagren VAG_YTA_BIL_BERAKNAD och VAG_YTA_GANG_BERAKNAD, ihopslagna i korsningarna. Kanterna är beräknade ur ortofotot (bilvägar), OSM:s bredd eller en schablon, inte inmätta.',
-            '    Bredden kommer från OSM:s bredd eller antal körfält när de finns, annars en schablon för vägtypen.'
-              + (y.medBild ? ' Bilvägarnas bredd och läge är mätta i ortofotot där vägbanan syns (färgen mitt på vägen följs ut till kanterna).' : ' Kryssa i Ortofoto för att mäta bilvägarnas bredd i bilden.'),
+            `  VÄGYTOR (utkast, beräknade): slutna polylinjer i lagren VAG_YTA_BIL_BERAKNAD och VAG_YTA_GANG_BERAKNAD, ihopslagna i korsningarna. Kanterna är beräknade ur ${kn.nvdb ? 'vägbredden i NVDB, ' : ''}ortofotot (bilvägar), OSM:s bredd eller en schablon, inte inmätta.`,
+            `    Bredden kommer från ${kn.nvdb ? 'NVDB, ' : ''}OSM:s bredd eller antal körfält när de finns, annars en schablon för vägtypen.`
+              + (y.medBild ? (kn.nvdb ? ' För bilvägar utan bredd är bredd och läge mätta' : ' Bilvägarnas bredd och läge är mätta') + ' i ortofotot där vägbanan syns (färgen mitt på vägen följs ut till kanterna).' : ' Kryssa i Ortofoto för att mäta bilvägarnas bredd i bilden.'),
             `    Vägarna är delade i sträckor mellan korsningarna, och varje sträcka har en och samma bredd (medianen av mätningen, avrundad till 0,5 m). Sträckor under ${Vagar.KORT} m får bredden från resten av gatan. Hörnen i korsningarna är rundade med radien ${fmt(Vagar.RADIE.bil)} m (gångvägar ${fmt(Vagar.RADIE.gang)} m), en schablon.`,
             `    ${Object.keys(perKalla).map(k => `${perKalla[k]} ${perKalla[k] === 1 ? 'sträcka' : 'sträckor'}: ${kallText[k]}`).join(', ')}.`,
             '    Träd över vägen, skuggor, parkeringar och infarter gör mätningen osäker. Ett utkast att rätta, inte en inmätning.',
           ] : []));
-        sammanExtra.push(['Vägar', `${antalSlag('bil')} bilvägar, ${antalSlag('gang')} gångvägar (OSM)` + (y ? `, ytor ${y.matta ? `(${y.matta} mätta i ortofotot)` : '(schablon)'}` : '')]);
+        sammanExtra.push(['Vägar', `${antalSlag('bil')} bilvägar, ${antalSlag('gang')} gångvägar (${Vagar.kallnamn(v)})` + (y ? `, ytor ${y.matta ? `(${y.matta} mätta i ortofotot)` : '(schablon)'}` : '')]);
         visaVagar(v, tt);
       } catch (e) { console.error(e); varningar.push('Vägar: ' + e.message); }
     }
@@ -3880,7 +3885,7 @@
         titel: { projekt: s.projekt || s.namn, kommun: s.kommun, system: `Koordinatsystem ${T.zon(s.epsg).namn}`, datum: idag(),
           laserDatum: s.laserDatum || '', fastighetDatum: s.fastighetDatum || '',
           ekvidistans: `${String(s.intervall).replace('.', ',')} m`,
-          kallor: ['© Lantmäteriet (CC BY 4.0)', bakgrund ? 'Bakgrund: Topografisk webbkarta' : '', syns('vagar') || syns('gangvagar') ? 'Vägar © OpenStreetMap-bidragsgivare (ODbL)' : '', 'Underlag för tidiga skeden.'].filter(Boolean).join('. ')
+          kallor: ['© Lantmäteriet (CC BY 4.0)', bakgrund ? 'Bakgrund: Topografisk webbkarta' : '', syns('vagar') || syns('gangvagar') ? Vagar.kallrad(s.vagar) : '', 'Underlag för tidiga skeden.'].filter(Boolean).join('. ')
             + (typeof Bibliotek !== 'undefined' && Bibliotek.kallrad(s.volymer) ? ' ' + Bibliotek.kallrad(s.volymer) : '')
             + (state.puMarkning ? ' ' + state.puMarkning : '') },
       });
@@ -4163,7 +4168,7 @@
       if (!linjer.length && !ytor.length) { visaResultatLager(id, null); continue; }
       const yGrp = ytor.map(p => L.polygon(p.ringar.map(ring => ring.map(tt)), yStil(sl))
         .bindTooltip(sl === 'gang' ? 'Gångvägsyta, beräknad (utkast)' : 'Vägyta, beräknad ur ortofotot (utkast)', { sticky: true }));
-      const lGrp = linjer.map(l => L.polyline(l.pts.map(tt), vStil(l)).bindTooltip(esc(l.namn || l.typ), { sticky: true }));
+      const lGrp = linjer.map(l => L.polyline(l.pts.map(tt), vStil(l)).bindTooltip(esc(l.namn || l.vagslag || l.typ), { sticky: true }));
       const grp = L.featureGroup(yGrp.concat(lGrp));
       visaResultatLager(id, grp, () => { yGrp.forEach(p => p.setStyle(yStil(sl))); lGrp.forEach((pl, i) => pl.setStyle(vStil(linjer[i]))); });
     }
@@ -4181,7 +4186,7 @@
     const med = sl => syns(sl === 'gang' ? 'gangvagar' : 'vagar');
     if (!med('bil') && !med('gang')) return null;
     return {
-      linjer: v.linjer.filter(l => med(l.slag || Vagar.slag(l.lager))),
+      kallor: v.kallor, linjer: v.linjer.filter(l => med(l.slag || Vagar.slag(l.lager))),
       ytor: v.ytor ? { bil: med('bil') ? v.ytor.bil : [], gang: med('gang') ? v.ytor.gang : [] } : null,
     };
   }
@@ -4275,7 +4280,7 @@
       underlag: s ? {
         ortofoto: o && o.bild ? { url: o.bild, x0: o.x0, y1: o.y1, s: o.s, W: o.W, H: o.H } : null,
         kurvor: s.kurvor || null, trad: Objektval.tillampaTrad(s.tradAlla || [], tradval(), { medDolda: true }).trad,
-        vagar: s.vagar ? { linjer: s.vagar.linjer || [], ytor: s.vagar.ytor || null } : null,
+        vagar: s.vagar ? { linjer: s.vagar.linjer || [], ytor: s.vagar.ytor || null, kallor: s.vagar.kallor } : null,
         skydd: s.strand || Array.isArray(s.natur) || Array.isArray(s.lamningar)
           ? { strand: s.strand && !s.strand.fel ? s.strand : null, natur: Array.isArray(s.natur) ? s.natur : null, lamningar: Array.isArray(s.lamningar) ? s.lamningar : null } : null,
       } : {},
@@ -4306,7 +4311,7 @@
       deklaration: { laserDatum: s.laserDatum || '', fastighetDatum: s.fastighetDatum || '' },
       // modellerna ur biblioteket (0.17.7): namn, bidragsgivare och licens
       omgivningKalla: typeof Bibliotek !== 'undefined' ? Bibliotek.kallrad(volymer) || null : null,
-      kallor: [visa.vagar && u.vagar ? 'Vägar © OpenStreetMap-bidragsgivare (ODbL).' : '',
+      kallor: [visa.vagar && u.vagar ? Vagar.kallrad(u.vagar) + '.' : '',
         visa.skydd && u.skydd ? `Skydd: ${(u.skydd.natur || []).some(o => o.kalla === 'osm') ? 'Naturvårdsverket och OpenStreetMap' : 'Naturvårdsverket'}, Riksantikvarieämbetet; strandskyddet är en indikation${u.skydd.strand && u.skydd.strand.kalla ? ` (vatten: ${u.skydd.strand.kalla})` : ''}.` : '',
         visa.kurvor && u.kurvor ? 'Höjdkurvor ur Lantmäteriets markhöjdmodell.' : '',
         markning || ''].filter(Boolean).join(' ') || null,
@@ -5001,7 +5006,7 @@
     const dag = new Date().toISOString().slice(0, 10);
     const prod = [['Markhöjdmodell Nedladdning', true], ['Laserdata Nedladdning, skog', val.laser || val.trad || val.hom || val.byggnadshojd],
       ['Ortofoto Nedladdning', val.ortofoto], ['Byggnad Nedladdning, vektor', val.byggnader], ['Fastighetsindelning Nedladdning, vektor', val.fastigheter],
-      ['Marktäcke Nedladdning, vektor', val.marktacke], ['OpenStreetMap (Overpass)', val.vagar],
+      ['Marktäcke Nedladdning, vektor', val.marktacke], ['NVDB (Trafikverket)', val.vagar && s.vagar && s.vagar.kallor && s.vagar.kallor.nvdb], ['OpenStreetMap (Overpass)', val.vagar && !(s.vagar && s.vagar.kallor && !s.vagar.kallor.osm)],
       ['Naturvårdsverket, Riksantikvarieämbetet och MCF', val.skydd]];
     const d = state.proj.d;
     d.underlag = Object.assign({}, d.underlag, { senastSkapat: new Date().toISOString(), kallor: prod.filter(p => p[1]).map(p => ({ produkt: p[0], hamtad: dag })) });

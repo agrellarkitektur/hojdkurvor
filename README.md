@@ -59,7 +59,7 @@ exempel som `public_html/hojdkurvor/` på ett webbhotell med Apache (`.htaccess`
 sätter då cache och teckenkodning). WordPress påverkas inte, eftersom riktiga
 mappar går före WordPress omskrivningar. Ingen databas behövs. PHP behövs bara för reservvägarna
 `stac.php` och `geodata.php`, för formuläret Skicka synpunkter
-(`synpunkter.php`) och för biblioteket (`bibliotek.php`), se nedan.
+(`synpunkter.php`), för biblioteket (`bibliotek.php`) och för vägarna ur NVDB (`nvdb.php`), se nedan.
 
 Lantmäteriets servrar (dl1.lantmateriet.se och api.lantmateriet.se) tillåter
 anrop från webbläsaren oavsett webbplats: de svarar med det ursprung som
@@ -94,6 +94,7 @@ Internt heter temana `ritning`, `lugn` och `mork`.
 - `geodataProxy` – reserv om webbläsaren inte får fråga Naturvårdsverket,
   Riksantikvarieämbetet eller Myndigheten för civilt försvar direkt. Standard
   `geodata.php`.
+- `nvdb`, `nvdbPa` – vägar ur NVDB genom `nvdb.php`, och om de används för alla (0.17.12). Se *Vägar ur NVDB* nedan.
 - `bibliotek` – Höjdkurvors bibliotek med användarskapade omgivningsbyggnader (0.17.7). Standard `bibliotek.php`.
   Tomt värde: bara standardhusen.
 - `cadApaUrl` – adress till cad-apa. Standard `https://cad-apa.danaid.cloud/`.
@@ -139,6 +140,21 @@ Formuläret tas bara emot som JSON från en sida på samma värdnamn som skripte
 (`Origin`, annars `Referer`, och `Sec-Fetch-Site`), så att en annan webbplats
 inte kan få sina besökare att skicka det. Ligger appen bakom en proxy som
 byter värdnamn måste proxyn skicka med det ursprungliga `Host`.
+
+## Vägar ur NVDB (nvdb.php)
+
+`nvdb.php` (0.17.12) tar emot en ruta (`?bbox=E0,N0,E1,N1` i SWEREF 99 TM, högst 12 km²), lägger till API-nyckeln, frågar
+Trafikverkets öppna API och sparar svaret i 30 dagar. Svarar Trafikverket inte används ett sparat svar i upp till 90 dagar.
+Bara sidor på samma adress får fråga. Nyckeln skapas gratis på <https://data.trafikverket.se> och läggs i
+`nvdb-config.php` på servern, i mappen ovanför appen eller i appens mapp (publiceringen skickar aldrig `*-config.php` och tar
+aldrig bort dem):
+
+```php
+<?php return ['nyckel' => 'nyckeln från data.trafikverket.se'];
+```
+
+Öppna `nvdb.php` i webbläsaren för att se om den är uppsatt (`"uppsatt": true`). Vägarna används för alla först när `nvdbPa`
+är `true` i `config.js`; till dess slår `?nvdb=prov` på dem i den egna webbläsaren och `?nvdb=bort` av dem.
 
 ## Biblioteket (bibliotek.php)
 
@@ -223,7 +239,8 @@ Vanlig JavaScript utan byggsteg. Varje fil lägger ett globalt objekt på `windo
 - `js/pu.js` (`Pu`, 0.17.10) – läget utan konto: frågorna till PU-proxyn, provnyckeln, märkningen (`markning`) och märkningen i JPEG och PNG
 - `js/archicad.js` (`Archicad`, 0.17.8) – platsen för Archicad-skriptet: Archicads koordinater (ramen), survey point och nord, ortofotot i Archicads axlar, marken som TIN, vattenytor och byggnadernas ytor; steget `skapaArchicad` i `app.js` skriver `archicad/` i zip-filen
 - `archicad/` (0.17.8, proxybytet 0.17.9) – skripten för Archicad (Tapir, Python med standardbiblioteket), se `archicad/README.md`. Följer inte med till servern
-- `js/vagar.js` – vägar från OpenStreetMap via Overpass: bilvägar och gångvägar, klassning, utkast till vägytor (sträckor mellan korsningar med en bredd var, ur OSM, schablon eller mätt i ortofotot, och rundade hörn i korsningarna) och DXF
+- `js/nvdb.js` (`Nvdb`, 0.17.12) – vägar ur Trafikverkets NVDB genom `nvdb.php`: sätter ihop tabellerna till linjer i samma form som `vagar.js`; av tills `nvdbPa` är satt (`?nvdb=prov` slår på det i en webbläsare)
+- `js/vagar.js` – vägar från NVDB och OpenStreetMap (via Overpass), sammanslagna (`slaIhop`, 0.17.12): bilvägar och gångvägar, klassning, utkast till vägytor (sträckor mellan korsningar med en bredd var, ur OSM, schablon eller mätt i ortofotot, och rundade hörn i korsningarna) och DXF
 - `js/objektval.js` (`Objektval`) – egna val för enskilda träd och hus: dölja, rätta trädens art, höjd och krona, egna träd (0.16.1), skära bort dolda ur ytmodellen
 - `js/topowebb.js` – läser Topografisk webbkarta ur Lantmäteriets GeoPackage
   (172 GB) med HTTP Range, några få sidor åt gången
@@ -299,6 +316,7 @@ Vanlig JavaScript utan byggsteg. Varje fil lägger ett globalt objekt på `windo
   kontrollerat mot tjänsterna 19 november 2026
 - Lämningar: pub.raa.se/visning/lamningar_v1/wms (GetFeatureInfo)
 - Översvämning: gis-tjanster.mcf.se, Oversvamningskarteringar (WMS)
+- Vägar ur NVDB (0.17.12): api.trafikinfo.trafikverket.se, bara från servern (`nvdb.php`), med API-nyckel
 - Vägar, vatten och skyddad natur när Naturvårdsverket inte svarar: overpass-api.de (OpenStreetMap), med overpass.private.coffee (f.d. overpass.kumi.systems) som reserv när den inte svarar (0.16.1)
 - Bakgrundskartor: tile.openstreetmap.org, tile.opentopomap.org, samt Esri om
   nyckel finns i config.js
@@ -317,11 +335,11 @@ webbkarta Nedladdning, raster. Platsanalysens kapitel Skydd kräver ingen inlogg
 ## Kommande
 
 - Ortofoto som bakgrund för hela kartan kräver Ortofoto Visning, en annan produkt.
-- Hydrografi, Topografi 10 som vektor och NVDB.
+- Hydrografi och Topografi 10 som vektor.
 - Platsanalysen: klimat (snölast, vind, växtzon) och buller från vägar. Visas
   som KOMMER i panelen tills datakällorna är kontrollerade.
 - Schakt och fyll kommer med geologin.
-- Vägarna ur Trafikverkets NVDB i stället för Overpass (utredd 23 december 2026, väntar på ägarens API-nyckel).
+- Slå på vägarna ur NVDB (`nvdbPa`, byggt i 0.17.12, väntar på ägarens nyckel på servern och jämförelse med ortofotot).
 - Avvaktar: knapparna till cad-apa (Rita i cad-apa, Fortsätt rita i cad-apa) tills cad-apa är i beta (beslut 28 november 2026).
 - Skissa i 3D, det som återstår efter 0.17.5 (se `docs/SKISSA-I-3D.md`): snäpp mot laserdatan, gavelspetsar per hörn
   på innergården, handtagen för nockände, halvvalm och gering, gården i situationsplanens skal, kropparna i den nya
@@ -363,7 +381,7 @@ webbkarta Nedladdning, raster. Platsanalysens kapitel Skydd kräver ingen inlogg
 Höjddata, laserdata, ortofoto, byggnader, fastighetsindelning, marktäcke och
 Topografisk webbkarta: © Lantmäteriet, CC BY 4.0. Skyddad natur:
 Naturvårdsverket, CC0. Lämningar: Riksantikvarieämbetet. Översvämningskarteringar:
-Myndigheten för civilt försvar. Vägar och vatten: © OpenStreetMap-bidragsgivare,
+Myndigheten för civilt försvar. Vägar ur NVDB: Trafikverket, CC0. Vägar och vatten: © OpenStreetMap-bidragsgivare,
 ODbL. Källan anges i varje nedladdad info-fil, i utskriften och i
 platsanalysbladet. Laserdata och ortofoton kan enligt Lantmäteriets villkor innehålla
 personuppgifter. Den som hämtar datan ansvarar för att hantera den enligt GDPR.

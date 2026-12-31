@@ -52,6 +52,9 @@ function las(env = process.env) {
     /** Högst så många kommuner per hämtning (ett utsnitt på 4 km² berör sällan fler än två). */
     maxKommuner: tal(env.PU_MAX_KOMMUNER, 4),
 
+    /** Spärrlistan (0.17.12): fastigheter som inte visas utan konto. Bara på servern, se sparrlista.js. */
+    sparrlista: env.PU_SPARRLISTA || '/etc/hojdkurvor-pu/sparrlista.txt',
+
     /** Spärrar per IP-adress (JH). */
     perMinut: tal(env.PU_PER_MINUT, 20),
     perDygn: tal(env.PU_PER_DYGN, 300),

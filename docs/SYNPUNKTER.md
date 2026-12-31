@@ -7,7 +7,7 @@ går att hänvisa till. Nya punkter får nästa lediga nummer och läggs i
 den version där de ska byggas. En punkt som är klar stryks och nämns i
 CHANGELOG.md; numret används inte igen.
 
-Senast använda nummer: **KE**.
+Senast använda nummer: **KM**.
 
 ## Inkorg
 
@@ -24,6 +24,17 @@ Sedan dess:
 Det som kan ge fel underlag eller filer, och det som nästa version bygger vidare på. Det mesta annat är
 bekvämlighet och kan vänta tills tjänsten har använts mer; det står under *Bra att testa vid tillfälle*. En punkt
 kan flyttas mellan rubrikerna när det visar sig att den behövs (eller inte).
+
+### 0.17.12
+
+KJ och KK kräver API-nyckeln på One.com-servern (*Vägar ur NVDB* i `README.md`). KL och KM kräver den nya `pu-drift` på UpCloud-servern.
+
+- **KJ** Öppna <https://hojdkurvor.se/?nvdb=prov> och skapa vägar och ortofoto för Eken 9 i Vimmerby, en tät stadskärna, ett
+  villaområde och en plats på landet. Ligger linjerna rätt mot ortofotot, är bredderna rimliga, och är något dubbelt eller borta?
+- **KK** Jämför samma platser efter `?nvdb=bort`. Är NVDB bättre? Då sätts `nvdbPa: true`.
+- **KL** `pu-drift sparra <kommunkod> "<beteckning>"` för en fastighet du känner till, och Skapa utan konto med provnyckeln.
+  Är beteckningen, husen och ortofotot borta, och står det i upplysningen före nedladdningen? Sedan `pu-drift slapp`.
+- **KM** Läs stycket om invändningar under *Dina rättigheter* på Om-sidan (med provnyckeln).
 
 ### 0.17.11
 

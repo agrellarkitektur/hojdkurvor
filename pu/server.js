@@ -16,6 +16,9 @@
  *   GET /v1/laser/<sökväg>.copc.laz en ruta ur Laserdata skog (öppna data), med Range, på samma sätt
  *   GET /v1/marktacke               marktäcket i utsnittet (öppna data) ur kommunfilen, som cachas som de andra
  *
+ * Fastigheter på spärrlistan (sparrlista.js) tas bort ur svaren för fastighet, byggnad och ortofoto, som då har
+ * undantag: true.
+ *
  * Parametrar: epsg (SWEREF 99-zonen), xmin, ymin, xmax, ymax (utsnittet i zonen), kommuner (koder,
  * kommaseparerade), för fastigheter x, y (en punkt i den valda fastigheten) och för marktäcket vatten
  * (meter utanför utsnittet där vattenytorna också behövs, för strandskyddet).
@@ -27,6 +30,7 @@ const { Terrang, Ortofoto } = require('./moduler.js');
 const cache = require('./cache.js');
 const urval = require('./urval.js');
 const sparrar = require('./sparrar.js');
+const sparrlista = require('./sparrlista.js');
 const VERSION = require('./package.json').version;
 
 const jpeg = require('jpeg-js');
@@ -67,6 +71,22 @@ function skapaServer(inst, deps = {}) {
   }
 
   /**
+   * De spärrade fastigheterna vid utsnittet (0.17.12, sparrlista.js): { ytor, dolda (nycklarna), undantag }.
+   * Kommunens fastighetsfil behövs också för byggnader och ortofoto, men bara där något är spärrat. Den räknas
+   * inte mot besökarens gräns för nya kommunfiler. Går den inte att hämta blir det ett fel, inte ett svar utan spärr.
+   */
+  async function sparrade(r, epsg) {
+    const ytor = [];
+    for (const [kod, beteckningar] of sparrlista.forUtsnitt(inst, r, epsg)) {
+      const k = await cache.kommunfil(inst, 'fastighet', kod, { fetch: deps.fetch });
+      ytor.push(...urval.sparradeYtor(k.filer, r, epsg, beteckningar));
+    }
+    return { ytor, dolda: new Set(ytor.map(y => y.nyckel)), undantag: urval.berorUtsnitt(ytor, r) };
+  }
+  /** Säger i svaret att en fastighet i utsnittet inte visas, utan att säga vilken. */
+  const medUndantag = (svar, sparr) => (sparr.undantag ? Object.assign(svar, { undantag: true }) : svar);
+
+  /**
    * Markhöjdmodell och Laserdata skog (öppna data, CC BY 4.0) för läget utan konto: skickar vidare en
    * Range-förfrågan mot en ruta på Lantmäteriets nedladdning med systemkontot och strömmar svaret. Bara
    * rutornas adresser (vagen byggs av den som anropar), bara med Range och högst 32 MB per förfrågan.
@@ -99,7 +119,7 @@ function skapaServer(inst, deps = {}) {
   const vagar = {
     async '/status'() {
       return { tjanst: 'Höjdkurvor PU-proxy', version: VERSION, oppen: inst.oppen, fastighetBuffert: inst.fastighetBuffert,
-        maxYtaKm2: inst.maxYta / 1e6, cache: await cache.status(inst) };
+        maxYtaKm2: inst.maxYta / 1e6, sparrlista: sparrlista.lage(inst), cache: await cache.status(inst) };
     },
 
     async '/v1/fastighet/vid'(q, ip) {
@@ -108,7 +128,10 @@ function skapaServer(inst, deps = {}) {
       urval.utsnitt({ epsg, ...r }, inst.maxYta);
       const koder = urval.kommuner(q, 1);
       sp.rakna(ip, 0);
-      return vektorKo(async () => ({ fastigheter: urval.fastighetVid(urval.fastighetsObjekt(await filerFor('fastighet', koder, ip), r, epsg, 1), x, y) }));
+      return vektorKo(async () => {
+        const sparr = await sparrade(r, epsg);
+        return { fastigheter: urval.fastighetVid(urval.fastighetsObjekt(await filerFor('fastighet', koder, ip), r, epsg, 1), x, y, sparr.dolda) };
+      });
     },
 
     async '/v1/fastighet'(q, ip) {
@@ -118,14 +141,20 @@ function skapaServer(inst, deps = {}) {
       const punkt = q.x != null && q.y != null && q.x !== '' ? [Number(q.x), Number(q.y)] : null;
       if (b > 0 && !(punkt && punkt.every(Number.isFinite))) throw new urval.Fel(400, 'Välj en fastighet.');
       sp.rakna(ip, tmYta);
-      return vektorKo(async () => urval.fastighetUrval(urval.fastighetsObjekt(await filerFor('fastighet', koder, ip), r, epsg, b + 1), r, punkt, b));
+      return vektorKo(async () => {
+        const sparr = await sparrade(r, epsg);
+        return medUndantag(urval.fastighetUrval(urval.fastighetsObjekt(await filerFor('fastighet', koder, ip), r, epsg, b + 1), r, punkt, b, sparr.dolda), sparr);
+      });
     },
 
     async '/v1/byggnad'(q, ip) {
       const { r, epsg, tmYta } = urval.utsnitt(q, inst.maxYta);
       const koder = urval.kommuner(q, inst.maxKommuner);
       sp.rakna(ip, tmYta);
-      return vektorKo(async () => ({ byggnader: urval.byggnadUrval(await filerFor('byggnad', koder, ip), r, epsg) }));
+      return vektorKo(async () => {
+        const sparr = await sparrade(r, epsg);
+        return medUndantag({ byggnader: urval.byggnadUrval(await filerFor('byggnad', koder, ip), r, epsg, sparr.ytor) }, sparr);
+      });
     },
 
     async '/v1/marktacke'(q, ip) {
@@ -140,6 +169,7 @@ function skapaServer(inst, deps = {}) {
       const { r, epsg, tmYta } = urval.utsnitt(q, inst.maxYta);
       sp.rakna(ip, tmYta);
       return ortoKo(async () => {
+        const sparr = await vektorKo(() => sparrade(r, epsg));
         const tm = globalThis.Kommunfil.tmRuta(r, epsg, 2);
         const items = await (deps.sok || Ortofoto.sok)(tm);
         const v = Ortofoto.valj(items, tm);
@@ -151,9 +181,10 @@ function skapaServer(inst, deps = {}) {
         const mal = Ortofoto.rutnat(r, s);
         const bild = await Ortofoto.las(v.valda, mal, epsg, auth, { oppna: deps.oppna });
         if (!bild.tackt) throw new urval.Fel(404, 'Ortofotot gick inte att läsa för området.');
+        urval.maskera(bild, mal, sparr.ytor);
         const jpg = jpeg.encode({ data: bild.rgba, width: bild.W, height: bild.H }, 88).data;
-        return { bild: jpg, info: { W: bild.W, H: bild.H, s, x0: mal.x0, y1: mal.y1, tackt: Math.round(bild.tackt * 1000) / 1000,
-          ar: v.ar, datum: v.datum, spektral: v.spektral, upplosning: v.upplosning, kalla: Ortofoto.kallText(v) } };
+        return { bild: jpg, info: medUndantag({ W: bild.W, H: bild.H, s, x0: mal.x0, y1: mal.y1, tackt: Math.round(bild.tackt * 1000) / 1000,
+          ar: v.ar, datum: v.datum, spektral: v.spektral, upplosning: v.upplosning, kalla: Ortofoto.kallText(v) }, sparr) };
       });
     },
   };

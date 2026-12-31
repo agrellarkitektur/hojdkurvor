@@ -20,6 +20,13 @@ window.TERRANG_KONFIG = {
   // direkt. geodata.php släpper bara igenom de tjänsterna. Kräver PHP.
   geodataProxy: 'geodata.php',
 
+  // Vägar ur NVDB genom Trafikverkets API (0.17.12). nvdb.php behöver en API-nyckel i
+  // nvdb-config.php på servern. nvdbPa: false betyder att vägarna kommer från
+  // OpenStreetMap, utom i en webbläsare där sidan har öppnats med ?nvdb=prov. Sätts till
+  // true när ägaren har jämfört NVDB med ortofotot. Lämna nvdb tomt för att stänga av det.
+  nvdb: 'nvdb.php',
+  nvdbPa: false,
+
   // Höjdkurvors bibliotek med användarskapade omgivningsbyggnader (0.17.7).
   // bibliotek.php läser och sparar modellerna; inställningarna i bibliotek-config.php
   // på servern. Lämna tomt för att bara använda standardhusen.

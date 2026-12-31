@@ -89,6 +89,7 @@ const lyssna = s => new Promise(ok => s.listen(0, '127.0.0.1', () => ok(s.addres
   const inst = las({
     PU_CACHE: cacheDir, PU_DL_ROT: `http://127.0.0.1:${lmPort}`, LM_ANV: ANV, LM_LOSEN: LOSEN,
     PU_PROVNYCKEL: 'provnyckel-123', PU_BAKOM_NGINX: '1', PU_PER_MINUT: '1000', PU_PER_DYGN: '1000', PU_FASTIGHET_BUFFERT: '100',
+    PU_SPARRLISTA: path.join(cacheDir, '..', path.basename(cacheDir) + '-sparrlista.txt'),
   });
   const loggar = [];
   const orto = { oppnade: [] };
@@ -263,6 +264,69 @@ const lyssna = s => new Promise(ok => s.listen(0, '127.0.0.1', () => ok(s.addres
     const mitt = (75 * 350 + 175) * 4;
     assert.ok(Math.abs(bild.data[mitt] - 200) < 8 && Math.abs(bild.data[mitt + 1] - 120) < 8, 'färgen ' + bild.data.slice(mitt, mitt + 3));
     assert.ok(o.headers.get('access-control-expose-headers').includes('X-PU-Bild'));
+  }
+
+  // ---------------------------------------------------------------- spärrlistan (0.17.12)
+  {
+    const sl = require('../sparrlista.js'), { kolla } = require('../kolla-sparr.js');
+    const lista = t => fsp.writeFile(inst.sparrlista, t);
+    const i0 = Object.assign({}, inst, { fastighetBuffert: 0 }), p0 = skapaServer(i0, deps), port0 = await lyssna(p0);
+    const f0 = (vag, q) => fetch(`http://127.0.0.1:${port0}${vag}?${new URLSearchParams(q)}`, { headers: { Origin: URSPRUNG, 'User-Agent': UA, 'X-PU-Prov': 'provnyckel-123' } });
+    const j0 = async (vag, q) => { const x = await f0(vag, q); return { status: x.status, j: await x.json() }; };
+    // utan lista är allt som förut och inget undantag nämns
+    const fore = (await j0('/v1/fastighet', U)).j, husFore = (await j0('/v1/byggnad', U)).j;
+    assert.ok(!('undantag' in fore) && !('undantag' in husFore));
+
+    await lista('# kommentar\n0513;kinda  staren 1:2;2027-01-10\n');
+    const efter = (await j0('/v1/fastighet', U)).j;
+    assert.strictEqual(efter.undantag, true);
+    assert.ok(!JSON.stringify(efter).includes('1:2'), 'beteckningen är borta');
+    assert.strictEqual(efter.ytor.length, fore.ytor.length - 1);
+    assert.deepStrictEqual(efter.granser, fore.granser, 'gränslinjerna är grannarnas och är kvar');
+    assert.deepStrictEqual(efter.punkter, fore.punkter);
+    assert.deepStrictEqual((await j0('/v1/fastighet/vid', { epsg: 3006, ...P12, kommun: '0513' })).j, { fastigheter: [] });
+    assert.strictEqual((await j0('/v1/fastighet/vid', { epsg: 3006, x: 539870, y: 6427700, kommun: '0513' })).j.fastigheter.length, 1, 'grannen syns');
+    // husen på fastigheten är borta, i vilken zon som helst
+    const mitt = p => [p.reduce((a, q) => a + q[0], 0) / p.length, p.reduce((a, q) => a + q[1], 0) / p.length];
+    const pa12 = h => { const [x, y] = mitt(h.fotavtryck); return x > 539760 && x < 539840 && y > 6427660 && y < 6427740; };
+    assert.ok(husFore.byggnader.some(pa12), 'testdatan har hus på Staren 1:2');
+    const husEfter = (await j0('/v1/byggnad', U)).j;
+    assert.strictEqual(husEfter.undantag, true);
+    assert.deepStrictEqual(husEfter.byggnader, husFore.byggnader.filter(h => !pa12(h)));
+    {
+      const till = globalThis.Terrang.omvandlare(3006, 3008).forward, [a, b1] = till([U.xmin, U.ymin]), [c, d] = till([U.xmax, U.ymax]);
+      const z = (await j0('/v1/byggnad', { epsg: 3008, xmin: a, ymin: b1, xmax: c, ymax: d, kommuner: '0513' })).j;
+      assert.strictEqual(z.byggnader.length, husEfter.byggnader.length);
+    }
+    // ortofotot: vitt på fastigheten, orört utanför; frågan har inga kommuner att lura servern med
+    const o = await f0('/v1/ortofoto', Object.assign({}, U, { s: 2 }));
+    assert.strictEqual(o.status, 200);
+    assert.strictEqual(JSON.parse(decodeURIComponent(o.headers.get('x-pu-bild'))).undantag, true);
+    const bild = jpeg.decode(Buffer.from(await o.arrayBuffer()), { useTArray: true });
+    const px = (x, y) => [...bild.data.slice((Math.floor((U.ymax - y) / 2) * bild.width + Math.floor((x - U.xmin) / 2)) * 4).slice(0, 3)];
+    for (const q of [[539761, 6427661], [539800, 6427700], [539839, 6427739]]) assert.ok(px(...q).every(v => v > 235), 'vitt vid ' + q + ': ' + px(...q));
+    for (const q of [[539740, 6427700], [539860, 6427700], [539800, 6427760]]) assert.ok(px(...q)[2] < 80, 'orört vid ' + q + ': ' + px(...q));
+    // utanför fastigheten nämns inget undantag
+    assert.ok(!('undantag' in (await j0('/v1/byggnad', Object.assign({}, U, { xmin: 539900 }))).j));
+    // en spärrad fastighet med hål (Kisa 1:7 omger Staren): hålet syns
+    await lista('0513;Kisa 1:7');
+    assert.ok((await j0('/v1/byggnad', U)).j.byggnader.some(pa12));
+    // en trasig lista stänger de tre produkterna i stället för att visa allt; statusen säger det utan antal
+    for (const t of ['0513 Staren 1:2', '0513;Staren 1:2;i går']) {
+      await lista(t);
+      for (const v of ['/v1/fastighet', '/v1/byggnad', '/v1/ortofoto']) assert.strictEqual((await j0(v, U)).status, 503, v);
+      assert.strictEqual((await j0('/status')).j.sparrlista, 'fel');
+    }
+    await lista('0880;Kvarnholmen 1:1');
+    const lt = Object.assign({}, lm.get);
+    assert.strictEqual((await j0('/status')).j.sparrlista, 'ok');
+    assert.strictEqual((await j0('/v1/byggnad', U)).status, 200, 'en kommun långt bort hämtas inte');
+    assert.deepStrictEqual(lm.get, lt);
+    // hjälparna
+    assert.ok(sl.samma('Vimmerby Eken 9', 'Eken *:9', 'Vimmerby') && sl.samma('KISA s:1', 'Kisa S:1', 'Kinda') && !sl.samma('Kisa 1:1', 'Kisa 1:11', 'Kinda'));
+    assert.deepStrictEqual([kolla(i0, '0513', 'Staren 1:2'), kolla(i0, '0513', 'Staren 1:99'), kolla(i0, '0884', 'Eken 9')], [0, 1, 2]);
+    await fsp.rm(inst.sparrlista);
+    p0.close();
   }
 
   // ---------------------------------------------------------------- Markhöjdmodell genom proxyn (läget utan konto)

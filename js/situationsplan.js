@@ -892,6 +892,7 @@
       }
     }
     if (visa.vagar && u.vagar) {
+      if (g('Vagar')) R.vagKalla = g('Vagar').kallnamn(u.vagar, true);
       const ytor = u.vagar.ytor ? (u.vagar.ytor.bil || []).concat(u.vagar.ytor.gang || []) : [];
       // HMK (0.17.6, B.1.6): vägbana och gång- och cykelbana i grått med svarta kanter 0,18 mm
       if (ytor.length) {
@@ -983,7 +984,7 @@
     ['ny', 'Ny byggnad'], ['tillbyggnad', 'Tillbyggnad'], ['befintlig', 'Befintlig byggnad'], ['rivs', 'Byggnad som rivs'],
     ['lmhus', 'Befintlig byggnad, takkant (Lantmäteriet)'], ['grans', 'Fastighetsgräns'], ['kryss', 'Huvudbyggnad'], ['nock', 'Komplementbyggnad'], ['skarmtak', 'Skärmtak'],
     ['pelare', 'Pelare'], ['entre', 'Entré'], ['matt', 'Mått i meter'],
-    ['kurva', 'Höjdkurva (RH 2000)'], ['vag', 'Väg (OpenStreetMap)'], ['vaggang', 'Gång- och cykelbana (OpenStreetMap)'], ['trad', 'Träd (laserdata, ungefärliga)'], ['strand', 'Strandskydd 100 och 300 m (indikation)'],
+    ['kurva', 'Höjdkurva (RH 2000)'], ['vag', 'Väg'], ['vaggang', 'Gång- och cykelbana'], ['trad', 'Träd (laserdata, ungefärliga)'], ['strand', 'Strandskydd 100 och 300 m (indikation)'],
     ['strandlinje', 'Strandlinje'], ['koordkryss', 'Koordinatkryss'],
     ['natur', 'Skyddad natur'], ['lamning', 'Lämning (Kulturmiljöregistret)'], ['ledare', 'Anteckning'],
   ];
@@ -1266,7 +1267,8 @@
     // nya byggnader och tillbyggnader har samma tecken (0.16.4, DF): en rad
     const tva0 = finns.has('ny') && finns.has('tillbyggnad');
     if (tva0) finns.delete('tillbyggnad');
-    const rader = TECKEN.filter(([id]) => finns.has(id)).map(([id, t]) => [id, id === 'ny' && tva0 ? 'Ny byggnad och tillbyggnad' : t]);
+    const vagKalla = R.vagKalla || 'OpenStreetMap';   // NVDB, OpenStreetMap eller båda (0.17.12)
+    const rader = TECKEN.filter(([id]) => finns.has(id)).map(([id, t]) => [id, id === 'ny' && tva0 ? 'Ny byggnad och tillbyggnad' : /^vag/.test(id) ? `${t} (${vagKalla})` : t]);
     if (!rader.length) return botten;
     // två spalter när det blir många rader (0.16.1)
     const tva = rader.length > 9, per = tva ? Math.ceil(rader.length / 2) : rader.length;

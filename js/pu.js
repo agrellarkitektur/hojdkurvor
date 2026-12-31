@@ -82,6 +82,14 @@
   // ------------------------------------------------------------------
   // Fastighetsindelning (JM, JN, JO)
   // ------------------------------------------------------------------
+  // Serverns spärrlista (0.17.12): en fastighet i utsnittet visas inte, och svaret säger undantag: true. Då säger
+  // också märkningen det, så att den som ritar vet att hus och beteckningar kan saknas. Nollställs av Skapa.
+  let undantag = false;
+  const UNDANTAG = 'Uppgifter om minst en fastighet i utsnittet visas inte: beteckning, byggnader och ortofoto saknas där.';
+  const notera = j => { if (j && j.undantag) undantag = true; return j; };
+  const nollstall = () => { undantag = false; };
+  const harUndantag = () => undantag;
+
   /**
    * Fastighetsgränserna i utsnittet (beslut LM2026/195389). punkten [x, y] i zonen används bara när serverns
    * buffert är över 0: då gäller den fastigheten med bufferten runt om (urval i svaret).
@@ -90,7 +98,7 @@
   async function fastigheter({ utsnitt, epsg, kommuner, punkt }, opt = {}) {
     const q = utsnittQ(utsnitt, epsg, kommuner);
     if (punkt) { q.x = punkt[0]; q.y = punkt[1]; }
-    const j = await (await fraga('/v1/fastighet', q, opt)).json();
+    const j = notera(await (await fraga('/v1/fastighet', q, opt)).json());
     return {
       ytor: j.ytor.map(y => ({ beteckning: y.beteckning, etikett: y.etikett, typ: 'fastighetsområde', omrade: 1, osaker: false,
         kommun: y.kommun, ringar: y.ringar, ankare: y.ankare, yta: y.yta, ref: `${y.kommun}|${y.beteckning}`, vald: !!y.vald })),
@@ -136,7 +144,7 @@
 
   /** Byggnaderna som berör utsnittet, i samma form som Byggnad.hamta men utan attribut. */
   async function byggnader({ utsnitt, epsg, kommuner }, opt = {}) {
-    const j = await (await fraga('/v1/byggnad', utsnittQ(utsnitt, epsg, kommuner), opt)).json();
+    const j = notera(await (await fraga('/v1/byggnad', utsnittQ(utsnitt, epsg, kommuner), opt)).json());
     return j.byggnader.map(b => ({
       id: husId(b.fotavtryck), typ: 'Byggnad', andamal: [], husnummer: null, namn: null, huvud: false,
       hal: b.hal || [], fotavtryck: b.fotavtryck, yta: area(b.fotavtryck), hojd: null, mark: null, utanAttribut: true,
@@ -162,7 +170,7 @@
   async function ortofoto({ utsnitt, epsg }, opt = {}) {
     const q = { epsg, xmin: utsnitt.xmin, ymin: utsnitt.ymin, xmax: utsnitt.xmax, ymax: utsnitt.ymax };
     const r = await fraga('/v1/ortofoto', q, opt);
-    const info = JSON.parse(decodeURIComponent(r.headers.get('X-PU-Bild') || '%7B%7D'));
+    const info = notera(JSON.parse(decodeURIComponent(r.headers.get('X-PU-Bild') || '%7B%7D')));
     const bild = await (opt.avkoda || avkoda)(await r.blob());
     return {
       b: { rgba: bild.rgba, W: bild.W, H: bild.H, tackt: info.tackt, rutor: [] },
@@ -187,7 +195,7 @@
     const p = Object.keys(PRODUKT).filter(k => produkter.includes(k));
     if (!p.length) return '';
     const anv = 'Uppgifterna får bara användas för det egna ritarbetet.';
-    return `${p.map(k => PRODUKT[k]).join(', ')}. © Lantmäteriet. Bearbetat av Höjdkurvor. Licens: CC BY 4.0. ${anv}`;
+    return `${p.map(k => PRODUKT[k]).join(', ')}. © Lantmäteriet. Bearbetat av Höjdkurvor. Licens: CC BY 4.0. ${anv}${undantag ? ' ' + UNDANTAG : ''}`;
   }
 
   /** Lägger text som kommentar (COM) direkt efter början av en JPEG-fil. Returnerar en ny ArrayBuffer. */
@@ -242,5 +250,5 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => visaTexter(document)); else visaTexter(document);
   }
 
-  return { visaTexter, jpegKommentar, pngText, adress, provnyckel, lasProvnyckel, aktiv, huvud, hojdUrl, laserUrl, marktacke, fastigheter, fastighetVid, byggnader, husId, ortofoto, markning, PRODUKT };
+  return { visaTexter, jpegKommentar, pngText, adress, provnyckel, lasProvnyckel, aktiv, huvud, hojdUrl, laserUrl, marktacke, fastigheter, fastighetVid, byggnader, husId, ortofoto, markning, nollstall, harUndantag, UNDANTAG, PRODUKT };
 }));

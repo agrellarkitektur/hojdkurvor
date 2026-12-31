@@ -110,5 +110,6 @@ utskriften och i platsanalysbladet.
 | Naturvårdsverket: Naturvårdsregistret, Natura 2000 | CC0 |
 | Riksantikvarieämbetet: Kulturmiljöregistret (lämningar) | Se Riksantikvarieämbetets villkor |
 | Myndigheten för civilt försvar: översvämningskarteringar | Se myndighetens villkor |
+| Trafikverket: NVDB, nationella vägdatabasen (vägar, från 0.17.12) | CC0 |
 | OpenStreetMap (vägar, vatten, skyddad natur som reserv, bakgrundskarta, adressök) | ODbL |
 | OpenTopoMap (bakgrundskarta) | CC BY-SA |

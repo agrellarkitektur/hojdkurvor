@@ -89,5 +89,9 @@ Analyserna är alltså nämnda, men ändamålet (2 § 4 FRL) är oförändrat. �
 4. Att systemkontot har Laserdata Nedladdning, skog, och Marktäcke Nedladdning, vektor. Saknas de svarar proxyn att
    Lantmäteriet nekade systemkontot, och resten av underlaget blir klart.
 5. Ägarens prov med provnyckeln, och prov på massnedladdning och för stora utsnitt mot den riktiga servern.
-6. **Invändningar (art. 21 GDPR):** det går inte att ta bort en enskild fastighet ur proxyns svar. Förslag: en spärrlista på servern
-   (beteckningar i en fil som `pu/urval.js` läser). Ägaren avgör.
+6. **Invändningar (art. 21 GDPR):** byggt i 0.17.12. Spärrlistan ligger bara på servern (`/etc/hojdkurvor-pu/sparrlista.txt`,
+   `pu/sparrlista.js`) och sköts med `pu-drift sparra`, `slapp` och `sparrlista`. Borta ur svaren: ytan, beteckningen och träffen
+   vid punkten (`fastighetUrval`, `fastighetVid`), hus som till minst hälften ligger på fastigheten (`paSparrad`) och
+   fastigheten i ortofotot (`maskera`), alla i `pu/urval.js`. Kvar: gränslinjerna och gränspunkterna (ägarens besked 31 december)
+   och öppna data. Servern avgör kommunen själv ur `data/kommuner.json`. Prövat i `pu/test/pu.test.js` och `test/pu_test.py`.
+   **Ägaren:** lägg in den nya `pu-drift` på servern och prova med en fastighet innan läget öppnas.

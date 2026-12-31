@@ -3,6 +3,21 @@
 Versionsnumret står i `js/version.js` och visas i felrapporten och i
 platsanalysbladet. En kortare version av listan finns under Ändringar på `om.html`.
 
+## 0.17.12 – 2026-12-31
+
+Vägar ur NVDB är byggt men inte påslaget, och PU-proxyn har fått en spärrlista för enskilda fastigheter.
+
+- **Vägar ur NVDB** (`nvdb.php`, `js/nvdb.js`; av tills `nvdbPa` är satt i `config.js`, `?nvdb=prov` slår på det i en webbläsare).
+  Linjerna, gatunamnen, vägslaget och vägbredden ur Trafikverkets öppna API. En OSM-väg som följer en väg av samma slag i NVDB
+  tas bort, och resten (stigar, uppfarter) ansluts till NVDB:s linjer. Bredden tas ur NVDB, sedan ur ortofotot, sedan
+  schablonen. Svarar bara en av källorna används den, med en varning; på OpenStreetMap väntar appen då högst 20 s.
+- **Källan till vägarna** står rätt på utskrifter, situationsplanen, i info-filen, projektets underlag och utbytet med cad-apa.
+- **Spärrlistan** (`pu/sparrlista.js`): efter en invändning går det att ta bort en fastighet ur läget utan konto. Ytan,
+  beteckningen, husen på den och ortofotot över den tas bort på servern; gränslinjerna är kvar, eftersom de också är
+  grannarnas. Märkningen i filerna och före nedladdningen säger då att uppgifter saknas. Går listan inte att läsa stängs de
+  tre produkterna. Sköts med `pu-drift sparra`, `slapp` och `sparrlista`.
+- **Om-sidan** säger vad en godtagen invändning innebär (visas när läget utan konto öppnas).
+
 ## 0.17.11 – 2026-12-23
 
 Situationsplanen är tillbaka som en del av underlaget, och texterna inför öppnandet av läget utan konto är på plats.

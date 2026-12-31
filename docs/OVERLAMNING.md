@@ -1,10 +1,27 @@
 # Överlämning
 
 Läget när en session slutar, så att nästa kan ta vid. Skrivs om vid varje
-överlämning; historiken finns i git. Senast: 23 december 2026, **0.17.11 på `main`** (läget utan konto byggt men stängt,
-situationsplanen tillbaka som en del av underlaget, texterna för öppnandet på plats).
+överlämning; historiken finns i git. Senast: 31 december 2026, **0.17.12 på `main`** (vägar ur NVDB byggt men av, spärrlistan i
+PU-proxyn, läget utan konto fortfarande stängt).
 
 ## Läget
+
+- **0.17.12, 31 december**, efter ägarens klartecken samma dag (gränslinjerna runt en spärrad fastighet är kvar; NVDB genom
+  Datautbytesportalens API och inte Lastkajen; push till `main` godkänd). De nya `pu-drift`-kommandona är inte inlagda på servern än.
+  - **NVDB**: `nvdb.php` på One.com-servern håller nyckeln (`nvdb-config.php`), frågar sju tabeller (`TABELLER`) och sparar svaren i
+    30 dagar i systemets tillfälliga mapp (inte `/srv/apps/data`, som säkerhetskopieras). Ett svar där en valfri tabell saknas får
+    status 203, så att `Hamtminne` inte sparar det. `js/nvdb.js` (`linjer`) delar väglänkarna där en egenskap ändras
+    (`Element_Id`, `Start_Measure`–`End_Measure`, 0–1). `Vagar.hamta({ nvdb })`: `anslut` (ändar som nästan möts), `slaIhop`
+    (OSM-vägar som redan finns i NVDB bort), `kallor` och `varning` i resultatet, `kallrad`/`kallnamn` till alla källtexter.
+  - **Av för alla** (`nvdbPa: false`); `?nvdb=prov` slår på det i en webbläsare. Testkrok: `TERRANG_NVDB`, `TERRANG_OSM_VANTA`.
+  - **Fältnamnen** kommer ur dokumentationen till QGIS-tillägget nvdb-downloader (bara uppgifterna, ingen kod: GPL-2.0-or-later) och
+    är **inte prövade mot ett riktigt svar**. `falt` i svaret från `nvdb.php` visar vilka fält Trafikverket skickar; börja där om
+    något saknas. `Vägslag` ligger i namnrymden `Vägdata.AGGREGAT_O`, övriga i `Vägdata.NVDB_DK_O`, alla schemaversion 1.2.
+    API:t går att nå från testmiljön, men kräver nyckel.
+  - **Licensen**: Trafikverkets sida länkar Datautbytesportalens licens till CC0 (ägaren kontrollerade 31 december).
+  - **Spärrlistan**: `pu/sparrlista.js`, `pu/kolla-sparr.js`, `sparradeYtor`/`paSparrad`/`maskera` i `pu/urval.js`, `undantag: true` i
+    svaren, `Pu.UNDANTAG` i märkningen. Kommandona i `drift/pu/pu-drift.sh` (apps, grenen `pu-proxy`).
+  - **Inte provat:** NVDB med riktiga data, spärrlistan på servern, iPhone.
 
 - **0.17.11, 23 december (förmiddag)**, ägarens beställning samma dag:
   - **Situationsplanen som en delmängd av leveransen**: `visaSituationsplan: true`. Planvyn har kvar måtten till tomtgräns, entréerna,
@@ -2112,15 +2129,17 @@ vilka andra system som passar. Text med EPSG eller SWEREF-namn går före.
 
 ## Nästa session
 
-0.17.11 är på `main` med läget utan konto stängt. Före öppnandet (se *Publik visning (0.17.10)* och `docs/PU-KONTROLL.md`):
+0.17.12 är på `main` med läget utan konto stängt och NVDB av. Före öppnandet (se *Publik visning (0.17.10)* och `docs/PU-KONTROLL.md`):
 
-1. **Ägaren på servern:** `pu-drift uppdatera` med det nya skriptet (gränsen `pulaser`; utan den hinner laserdatan inte fram),
+1. **Ägaren på servern:** `pu-drift uppdatera` med det nya skriptet (spärrlistan, och gränsen `pulaser`; utan den hinner laserdatan inte fram),
    och kontrollera att systemkontot har Laserdata Nedladdning, skog, och Marktäcke Nedladdning, vektor. Grenen `pu-proxy` i apps
    är inte sammanslagen.
 2. **Ägarens prov** med provnyckeln på hojdkurvor.se: JW–KB i `docs/SYNPUNKTER.md`.
 3. **Texterna**: ägaren läser och beslutar intresseavvägningen och registerförteckningen (`texter-oppnandet.md`), och svarar på
-   frågorna överst där (Fastmail, One.coms loggar, spärrlista för invändningar).
-4. **NVDB** (`utredning-vagkallor.md`): när ägaren har en nyckel hos Trafikverket. Helst före marknadsföringen och före vägbyggaren.
+   frågorna överst där (Fastmail, One.coms loggar).
+4. **NVDB**: ägaren lägger nyckeln i `nvdb-config.php` på One.com-servern (README, *Vägar ur NVDB*). Titta på ett riktigt svar, rätta
+   `js/nvdb.js` vid behov, låt ägaren jämföra de fyra platserna (KJ, KK) och sätt sedan `nvdbPa: true`. Uppdatera då texterna på Om-sidan
+   (källor) och i `instruktioner.html`. Före marknadsföringen och före vägbyggaren.
 5. Öppna (`pu-drift oppna`, `puOppen: true`) först efter JV.
 
 Kvar från flytten (se `docs/FLYTT.md`): ta bort FTP-hemligheterna och `stang-webbhotellet.yml` när avstängningen är
@@ -2159,7 +2178,7 @@ november). Besluten 1 december står under *Besked 1 december 2026* i `docs/SYNP
 | 0.17.10 | **PU-proxyn**: publik visning av fastighetsgränser, byggnader och ortofoto för besökare utan konto, efter Lantmäteriets beslut LM2026/189237. Proxyn på en egen server hos UpCloud (SE-STO1), läget utan konto, upplysningen och märkningen, kontrollen före publicering (JE–JV) |
 | 0.17.10.1 | Vägarna när Overpass svarar med en felsida, fastighetsgränserna i hela utsnittet utan konto (byggd 23 december; testas som JX, KF) |
 | 0.17.11 | Situationsplanen som en del av underlaget, texterna för öppnandet (byggd 23 december; testas som KG–KI) |
-| 0.17.12 | Förslag: vägarna ur NVDB med OSM som komplement (väntar på ägarens nyckel) |
+| 0.17.12 | Vägarna ur NVDB med OSM som komplement (av tills ägaren har jämfört) och spärrlistan i PU-proxyn (byggd 31 december; testas som KJ–KM) |
 | 0.18.0 | Skalet och flik 01–03 (`plan-0.18.0.md`): arbetsgången (CD, CC, BK; Skapa delas i Hämta underlag och Skapa analys), ikonbaserat gränssnitt (BL) och omtaget av gränssnittet (HÖ, IA, IB). Mockupen godkänns först |
 | 0.18.1 | Alternativen och Testa skissen (`plan-0.18.0.md`): alternativ med namn, analyserna per alternativ, rapporten och nedladdningarna |
 | efter 0.18.1 | Vägbyggaren, steg 1–3 i `plan-vagbyggaren.md` (prototyp 1 finns; ägarens besked 4 december). Rättar också IO |

@@ -43,6 +43,14 @@ OVERPASS = {'version': 0.6, 'elements': [
     _vag(4, 'track', None, [(539850, 6427550), (539880, 6427700), (539900, 6427850)]),
     _vag(5, 'construction', None, [(539600, 6427600), (539650, 6427610)]),
 ]}
+# Låtsad nvdb.php (0.17.12): Bygatan som i ortofotot (1 m norr om OSM-linjen) med bredd, Skolvägen utan, en cykelbana
+def _nvdb(*pts):
+    return 'LINESTRING Z (' + ', '.join(f'{x} {y} 0' for x, y in pts) + ')'
+NVDB = {'ok': True, 'format': 1, 'hamtad': '2026-12-31', 'falt': {}, 'saknas': {}, 'tabeller': {
+    'natet': [['1:1', 0, 1, 'bilnät', _nvdb((539400, 6427641), (539600, 6427661), (539800, 6427651), (540100, 6427701))],
+              ['1:2', 0, 1, 'bilnät', _nvdb((539700, 6427500), (539704.7, 6427655.8))], ['1:3', 0, 1, 'cykelnät', _nvdb((539720, 6427700), (539900, 6427700))]],
+    'bredd': [['1:1', 0, 1, 7.5]], 'namn': [['1:1', 0, 1, 'Bygatan'], ['1:2', 0, 1, 'Skolvägen']], 'ovrigt': [],
+    'gcm': [['1:3', 0, 1, 'Gång- och cykelbana']], 'slag': [['1:1', 0, 1, 'Huvudgata', 'Nej', 'Nej', 'Nej'], ['1:2', 0, 1, 'Lokalgata liten', 'Nej', 'Nej', 'Nej']], 'klass': []}}
 # Låtsade geodatatjänster för platsanalysen (SWEREF 99 TM)
 NATUR = {'type': 'FeatureCollection', 'features': [{'type': 'Feature', 'id': 'SkyddadeOmraden.1',
     'properties': {'NAMN': 'Starens naturreservat', 'SKYDDSTYP': 'Naturreservat', 'NVRID': '2001234'},
@@ -192,6 +200,8 @@ class H(BaseHTTPRequestHandler):
             return self.svara_json({'type': 'FeatureCollection', 'features': NATUR['features'] if nord_forst and ruta_berors(NATUR['features'][0], b) else []}, alla=True)
         if path == '/bibliotek.php':
             return self.bibliotek_get(q)
+        if path == '/nvdb.php':
+            return self.svara_json(NVDB if 'bbox' in q else {'ok': True, 'uppsatt': True, 'format': 1})
         if path == '/raa/wms':
             return self.svara_json(LAMNINGAR, alla=True)
         if path == '/mcf/wms':

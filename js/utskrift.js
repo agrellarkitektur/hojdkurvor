@@ -19,6 +19,8 @@
   };
   // HMK – Kartografi 2025 (0.17.6, FS): färger, bredder och valen (transparens, trädfärg)
   const HMK = () => (typeof Hmk !== 'undefined' ? Hmk : globalThis.Hmk) || (typeof require === 'function' ? require('./hmk.js') : null);
+  // 'OSM', 'NVDB' eller 'NVDB och OSM' (0.17.12)
+  const vagKalla = v => (typeof Vagar !== 'undefined' ? Vagar.kallnamn(v) : 'OSM');
   const VAGSTIL = {
     VAG_HUVUDVAG: { b: 0.55 }, VAG_LOKALGATA: { b: 0.38 }, VAG_GANG_CYKEL: { b: 0.2, streck: [1.2, 0.8] }, VAG_OVRIG: { b: 0.28, streck: [2.5, 1] },
   };
@@ -478,8 +480,8 @@
         doc.moveTo(p[0][0], p[0][1]); p.slice(1).forEach(q => doc.lineTo(q[0], q[1])); if (e.sluten) doc.close(); doc.stroke();
       }));
     }, 'Träd ur laserdata (ungefärliga)']);
-    if (g.vagar && g.vagar.linjer.some(l => l.lager !== 'VAG_GANG_CYKEL')) rader.push([(x, y) => { doc.setDrawColor(...F.vag); doc.setLineWidth(0.4); doc.line(x, y, x + 7, y); }, 'Väg, mittlinje (OSM)']);
-    if (g.vagar && g.vagar.linjer.some(l => l.lager === 'VAG_GANG_CYKEL')) rader.push([(x, y) => { doc.setDrawColor(...F.vag); doc.setLineWidth(VAGSTIL.VAG_GANG_CYKEL.b); doc.setLineDashPattern(VAGSTIL.VAG_GANG_CYKEL.streck || [], 0); doc.line(x, y, x + 7, y); doc.setLineDashPattern([], 0); }, 'Gång- och cykelväg (OSM)']);
+    if (g.vagar && g.vagar.linjer.some(l => l.lager !== 'VAG_GANG_CYKEL')) rader.push([(x, y) => { doc.setDrawColor(...F.vag); doc.setLineWidth(0.4); doc.line(x, y, x + 7, y); }, `Väg, mittlinje (${vagKalla(g.vagar)})`]);
+    if (g.vagar && g.vagar.linjer.some(l => l.lager === 'VAG_GANG_CYKEL')) rader.push([(x, y) => { doc.setDrawColor(...F.vag); doc.setLineWidth(VAGSTIL.VAG_GANG_CYKEL.b); doc.setLineDashPattern(VAGSTIL.VAG_GANG_CYKEL.streck || [], 0); doc.line(x, y, x + 7, y); doc.setLineDashPattern([], 0); }, `Gång- och cykelväg (${vagKalla(g.vagar)})`]);
     if (g.vagar && g.vagar.ytor && (g.vagar.ytor.bil.length || g.vagar.ytor.gang.length)) rader.push([(x, y) => { const H = HMK(); if (H.val().transparens) { doc.setFillColor(222, 219, 215); doc.setDrawColor(...F.vag); doc.setLineWidth(0.1); } else { doc.setFillColor(...H.FARG.vagbana); doc.setDrawColor(...H.FARG.vagkant); doc.setLineWidth(H.BREDD.vagkant); } doc.rect(x, y - 1.1, 7, 2.2, 'FD'); }, 'Vägyta, beräknad (utkast)']);
     if (g.sektioner) rader.push([(x, y) => { doc.setDrawColor(...F.annot); doc.setLineWidth(0.22); doc.line(x, y, x + 7, y); }, 'Sektionslinje']);
     if (g.ram !== false) rader.push([(x, y) => { doc.setDrawColor(...F.ram); doc.setLineWidth(0.3); doc.line(x, y, x + 7, y); }, 'Utsnitt']);

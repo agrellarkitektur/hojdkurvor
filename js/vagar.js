@@ -13,12 +13,17 @@
  * mätningen, avrundad till halv meter), korta sträckor får bredden från resten av samma gata,
  * och hörnen i korsningarna rundas av med en radie (bilvägar 6 m), som en stängning av ytan
  * nära korsningarna.
+ *
+ * Sedan 0.17.12 kan vägarna komma ur NVDB (js/nvdb.js) med OpenStreetMap som komplement: en OSM-väg som följer
+ * en väg av samma slag i NVDB tas bort (`slaIhop`), och resten ansluts till NVDB:s linjer. Svarar bara en av
+ * källorna används den, och `varning` i resultatet säger vad som kan saknas.
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.Vagar = factory();
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
+  const N = () => (typeof Nvdb !== 'undefined' ? Nvdb : globalThis.Nvdb);
   const T = () => (typeof Terrang !== 'undefined' ? Terrang : globalThis.Terrang);
   const URL_STD = 'https://overpass-api.de/api/interpreter';
   const URL_RESERV = 'https://overpass.private.coffee/api/interpreter';
@@ -66,10 +71,10 @@
     const b = parseFloat(m[1].replace(',', '.'));
     return b > 0.3 && b < 60 ? b : null;
   }
-  /** Bredden för en linje: { bredd, kalla } där kalla är 'osm' (width), 'korfalt' (lanes) eller 'schablon'. */
+  /** Bredden för en linje: { bredd, kalla } där kalla är 'nvdb' (Vägbredd), 'osm' (width), 'korfalt' (lanes) eller 'schablon'. */
   function schablon(l) {
     const b = tolkaBredd(l.bredd);
-    if (b) return { bredd: b, kalla: 'osm' };
+    if (b) return { bredd: b, kalla: l.kalla === 'nvdb' ? 'nvdb' : 'osm' };
     const k = parseInt(l.korfalt, 10);
     if (k > 0 && k < 12 && slag(l.lager) === 'bil') return { bredd: Math.round((k * KORFALT + 0.5) * 10) / 10, kalla: 'korfalt' };
     let s = SCHABLON[l.typ];
@@ -199,8 +204,168 @@
   /**
    * Hämtar vägar inom utsnittet (i zonen). Returnerar { linjer: [{lager, slag, typ, namn, pts, bredd?, …}], antal }.
    * `linjer` är klippta mot utsnittet; `alla` går `marg` meter utanför (för ytorna).
+   * nvdb: adressen till nvdb.php (Nvdb.adress()), eller '' för bara OpenStreetMap. Då finns också `kallor`
+   * { nvdb, osm } i resultatet, och `varning` när en av källorna inte svarade.
    */
-  async function hamta({ utsnitt: r, epsg, marg = 20 }) {
+  async function hamta({ utsnitt: r, epsg, marg = 20, nvdb = '' }) {
+    if (!nvdb) return hamtaOsm({ utsnitt: r, epsg, marg });
+    const S = typeof self !== 'undefined' ? self : globalThis;
+    const osm = hamtaOsm({ utsnitt: r, epsg, marg }).then(v => ({ v }), fel => ({ fel }));
+    let n;
+    try { n = await N().hamta({ utsnitt: r, epsg, marg, url: nvdb }); } catch (e) {
+      const o = await osm;
+      if (o.fel) throw new Error(`${o.fel.message.replace(/\.$/, '')}. NVDB svarade inte heller (${e.message.replace(/\.$/, '')}).`);
+      return Object.assign(o.v, { varning: `NVDB svarade inte (${e.message.replace(/\.$/, '')}). Alla vägar kommer från OpenStreetMap.` });
+    }
+    // NVDB räcker långt på egen hand: vänta inte hur länge som helst på en överbelastad Overpass
+    let klocka;
+    const o = await Promise.race([osm, new Promise(klar => { klocka = setTimeout(() => klar({ fel: new Error('svarade inte i tid') }), S.TERRANG_OSM_VANTA || 20000); })]);
+    clearTimeout(klocka);
+    const m = Math.min(marg, 15), rm = { xmin: r.xmin - m, ymin: r.ymin - m, xmax: r.xmax + m, ymax: r.ymax + m };
+    const klippAlla = (lista, ruta) => lista.flatMap(l => klipp(l.pts, ruta).map(pts => Object.assign({}, l, { pts })));
+    const alla = slaIhop(klippAlla(anslut(n.linjer), rm), o.fel ? [] : o.v.alla), linjer = klippAlla(alla, r);
+    const ut = { linjer, alla, antal: linjer.length, kallor: { nvdb: true, osm: linjer.some(l => l.kalla === 'osm') }, nvdbHamtad: n.hamtad };
+    const saknas = n.saknas.includes('bredd') ? ' Vägbredderna i NVDB kunde inte hämtas.' : '';
+    if (o.fel) ut.varning = `OpenStreetMap svarade inte. Vägarna i NVDB är med, men stigar och uppfarter kan saknas.${saknas}`;
+    else if (saknas) ut.varning = saknas.trim();
+    return ut;
+  }
+
+  // ------------------------------------------------------------------
+  // NVDB och OpenStreetMap tillsammans (0.17.12)
+  // ------------------------------------------------------------------
+  /** Så nära (m) och så parallellt (cosinus) ska en OSM-väg ligga för att vara samma väg som i NVDB. */
+  const SAMMA = { bil: 8, gang: 4, cos: Math.cos(30 * Math.PI / 180) };
+  /** Kortare rester än så här (m) av en OSM-väg som i övrigt finns i NVDB kastas. */
+  const REST = 15;
+  /** Segmenten i ett rutnät på 50 m: nara(x, y, d) ger segmenten inom ungefär d meter. */
+  function segmentindex(linjer) {
+    const C = 50, rutor = new Map();
+    linjer.forEach((l, li) => {
+      for (let k = 1; k < l.pts.length; k++) {
+        const a = l.pts[k - 1], b = l.pts[k], sg = { l, li, k, a, b };
+        for (let i = Math.floor(Math.min(a[0], b[0]) / C); i <= Math.floor(Math.max(a[0], b[0]) / C); i++)
+          for (let j = Math.floor(Math.min(a[1], b[1]) / C); j <= Math.floor(Math.max(a[1], b[1]) / C); j++) {
+            const n = i + ',' + j;
+            if (!rutor.has(n)) rutor.set(n, []);
+            rutor.get(n).push(sg);
+          }
+      }
+    });
+    return (x, y, d) => {
+      const ut = new Set();
+      for (let i = Math.floor((x - d) / C); i <= Math.floor((x + d) / C); i++)
+        for (let j = Math.floor((y - d) / C); j <= Math.floor((y + d) / C); j++) for (const sg of rutor.get(i + ',' + j) || []) ut.add(sg);
+      return ut;
+    };
+  }
+  /** Punkten på segmentet närmast (x, y): { p, d, t }. */
+  function fot({ a, b }, x, y) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy;
+    const t = L2 ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L2)) : 0, p = [a[0] + t * dx, a[1] + t * dy];
+    return { p, t, d: Math.hypot(x - p[0], y - p[1]) };
+  }
+  /**
+   * Ser till att linjer som möts delar en punkt, som `stracker` och de rundade hörnen bygger på: en ände inom
+   * `tol` meter från en annan linje av samma slag flyttas dit, och linjen får en punkt där. bara(p, l) väljer
+   * vilka ändar som prövas, mot de linjer som mot(l) godtar.
+   */
+  function anslut(linjer, { tol = 0.5, bara = () => true, mot = () => true } = {}) {
+    const ut = linjer.map(l => Object.assign({}, l, { pts: l.pts.map(p => [p[0], p[1]]) })), nara = segmentindex(ut);
+    const nya = new Map();   // linjens nummer → [{ k, t, p }]
+    ut.forEach((l, li) => {
+      for (const i of [0, l.pts.length - 1]) {
+        const q = l.pts[i];
+        if (!bara(q, l)) continue;
+        let bast = null;
+        for (const sg of nara(q[0], q[1], tol)) {
+          if (sg.li === li || slag(sg.l.lager) !== slag(l.lager) || !mot(sg.l)) continue;
+          const f = fot(sg, q[0], q[1]);
+          if (f.d <= tol && (!bast || f.d < bast.d)) bast = Object.assign(f, { sg });
+        }
+        if (!bast) continue;
+        // nära en punkt som redan finns: använd den
+        const { a, b } = bast.sg, hornet = [a, b].find(h => Math.hypot(h[0] - bast.p[0], h[1] - bast.p[1]) < Math.min(tol, 1));
+        const p = hornet || bast.p;
+        l.pts[i] = [p[0], p[1]];
+        if (!hornet) { if (!nya.has(bast.sg.li)) nya.set(bast.sg.li, []); nya.get(bast.sg.li).push({ k: bast.sg.k, t: bast.t, p: [p[0], p[1]] }); }
+      }
+    });
+    for (const [li, lista] of nya) {
+      lista.sort((a, b) => b.k - a.k || b.t - a.t);
+      for (const { k, p } of lista) if (!ut[li].pts.some(q => nodNyckel(q) === nodNyckel(p))) ut[li].pts.splice(k, 0, p);
+    }
+    return ut.filter(l => langd(l.pts) > 0.01);
+  }
+  /**
+   * NVDB:s vägar och de OSM-vägar som inte finns där. En OSM-väg prövas var 5:e meter: ligger punkten nära en väg
+   * av samma slag i NVDB med ungefär samma riktning är den delen samma väg och tas bort.
+   */
+  function slaIhop(nvdb, osm) {
+    const nara = segmentindex(nvdb), borta = new Set(), rester = [];
+    for (const l of osm) {
+      const sl = slag(l.lager), tol = SAMMA[sl], alltid = l.typ === 'pedestrian';
+      const st = stationer(l.pts, 5);
+      const tackt = st.map(p => {
+        // stationens normal är (nx, ny); riktningen är vinkelrät mot den
+        for (const sg of nara(p.x, p.y, SAMMA.bil)) {
+          // gågator räknas olika i källorna: jämför dem med alla vägar
+          if (slag(sg.l.lager) !== sl && !alltid && sg.l.typ !== 'pedestrian') continue;
+          const dx = sg.b[0] - sg.a[0], dy = sg.b[1] - sg.a[1], L = Math.hypot(dx, dy);
+          if (L && fot(sg, p.x, p.y).d <= (alltid || sg.l.typ === 'pedestrian' ? SAMMA.bil : tol) && Math.abs(-dx * p.ny + dy * p.nx) / L >= SAMMA.cos) return true;
+        }
+        return false;
+      });
+      if (!tackt.some(Boolean)) { rester.push(Object.assign({}, l, { kalla: 'osm' })); continue; }
+      for (const p of l.pts) borta.add(nodNyckel(p));
+      // de delar som saknas i NVDB, med stationerna som kapställen
+      const hel = langd(l.pts), pos = st.map((_, k) => Math.min(hel, k * 5));
+      for (let k = 0; k < st.length; k++) {
+        if (tackt[k]) continue;
+        let j = k;
+        while (j + 1 < st.length && !tackt[j + 1]) j++;
+        const a = k === 0 ? 0 : pos[k - 1], b = j === st.length - 1 ? hel : pos[j + 1];
+        if (b - a > REST) {
+          const pts = delAv(l.pts, a, b);
+          borta.add(nodNyckel(pts[0])); borta.add(nodNyckel(pts[pts.length - 1]));
+          rester.push(Object.assign({}, l, { pts, kalla: 'osm' }));
+        }
+        k = j;
+      }
+    }
+    // en OSM-väg som slutade i en borttagen väg får sluta i NVDB:s linje i stället
+    return anslut(nvdb.concat(rester), { tol: SAMMA.bil + 2, bara: (p, l) => l.kalla === 'osm' && borta.has(nodNyckel(p)), mot: l => l.kalla === 'nvdb' });
+  }
+  /** Delen av linjen mellan a och b meter från början. */
+  function delAv(pts, a, b) {
+    const ut = [];
+    let s = 0;
+    const vid = (p, q, L, x) => [p[0] + (q[0] - p[0]) * x / L, p[1] + (q[1] - p[1]) * x / L];
+    for (let i = 1; i < pts.length; i++) {
+      const p = pts[i - 1], q = pts[i], L = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      if (L && s + L > a && s < b) {
+        if (!ut.length) ut.push(a <= s ? [p[0], p[1]] : vid(p, q, L, a - s));
+        ut.push(b >= s + L ? [q[0], q[1]] : vid(p, q, L, b - s));
+      }
+      s += L;
+    }
+    return ut;
+  }
+
+  /** Källorna i klartext. Äldre sparade resultat saknar `kallor` och kommer från OpenStreetMap. */
+  const kallorna = v => (v && v.kallor) || { nvdb: false, osm: true };
+  /** Källraden på ritningar och i filer: 'Vägar: …'. */
+  function kallrad(v) {
+    const k = kallorna(v);
+    return 'Vägar' + (k.nvdb ? `: Trafikverket, NVDB (CC0)${k.osm ? ', och' : ''}` : '') + (k.osm ? ' © OpenStreetMap-bidragsgivare (ODbL)' : '');
+  }
+  /** Kort namn på källan till teckenförklaringar: 'OSM', 'NVDB' eller 'NVDB och OSM'. */
+  function kallnamn(v, langt = false) {
+    const k = kallorna(v);
+    return [k.nvdb && 'NVDB', k.osm && (langt ? 'OpenStreetMap' : 'OSM')].filter(Boolean).join(' och ');
+  }
+
+  async function hamtaOsm({ utsnitt: r, epsg, marg }) {
     const tillLL = T().omvandlare(epsg, 4326).forward, tillZon = T().omvandlare(4326, epsg).forward;
     const hörn = [[r.xmin - marg, r.ymin - marg], [r.xmax + marg, r.ymin - marg], [r.xmax + marg, r.ymax + marg], [r.xmin - marg, r.ymax + marg]].map(tillLL);
     const s = Math.min(...hörn.map(p => p[1])), n = Math.max(...hörn.map(p => p[1]));
@@ -316,7 +481,7 @@
     const sch = schablon(l);
     const steg = opt.steg || 2;
     const rak = () => ({ pts: l.pts.map(p => [p[0], p[1]]), bredd: l.pts.map(() => sch.bredd), median: sch.bredd, kalla: sch.kalla, langd: langd(l.pts) });
-    if (sch.kalla === 'osm' || !bild || slag(l.lager) !== 'bil') return rak();
+    if (sch.kalla === 'osm' || sch.kalla === 'nvdb' || !bild || slag(l.lager) !== 'bil') return rak();
     const m = matLinje(l.pts, bild, sch.bredd, { steg, tol: opt.tol });
     if (m.st.length < 3 || m.andel < 0.35) return rak();
     const lo = Math.max(2.5, sch.bredd * 0.6), hi = sch.bredd * 1.6 + 1;
@@ -510,7 +675,7 @@
       gator.get(k).push(p);
     });
     profiler.forEach((p, i) => {
-      if (p.slag !== 'bil' || p.kalla === 'osm' || p.kalla === 'korfalt' || p.langd >= KORT || !p.namn) return;
+      if (p.slag !== 'bil' || p.kalla === 'osm' || p.kalla === 'nvdb' || p.kalla === 'korfalt' || p.langd >= KORT || !p.namn) return;
       const g = gator.get(p.typ + '|' + p.namn);
       if (!g || !g.length) return;
       const L = g.reduce((a, q) => a + q.langd, 0), b = Math.round(g.reduce((a, q) => a + q.median * q.langd, 0) / L * 2) / 2;
@@ -539,5 +704,5 @@
     return Dxf.skriv(lager, objekt, { dx, dy, ext: r });
   }
 
-  return { hamta, tolka, dxf, klipp, klass, slag, schablon, tolkaBredd, stationer, matLinje, profil, stracker, ytor, RADIE, KORT, polygoner, utkast, KLASSER, YTLAGER, SLAGNAMN, SCHABLON, URL_STD };
+  return { hamta, slaIhop, anslut, kallrad, kallnamn, tolka, dxf, klipp, klass, slag, schablon, tolkaBredd, stationer, matLinje, profil, stracker, ytor, RADIE, KORT, polygoner, utkast, KLASSER, YTLAGER, SLAGNAMN, SCHABLON, URL_STD };
 }));
